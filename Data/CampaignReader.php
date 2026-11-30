@@ -389,8 +389,9 @@ final class CampaignReader
     /**
      * "source - medium" as Marketing Campaigns Reporting builds the label; it leaves an empty part out. A single part is
      * the source when the source report knows it and the medium report does not, and the other way round; otherwise it
-     * is unknown which one is missing. With more than two parts a value contains " - " itself. Unknown parts are null
-     * (such visits are not clean either way).
+     * is unknown which one is missing. With more than two parts a value contains " - " itself: the parts are those the two
+     * reports know, when only one way to split the label gives such a pair. Unknown parts are null (such visits are not
+     * clean either way).
      *
      * @param array<string, int> $sources values of the source report
      * @param array<string, int> $mediums values of the medium report
@@ -401,6 +402,17 @@ final class CampaignReader
         $parts = explode(self::SOURCE_MEDIUM_SEPARATOR, $label);
         if (count($parts) === 2 && $parts[0] !== '' && $parts[1] !== '') {
             return [$parts[0], $parts[1]];
+        }
+        $pairs = [];
+        for ($i = 1; $i < count($parts); $i++) {
+            $source = implode(self::SOURCE_MEDIUM_SEPARATOR, array_slice($parts, 0, $i));
+            $medium = implode(self::SOURCE_MEDIUM_SEPARATOR, array_slice($parts, $i));
+            if (isset($sources[$source], $mediums[$medium])) {
+                $pairs[] = [$source, $medium];
+            }
+        }
+        if (count($pairs) === 1) {
+            return $pairs[0];
         }
         if (count($parts) === 1 && $label !== '') {
             $isSource = isset($sources[$label]);

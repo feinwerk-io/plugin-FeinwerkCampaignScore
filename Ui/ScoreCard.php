@@ -63,7 +63,7 @@ final class ScoreCard
             $topPoints += $gain;
             $problems[] = [
                 // the widget shows the points it is sorted by (UI review 2026-11-26 D3)
-                'points' => $gain > 0 ? '+' . $formatOneDecimal($gain) : '',
+                'points' => FindingTexts::points($gain, $formatOneDecimal),
                 'problem' => FindingTexts::type($type, $translate),
                 'field' => FindingTexts::field((string) ($finding['field'] ?? ''), $translate),
                 'value' => FindingTexts::value($type, (string) ($finding['label'] ?? ''), (array) ($finding['values'] ?? []), $translate, $formatNumber),
@@ -106,7 +106,7 @@ final class ScoreCard
         foreach ($lost as $field => $entry) {
             $lostPoints[] = [
                 'field' => FindingTexts::field((string) $field, $translate),
-                'points' => $formatOneDecimal($entry['points']),
+                'points' => FindingTexts::points($entry['points'], $formatOneDecimal, ''),
                 'width' => $largest > 0 ? max(4, (int) round($entry['points'] / $largest * 100)) : 0,
                 'findings' => $entry['count'] === 1
                     ? $translate('FeinwerkCampaignScore_FindingsCountOne')
@@ -120,9 +120,15 @@ final class ScoreCard
             // the verdict as a word, so the level does not hang on colour alone (UI review proposal i)
             'verdict' => $hasData ? $translate('FeinwerkCampaignScore_Verdict' . ucfirst($level)) : '',
             'lostPoints' => $hasData && $withSourceMedium && $lostPoints !== [] ? $lostPoints : [],
-            'lostTitle' => $hasData ? $translate('FeinwerkCampaignScore_LostPointsTitle', $formatNumber(max(0, 100 - (int) round($value)))) : '',
-            'topPoints' => $topPoints > 0 && count($problems) > 0
-                ? $translate('FeinwerkCampaignScore_TopFindingsPoints', $formatNumber(count($problems)), $formatOneDecimal($topPoints))
+            // one point or less (rounded like the score): no number in the sentence ("the missing 1 points")
+            'lostTitle' => !$hasData ? '' : (100 - (int) round($value) > 1
+                ? $translate('FeinwerkCampaignScore_LostPointsTitle', $formatNumber(100 - (int) round($value)))
+                : $translate('FeinwerkCampaignScore_LostPointsTitleFew')),
+            // too little to name a number: no sentence ("up to +< 0.1 points")
+            'topPoints' => round($topPoints, 1) > 0 && count($problems) > 0
+                ? (count($problems) === 1
+                    ? $translate('FeinwerkCampaignScore_TopFindingsPointsOne', FindingTexts::points($topPoints, $formatOneDecimal, ''))
+                    : $translate('FeinwerkCampaignScore_TopFindingsPoints', $formatNumber(count($problems)), FindingTexts::points($topPoints, $formatOneDecimal, '')))
                 : null,
             'fixed' => $hasData && $fixed > 0
                 ? ($fixed === 1 ? $translate('FeinwerkCampaignScore_FixedOne') : $translate('FeinwerkCampaignScore_FixedMany', $formatNumber($fixed)))

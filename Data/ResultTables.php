@@ -50,6 +50,10 @@ final class ResultTables
             $columns['findings'] = count($result->findings);
             if ($result->fixedFindings !== null) {
                 $columns['fixed_findings'] = $result->fixedFindings;
+                // the email report's findings table is shortened, this row is not (Ui/ScoreAlert)
+                $columns['new_findings'] = count(array_filter($result->findings, static function (Finding $finding): bool {
+                    return $finding->isNew;
+                }));
             }
         }
 
@@ -60,8 +64,8 @@ final class ResultTables
 
     /**
      * One row per finding, most visits first. Columns label (the value, the variants separated by ", ", empty for a
-     * missing value), nb_visits and score_gain (the score points the finding costs); metadata type, field, suggestion, values (value => visits), contexts (where the
-     * values occur), new (1: not in the previous period) and segment (the visits concerned).
+     * missing value), nb_visits and score_gain (the score points the finding costs, four decimals); metadata type, field,
+     * suggestion, values (value => visits), contexts (where the values occur), new (1: not in the previous period) and segment (the visits concerned).
      */
     public static function findings(Result $result): DataTable
     {
@@ -77,8 +81,9 @@ final class ResultTables
                     'label' => implode(', ', array_keys($values)),
                     'nb_visits' => $finding->visits,
                     // the score points the finding costs: its share of the unclean visits (0 for typo hints and for
-                    // fields that are not scored)
-                    'score_gain' => $finding->scoreGain,
+                    // fields that are not scored). Four decimals: the score card adds them up, and with one decimal
+                    // many small findings had none (the surfaces round for display, FindingTexts::points)
+                    'score_gain' => round($finding->scoreGain, 4),
                 ],
                 Row::METADATA => array_filter([
                     'type' => $finding->type,

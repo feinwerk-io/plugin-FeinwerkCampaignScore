@@ -52,7 +52,8 @@ final class FindingTexts
         if ($type === Finding::INCOMPLETE) {
             return $translate('FeinwerkCampaignScore_EmptyValue');
         }
-        if (in_array($type, [Finding::VARIANTS, Finding::SIMILAR], true) && $values !== []) {
+        // several spellings of one value; a single value needs no count beside the visits column
+        if (count($values) > 1) {
             $parts = [];
             foreach ($values as $value => $visits) {
                 $parts[] = $value . ' (' . $formatNumber($visits) . ')';
@@ -60,6 +61,24 @@ final class FindingTexts
             return implode(', ', $parts);
         }
         return $label;
+    }
+
+    /** the points a finding shows at least: fewer are shown as "< 0.1", not as 0 */
+    public const MIN_POINTS = 0.1;
+
+    /**
+     * The score points of a finding as shown (score card, widget): "+2.6", "< 0.1" for less, '' for none.
+     *
+     * @param callable(int|float): string $formatOneDecimal
+     */
+    public static function points(float $gain, callable $formatOneDecimal, string $sign = '+'): string
+    {
+        if ($gain <= 0) {
+            return '';
+        }
+        $rounded = round($gain, 1);
+
+        return $rounded > 0 ? $sign . $formatOneDecimal($rounded) : '< ' . $formatOneDecimal(self::MIN_POINTS);
     }
 
     /** @param callable(string): string $translate */

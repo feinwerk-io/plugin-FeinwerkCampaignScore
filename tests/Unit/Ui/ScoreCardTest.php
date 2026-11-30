@@ -134,6 +134,7 @@ class ScoreCardTest extends TestCase
             ['field' => '[FeinwerkCampaignScore_FieldName]', 'points' => '5.0', 'width' => 88, 'findings' => '[FeinwerkCampaignScore_FindingsCountOne]'],
             ['field' => '[FeinwerkCampaignScore_FieldSource]', 'points' => '1.5', 'width' => 26, 'findings' => '[FeinwerkCampaignScore_FindingsCountOne]'],
         ], $card['lostPoints']);
+        $this->assertSame('[FeinwerkCampaignScore_LostPointsTitleFew]', self::card(self::score(['score' => 98.6]), $findings)['lostTitle'], 'not "the missing 1 points"');
         // only the campaign name is checked: the score says it all
         $this->assertSame([], self::card(self::score(['with_source_medium' => 0]), $findings)['lostPoints']);
     }
@@ -211,5 +212,20 @@ class ScoreCardTest extends TestCase
             ['points' => '', 'problem' => '[FeinwerkCampaignScore_TypeVariants]', 'field' => '[FeinwerkCampaignScore_FieldName]', 'value' => 'Newsletter (n30), newsletter (n20)', 'visits' => 'n50', 'suggestion' => 'newsletter'],
             ['points' => '', 'problem' => '[FeinwerkCampaignScore_TypeIncomplete]', 'field' => '[FeinwerkCampaignScore_FieldMedium]', 'value' => '[FeinwerkCampaignScore_EmptyValue]', 'visits' => 'n7', 'suggestion' => ''],
         ], $card['problems']);
+    }
+
+    /** UI review 2026-11-29 W1: "Fixing these 1 brings up to ...". */
+    public function test_oneTopFindingIsNamedInTheSingular(): void
+    {
+        $card = self::card(self::score(), [['field' => 'name', 'score_gain' => 2.6, 'type' => 'format']]);
+        $this->assertSame('[FeinwerkCampaignScore_TopFindingsPointsOne:2.6]', $card['topPoints']);
+    }
+
+    public function test_tooFewPointsToNameANumber_namesNone(): void
+    {
+        $findings = [['field' => 'name', 'score_gain' => 0.02, 'type' => 'numeric']];
+        $card = self::card(self::score(), $findings);
+        $this->assertNull($card['topPoints'], 'not "up to +0.0 points"');
+        $this->assertSame(['< 0.1'], array_column($card['problems'], 'points'));
     }
 }

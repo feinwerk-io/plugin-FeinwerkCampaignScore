@@ -62,7 +62,14 @@ class SegmentBuilderTest extends TestCase
     {
         $finding = new Finding(Finding::FORMAT, 'name', ['a,b;c==d&amp;e' => 1], 1, null);
 
-        $this->assertSame('referrerType==campaign;campaignName==a%2Cb%3Bc%3D%3Dd%26amp%3Be', SegmentBuilder::forFinding($finding, true));
+        // Matomo keeps tracked values HTML-encoded, its segments compare the value as tracked: the row's own segment of
+        // Matomo's campaign report (UI review 2026-11-29 F3: "Shoes &amp; More" found no visits)
+        $this->assertSame('referrerType==campaign;campaignName==a%2Cb%3Bc%3D%3Dd%26e', SegmentBuilder::forFinding($finding, true));
+        $quotes = new Finding(Finding::FORMAT, 'name', ['Shoes &amp; More &quot;50%&quot;' => 8, 'Kids&#039; Week' => 5], 13, null);
+        $this->assertSame(
+            'referrerType==campaign;campaignName==Shoes+%26+More+%2250%25%22,campaignName==Kids%27+Week',
+            SegmentBuilder::forFinding($quotes, true)
+        );
     }
 
     public function test_longOrLists_areCut(): void

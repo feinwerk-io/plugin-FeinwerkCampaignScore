@@ -33,7 +33,7 @@ class AnalyzerValueTest extends TestCase
     {
         $gains = [];
         foreach ($findings as $finding) {
-            $gains[$finding->type . ' ' . $finding->field] = $finding->scoreGain;
+            $gains[$finding->type . ' ' . $finding->field] = round($finding->scoreGain, 6);
         }
         return $gains;
     }
@@ -76,7 +76,7 @@ class AnalyzerValueTest extends TestCase
         );
 
         // 95 checked visits: fixing "Black Friday" makes 20 clean, the variant news_letter 5 (newsletter is the suggestion)
-        $this->assertSame(['format name' => 21.1, 'variants name' => 5.3], self::gains($result->findings));
+        $this->assertEqualsWithDelta(['format name' => 2000 / 95, 'variants name' => 500 / 95], self::gains($result->findings), 0.00001);
     }
 
     public function test_a_visit_with_two_problems_counts_half_for_each_so_the_points_add_up(): void
@@ -101,13 +101,63 @@ class AnalyzerValueTest extends TestCase
         $result = Analyzer::analyze(self::withSourceMedium(), Convention::defaults());
 
         $this->assertSame([
-            // 10 visits of a unit with a clean name and source; 50 visits without source and medium are in no unit
-            // (their share cannot be told)
-            'incomplete medium' => 5.0,
-            // no unit lacks the source: those visits are outside the units
-            'incomplete source' => 0.0,
+            // 10 visits of a unit with a clean name and source, and half of the 50 visits without source and medium
+            // (no unit; until 6.4.0 nobody got their points, which said 25 for the 50 the score misses)
+            'incomplete medium' => 17.5,
+            'incomplete source' => 12.5,
             'format medium' => 20.0,
         ], self::gains($result->findings));
+        $this->assertEqualsWithDelta(100 - $result->score * 100, array_sum(self::gains($result->findings)), 0.000001);
+    }
+
+    public function test_visits_without_source_and_medium_count_for_an_unclean_name_too(): void
+    {
+        $data = new CampaignData(
+            100,
+            true,
+            ['name' => ['spring-sale' => 70, 'Black Friday' => 30], 'keyword' => [], 'source' => ['google' => 40], 'medium' => ['cpc' => 40]],
+            [],
+            [self::unit('spring-sale', 40, 'google', 'cpc')],
+            0
+        );
+        $gains = self::gains(Analyzer::analyze($data, Convention::defaults())->findings);
+
+        // 30 visits of spring-sale without source and medium: 15 each; 30 of "Black Friday": 10 for each of the three
+        $this->assertEqualsWithDelta(25.0, $gains['incomplete source'], 0.000001);
+        $this->assertEqualsWithDelta(25.0, $gains['incomplete medium'], 0.000001);
+        $this->assertEqualsWithDelta(10.0, $gains['format name'], 0.000001);
+    }
+
+    public function test_names_in_the_others_row_never_take_more_than_the_visits_without_source_and_medium(): void
+    {
+        // 20 visits without source and medium; 30 visits of "old-sale" are in an "Others" row (combination unknown)
+        $data = new CampaignData(
+            100,
+            true,
+            ['name' => ['spring-sale' => 60, 'old-sale' => 30], 'keyword' => [], 'source' => ['google' => 80], 'medium' => ['cpc' => 80]],
+            ['name' => 10],
+            [self::unit('spring-sale', 50, 'google', 'cpc')],
+            30
+        );
+        $result = Analyzer::analyze($data, Convention::defaults());
+
+        $this->assertSame(70, $result->checkedVisits);
+        $this->assertEqualsWithDelta(100 - $result->score * 100, array_sum(self::gains($result->findings)), 0.000001);
+    }
+
+    /** Code review of 2026-11-29: rounded to one decimal each, 1000 IDs with 4 visits had 0 points for 40 missing. */
+    public function test_many_small_findings_keep_their_points(): void
+    {
+        $names = ['clean' => 6000];
+        for ($i = 0; $i < 1000; $i++) {
+            $names['9' . str_pad((string) ($i * 7919 % 1000000), 9, '0', STR_PAD_LEFT)] = 4;
+        }
+        $result = Analyzer::analyze(self::namesOnly($names), Convention::defaults());
+        $points = array_sum(array_map(static function (Finding $finding): float {
+            return $finding->scoreGain;
+        }, $result->findings));
+
+        $this->assertEqualsWithDelta(40.0, $points, 0.000001);
     }
 
     public function test_findings_that_do_not_lower_the_score_gain_nothing(): void
@@ -170,5 +220,49 @@ class AnalyzerValueTest extends TestCase
 
         // both missing values are filled now; "Email" is gone and its clean spelling "email" is not in use: not fixed
         $this->assertSame(2, Analyzer::analyze($complete, $convention, $previous)->fixedFindings);
+    }
+
+    /** Code review 2026-11-29: "newsletter" is a source and a medium, so its field was unknown and half its points were lost. */
+    public function test_a_value_missing_in_one_field_only_costs_that_field(): void
+    {
+        $data = new CampaignData(
+            100,
+            true,
+            ['name' => ['spring-sale' => 100], 'keyword' => [], 'source' => ['newsletter' => 50, 'google' => 50], 'medium' => ['email' => 50]],
+            [],
+            [self::unit('spring-sale', 50, 'google', 'email'), self::unit('spring-sale', 50, null, null)],
+            0
+        );
+        $gains = self::gains(Analyzer::analyze($data, Convention::defaults())->findings);
+
+        $this->assertSame(['incomplete medium' => 50.0], $gains, 'no visit lacks the source');
+    }
+
+    /** Code review 2026-11-29: campaign visits of which none could be checked are nothing to compare with. */
+    public function test_a_previous_period_that_could_not_be_checked_is_no_comparison(): void
+    {
+        $convention = Convention::defaults();
+        $unchecked = new CampaignData(50, false, ['name' => [], 'keyword' => []], ['name' => 50], [], 50);
+        $result = Analyzer::analyze(self::namesOnly(['Black Friday' => 30, 'x' => 70]), $convention, Analyzer::analyze($unchecked, $convention));
+
+        $this->assertNull($result->previousScore);
+        $this->assertNull($result->fixedFindings);
+        $this->assertFalse($result->findings[0]->isNew);
+    }
+
+    public function test_an_unknown_name_is_not_called_a_missing_one(): void
+    {
+        // 10 visits without source and medium whose name is in an "Others" row, and 20 that really have no name
+        $data = new CampaignData(
+            100,
+            true,
+            ['name' => ['spring-sale' => 70], 'keyword' => [], 'source' => ['google' => 90], 'medium' => ['cpc' => 90]],
+            ['name' => 10],
+            [self::unit('spring-sale', 70, 'google', 'cpc'), self::unit(null, 20, 'google', 'cpc')],
+            0
+        );
+        $gains = self::gains(Analyzer::analyze($data, Convention::defaults())->findings);
+
+        $this->assertEqualsWithDelta(['incomplete name' => 20.0, 'incomplete source' => 5.0, 'incomplete medium' => 5.0], $gains, 0.000001);
     }
 }

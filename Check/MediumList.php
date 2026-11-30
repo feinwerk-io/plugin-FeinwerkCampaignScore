@@ -79,6 +79,15 @@ final class MediumList
         return new self(array_map('strval', array_keys($values)));
     }
 
+    /**
+     * A medium as the lists hold it: lowercase, without HTML entities (Matomo keeps tracked values encoded) and without
+     * commas, which separate the mediums of a list. For values that have no clean spelling (other scripts).
+     */
+    public static function form(string $medium): string
+    {
+        return mb_strtolower(trim((string) preg_replace('/[\s,]+/', ' ', Convention::plain($medium))), 'UTF-8');
+    }
+
     public static function defaults(): self
     {
         return new self(self::DEFAULTS);

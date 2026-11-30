@@ -50,7 +50,8 @@ final class SegmentBuilder
         } else {
             $conditions = [];
             foreach (array_slice($finding->valuesToFix(), 0, self::MAX_VALUES) as $value) {
-                $conditions[] = $dimension . '==' . urlencode($value);
+                // Matomo keeps tracked values HTML-encoded and compares the value as tracked, as its own row segment does
+                $conditions[] = $dimension . '==' . urlencode(html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
             }
             if ($conditions === []) {
                 return null;

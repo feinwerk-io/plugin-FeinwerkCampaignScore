@@ -51,11 +51,12 @@ final class Analyzer
         $unchecked = $data->uncheckedVisits + $data->unknownVisits;
         $checked = max(0, $data->campaignVisits - $unchecked);
         $replace = self::valuesToReplace($findings);
-        $clean = min($checked, self::cleanVisits($data, $convention, $replace));
-        $uncleanShares = self::uncleanShares($data, $convention, $replace);
+        $isClean = self::cleanCheck($convention, $replace);
+        $clean = min($checked, self::cleanVisits($data, $isClean));
+        $uncleanShares = self::uncleanShares($data, $isClean, $checked, self::valuesWithFinding($findings));
 
-        // a previous period without campaign visits is no comparison (else every finding would be "new")
-        if ($previous !== null && $previous->campaignVisits <= 0) {
+        // a previous period of which nothing could be checked is no comparison (else every finding would be "new")
+        if ($previous !== null && $previous->checkedVisits <= 0) {
             $previous = null;
         }
         $previousKeys = [];
@@ -82,42 +83,120 @@ final class Analyzer
             $data->withSourceMedium,
             Finding::sort($decorated),
             $previous !== null ? $previous->score : null,
-            self::fieldShares($data, $convention, $replace),
+            self::fieldShares($data, $isClean),
             $previous !== null && $checked > 0 ? self::fixedFindings($previous, $currentKeys, $data) : null
         );
+    }
+
+    /**
+     * Whether a value of a field is clean, each value checked once (the same few values occur in every unit).
+     *
+     * @param array<string, array<string, true>> $replace
+     * @return callable(string, ?string): bool
+     */
+    private static function cleanCheck(Convention $convention, array $replace): callable
+    {
+        $known = [];
+        return static function (string $field, ?string $value) use ($convention, $replace, &$known): bool {
+            if ($value === null) {
+                return false;
+            }
+            return $known[$field][$value] ?? ($known[$field][$value] = $convention->isAccepted($value)
+                || (!isset($replace[$field][$value]) && FieldChecker::isCleanValue($field, $value, $convention)));
+        };
+    }
+
+    /**
+     * The values of the scored findings, '' for a missing value.
+     *
+     * @param list<Finding> $findings
+     * @return array<string, array<string, true>> field => value => true
+     */
+    private static function valuesWithFinding(array $findings): array
+    {
+        $values = [];
+        foreach ($findings as $finding) {
+            if ($finding->type === Finding::INCOMPLETE) {
+                $values[$finding->field][''] = true;
+            } elseif (in_array($finding->type, Finding::SCORED, true)) {
+                foreach ($finding->valuesToFix() as $value) {
+                    $values[$finding->field][$value] = true;
+                }
+            }
+        }
+        return $values;
     }
 
     /**
      * The unclean visits shared out to the values that make them unclean: field => value ('' for no value) => visits. A
      * visit with one unclean field counts fully for its value, a visit with two counts half for each (found in the sandbox
      * check of 2026-11-26: counting only the visits a fix alone makes clean showed 0 points for "e-mail", whose visits
-     * also had a wrong name), so the points of all findings add up to the points the score misses.
+     * also had a wrong name). Only values with a finding take part: where Matomo's report does not tell source and medium
+     * apart, the field that really lacks a value has the finding. Visits without source and medium are in no unit; they
+     * count as well, with the campaign name as far as it is known (until 6.4.0 they had no points). Shared out completely,
+     * except for visits none of whose unclean values has a finding (reports cut off with "Others", values with " - ").
      *
-     * @param array<string, array<string, true>> $replace
+     * @param callable(string, ?string): bool $isClean
+     * @param array<string, array<string, true>> $withFinding
      * @return array<string, array<string, float>>
      */
-    private static function uncleanShares(CampaignData $data, Convention $convention, array $replace): array
+    private static function uncleanShares(CampaignData $data, callable $isClean, int $checked, array $withFinding): array
     {
         $scored = $data->withSourceMedium ? self::SCORED_FIELDS : ['name'];
         $shares = [];
-        foreach ($data->units as $unit) {
+        foreach (array_merge($data->units, $data->withSourceMedium ? self::unitsOfNamesOnly($data, $checked) : []) as $unit) {
             $unclean = [];
             foreach ($scored as $field) {
-                if (!self::isClean($field, $unit[$field] ?? null, $convention, $replace)) {
-                    $unclean[] = $field;
+                // a name of which nothing is known is not called unclean
+                if ($field === 'name' && !empty($unit['nameUnknown'])) {
+                    continue;
+                }
+                $value = (string) ($unit[$field] ?? '');
+                if (isset($withFinding[$field][$value]) && !$isClean($field, $unit[$field] ?? null)) {
+                    $unclean[$field] = $value;
                 }
             }
-            foreach ($unclean as $field) {
-                $key = (string) ($unit[$field] ?? '');
-                $shares[$field][$key] = ($shares[$field][$key] ?? 0.0) + (int) $unit['visits'] / count($unclean);
+            foreach ($unclean as $field => $value) {
+                $shares[$field][$value] = ($shares[$field][$value] ?? 0.0) + (int) $unit['visits'] / count($unclean);
             }
         }
         return $shares;
     }
 
     /**
-     * Score points (0 to 100, one decimal) the finding accounts for: its share of the unclean visits (uncleanShares).
-     * Findings that do not lower the score (typo hints, keyword, content, group, placement) account for none.
+     * The checked visits with neither source nor medium: Marketing Campaigns Reporting lists them only in the report of
+     * the campaign names, so a name's visits that are in no unit are theirs. A report cut off with "Others" leaves names
+     * in more visits than these: never more than there are, the rest without a known name.
+     *
+     * @return list<array{name: ?string, source: null, medium: null, visits: int, nameUnknown?: bool}>
+     */
+    private static function unitsOfNamesOnly(CampaignData $data, int $checked): array
+    {
+        $inUnits = [];
+        $left = $checked;
+        foreach ($data->units as $unit) {
+            $name = (string) ($unit['name'] ?? '');
+            $inUnits[$name] = ($inUnits[$name] ?? 0) + (int) $unit['visits'];
+            $left -= (int) $unit['visits'];
+        }
+        $units = [];
+        foreach ($data->fields['name'] ?? [] as $name => $visits) {
+            $visits = min($left, (int) $visits - ($inUnits[(string) $name] ?? 0));
+            if ($visits > 0) {
+                $units[] = ['name' => (string) $name, 'source' => null, 'medium' => null, 'visits' => $visits];
+                $left -= $visits;
+            }
+        }
+        if ($left > 0) {
+            $units[] = ['name' => null, 'source' => null, 'medium' => null, 'visits' => $left, 'nameUnknown' => true];
+        }
+        return $units;
+    }
+
+    /**
+     * Score points (0 to 100, not rounded: rounded ones do not add up) the finding accounts for: its share of the unclean
+     * visits (uncleanShares). Findings that do not lower the score (typo hints, keyword, content, group, placement)
+     * account for none.
      *
      * @param array<string, array<string, float>> $uncleanShares
      */
@@ -134,17 +213,17 @@ final class Analyzer
         foreach ($values as $value) {
             $visits += $uncleanShares[$finding->field][(string) $value] ?? 0.0;
         }
-        return round(min(100.0, $visits / $checked * 100), 1);
+        return min(100.0, $visits / $checked * 100);
     }
 
     /**
      * The share of each scored field's visits with a clean value: the values of the field's report (its "Others" rows
      * are not checkable), plus its missing values as not clean when source and medium are known.
      *
-     * @param array<string, array<string, true>> $replace
+     * @param callable(string, ?string): bool $isClean
      * @return array<string, float|null>
      */
-    private static function fieldShares(CampaignData $data, Convention $convention, array $replace): array
+    private static function fieldShares(CampaignData $data, callable $isClean): array
     {
         $shares = [];
         foreach ($data->withSourceMedium ? self::SCORED_FIELDS : ['name'] as $field) {
@@ -152,7 +231,7 @@ final class Analyzer
             $all = 0;
             foreach ($data->fields[$field] ?? [] as $value => $visits) {
                 $all += (int) $visits;
-                if (self::isClean($field, (string) $value, $convention, $replace)) {
+                if ($isClean($field, (string) $value)) {
                     $clean += (int) $visits;
                 }
             }
@@ -166,9 +245,10 @@ final class Analyzer
     }
 
     /**
-     * Findings of the previous period that are fixed now: gone from this period, and the clean spelling (the
-     * suggestion) has visits now, or, for a missing value, the field is complete now. A finding that is only gone (its
-     * campaign did not run) does not count.
+     * Findings of the previous period that are fixed now: gone from this period, none of the values to fix has visits any
+     * more, and the clean spelling (the suggestion) has some, or, for a missing value, the field is complete now. A
+     * finding that is only gone does not count; one whose clean spelling was in use before counts when it is gone (whether
+     * somebody changed the link or the campaign ended cannot be told).
      *
      * @param array<string, true> $currentKeys
      */
@@ -183,22 +263,14 @@ final class Analyzer
                 $fixed += $data->withSourceMedium ? 1 : 0;
                 continue;
             }
-            $suggestion = (string) $finding->suggestion;
-            if ($suggestion !== '' && isset($data->fields[$finding->field][$suggestion])) {
+            $now = $data->fields[$finding->field] ?? [];
+            if ($finding->suggestion !== null && isset($now[$finding->suggestion])
+                && array_intersect_key(array_fill_keys($finding->valuesToFix(), true), $now) === []
+            ) {
                 $fixed++;
             }
         }
         return $fixed;
-    }
-
-    /**
-     * @param array<string, array<string, true>> $replace
-     */
-    private static function isClean(string $field, ?string $value, Convention $convention, array $replace): bool
-    {
-        return $value !== null
-            && ($convention->isAccepted($value)
-                || (!isset($replace[$field][$value]) && FieldChecker::isCleanValue($field, $value, $convention)));
     }
 
     /**
@@ -219,15 +291,15 @@ final class Analyzer
     }
 
     /**
-     * @param array<string, array<string, true>> $replace
+     * @param callable(string, ?string): bool $isClean
      */
-    private static function cleanVisits(CampaignData $data, Convention $convention, array $replace): int
+    private static function cleanVisits(CampaignData $data, callable $isClean): int
     {
         $scored = $data->withSourceMedium ? self::SCORED_FIELDS : ['name'];
         $clean = 0;
         foreach ($data->units as $unit) {
             foreach ($scored as $field) {
-                if (!self::isClean($field, $unit[$field] ?? null, $convention, $replace)) {
+                if (!$isClean($field, $unit[$field] ?? null)) {
                     continue 2;
                 }
             }

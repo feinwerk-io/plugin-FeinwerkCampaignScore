@@ -10,8 +10,10 @@
 namespace Piwik\Plugins\FeinwerkCampaignScore;
 
 use Piwik\Piwik;
+use Piwik\Plugin\Manager as PluginManager;
 use Piwik\Plugins\FeinwerkCampaignScore\Check\Convention;
 use Piwik\Plugins\FeinwerkCampaignScore\Check\MediumList;
+use Piwik\Plugins\FeinwerkCampaignScore\Data\CampaignReader;
 use Piwik\Settings\FieldConfig;
 use Piwik\Settings\Setting;
 
@@ -39,6 +41,20 @@ class SystemSettings extends \Piwik\Settings\Plugin\SystemSettings
     /** @var Setting */
     public $numericNames;
 
+    /**
+     * Added to the settings about source and medium while Marketing Campaigns Reporting is not active: without it only
+     * campaign names and keywords are checked, and these settings change nothing (UI review 2026-11-29 R3).
+     *
+     * @param bool|null $active null: whether Matomo has the plugin activated
+     * @param callable(string): string|null $translate null: Matomo's translation
+     */
+    public static function mcrNote(?bool $active = null, ?callable $translate = null): string
+    {
+        $active = $active ?? PluginManager::getInstance()->isPluginActivated(CampaignReader::MCR);
+
+        return $active ? '' : ' ' . ($translate ?? [Piwik::class, 'translate'])('FeinwerkCampaignScore_SettingNeedsMcr');
+    }
+
     protected function init()
     {
         // the same heading in every language, never translated (house rule)
@@ -50,7 +66,7 @@ class SystemSettings extends \Piwik\Settings\Plugin\SystemSettings
             FieldConfig::TYPE_STRING,
             static function (FieldConfig $field) {
                 $field->title = Piwik::translate('FeinwerkCampaignScore_SettingMediumsTitle');
-                $field->description = Piwik::translate('FeinwerkCampaignScore_SettingMediumsDescription');
+                $field->description = Piwik::translate('FeinwerkCampaignScore_SettingMediumsDescription') . self::mcrNote();
                 // Matomo cuts the shown default after 50 characters: the whole list below the field (UI review W6)
                 $field->inlineHelp = htmlspecialchars(Piwik::translate('FeinwerkCampaignScore_SettingMediumsDefaultList', [
                     count(MediumList::DEFAULTS),
@@ -93,7 +109,7 @@ class SystemSettings extends \Piwik\Settings\Plugin\SystemSettings
             FieldConfig::TYPE_BOOL,
             static function (FieldConfig $field) {
                 $field->title = Piwik::translate('FeinwerkCampaignScore_SettingSourceAliasesTitle');
-                $field->description = Piwik::translate('FeinwerkCampaignScore_SettingSourceAliasesDescription');
+                $field->description = Piwik::translate('FeinwerkCampaignScore_SettingSourceAliasesDescription') . self::mcrNote();
                 $field->uiControl = FieldConfig::UI_CONTROL_CHECKBOX;
             }
         );
@@ -109,7 +125,7 @@ class SystemSettings extends \Piwik\Settings\Plugin\SystemSettings
             }
         );
 
-        // campaign names of digits only are findings (Peter, 2026-11-26); off for teams that name campaigns by ID
+        // campaign names without letters are findings (Peter, 2026-11-26); off for teams that name campaigns by ID
         $this->numericNames = $this->makeSetting(
             'numericNames',
             true,

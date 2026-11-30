@@ -14,6 +14,7 @@ use Piwik\Container\StaticContainer;
 use Piwik\Db;
 use Piwik\Plugins\FeinwerkCampaignScore\Check\Convention;
 use Piwik\Plugins\FeinwerkCampaignScore\Check\MediumList;
+use Piwik\Plugins\FeinwerkCampaignScore\Check\ValueRules;
 use Piwik\Plugins\FeinwerkCampaignScore\MeasurableSettings;
 use Piwik\Plugins\FeinwerkCampaignScore\SystemSettings;
 
@@ -51,8 +52,14 @@ final class ConventionFactory
             $pattern = null;
         }
 
+        // the check compares the clean spelling; people type a medium as the report shows it ("FB Ads")
+        $list = MediumList::fromText($mediums)->with(MediumList::parse((string) ($site['extraMediums'] ?? '')));
+        $list = $list->with(array_map(static function (string $medium) use ($separator): string {
+            return ValueRules::cleanSpelling($medium, $separator);
+        }, $list->values()))->with(array_map([MediumList::class, 'form'], $list->values()));
+
         return new Convention(
-            MediumList::fromText($mediums)->with(MediumList::parse((string) ($site['extraMediums'] ?? ''))),
+            $list,
             Convention::acceptedFromText((string) ($site['accepted'] ?? '')),
             $separator,
             $pattern,

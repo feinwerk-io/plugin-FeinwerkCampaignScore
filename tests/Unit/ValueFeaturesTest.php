@@ -130,6 +130,22 @@ class ValueFeaturesTest extends TestCase
         $this->assertSame(['email'], $notFound);
     }
 
+    public function test_a_medium_typed_in_another_spelling_can_be_taken_back(): void
+    {
+        $this->assertSame(['podcast', ['fb-ads'], []], MeasurableSettings::withoutMediums("podcast\nFB Ads", ['fb-ads']));
+        $this->assertSame(['podcast', ['fb_ads'], []], MeasurableSettings::withoutMediums("podcast\nFB Ads", ['fb_ads']));
+        $this->assertSame(['podcast', ['fb ads'], []], MeasurableSettings::withoutMediums("podcast\nFB Ads", ['fb ads']));
+        // a medium with a comma, added by the button as one medium, is taken back with the value as shown (code review)
+        $this->assertSame(['podcast', ['夏 sale 2026'], []], MeasurableSettings::withoutMediums("podcast\n夏 sale 2026", ['夏 sale 2026']));
+        $list = new \ReflectionMethod(API::class, 'mediumsToRemove');
+        $list->setAccessible(true);
+        $this->assertSame(['夏 sale 2026'], $list->invoke(null, '夏 Sale, 2026', ['夏 sale 2026'], 'any'));
+        $this->assertSame(['tv', 'radio'], $list->invoke(null, 'tv, radio', ['tv', 'radio'], 'any'));
+        $this->assertSame(['facebook-ads'], $list->invoke(null, ['Facebook Ads'], ['facebook-ads'], 'any'));
+        // with the separator rule "-" the request comes as "fb-ads", the list may hold "fb_ads" (code review 2026-11-29)
+        $this->assertSame(['podcast', ['fb-ads'], []], MeasurableSettings::withoutMediums("podcast\nfb_ads", ['fb-ads']));
+    }
+
     public function test_medium_methods_check_site_access_and_post_before_saving(): void
     {
         foreach (['addUsualMediums' => '->addMediums(', 'removeUsualMediums' => '->removeMediums('] as $method => $store) {
@@ -197,15 +213,52 @@ class ValueFeaturesTest extends TestCase
         $clean = new \ReflectionMethod(API::class, 'cleanMediums');
         $clean->setAccessible(true);
         $this->assertSame(['tv', 'facebook-ads'], $clean->invoke(null, ['tv', 'Facebook Ads'], 'any'));
+        // another script: the Latin rest ("podcast") is another medium (code review 2026-11-29)
+        $this->assertSame(['podcast рассылка'], $clean->invoke(null, ['podcast рассылка'], 'any'));
+        $this->assertSame(['facebook-ads', 'podcast рассылка'], \Piwik\Plugins\FeinwerkCampaignScore\Reports\GetFindings::usualMediums(['Facebook Ads', 'facebook ads', 'podcast рассылка'], 'any'));
+        $this->assertSame(['podcast рассылка', [], ['podcast']], MeasurableSettings::withoutMediums('podcast рассылка', ['podcast']));
+        $this->assertSame(['рассылка & cpc'], $clean->invoke(null, ['Рассылка &amp; CPC'], 'any'));
+        $this->assertSame(['', ['рассылка & cpc'], []], MeasurableSettings::withoutMediums('рассылка &amp; cpc', ['рассылка & cpc']));
 
         $remove = self::body(API::class, 'removeUsualMediums');
-        $this->assertStringContainsString('self::cleanMediums($list', $remove);
+        // the clean spelling addUsualMediums stored, a value with a comma whole where it was stored whole
+        $this->assertStringContainsString('self::mediumsToRemove($values', $remove);
         $this->assertStringContainsString('self::mediumList($values)', self::body(API::class, 'addUsualMediums'));
+    }
+
+    /** UI review 2026-11-29 W8: the click says before it how many of the websites it reads. */
+    public function test_the_click_says_how_many_websites_it_reads(): void
+    {
+        $translate = static function (string $key, array $args): string {
+            return $key . ' ' . implode('/', $args);
+        };
+        $this->assertSame('FeinwerkCampaignScore_AllSitesLoadHint 100', \Piwik\Plugins\FeinwerkCampaignScore\Widgets\GetAllSites::loadHint(100, $translate, 'strval'));
+        $this->assertSame('FeinwerkCampaignScore_AllSitesLoadHintLimited 100/124', \Piwik\Plugins\FeinwerkCampaignScore\Widgets\GetAllSites::loadHint(124, $translate, 'strval'));
+    }
+
+    /** UI review 2026-11-29 F2: "+70" in the table of all websites, "+71 points" on the score card for the same change. */
+    public function test_the_change_per_website_is_that_of_the_rounded_scores(): void
+    {
+        $change = [\Piwik\Plugins\FeinwerkCampaignScore\Widgets\GetAllSites::class, 'scoreChange'];
+        $this->assertSame(71, $change(['score' => 98.5, 'previous_score' => 28.1, 'score_change' => 70.4]));
+        $this->assertSame(0, $change(['score' => 80.4, 'previous_score' => 79.6, 'score_change' => 0.8]));
+        $this->assertNull($change(['score' => 80.0]));
+        $this->assertNull($change(['previous_score' => 80.0]));
     }
 
     public function test_get_findings_checks_access_before_the_type(): void
     {
         $body = self::body(API::class, 'getFindings');
         $this->assertLessThan(strpos($body, 'self::findingTypes('), strpos($body, 'Piwik::checkUserHasViewAccess('));
+    }
+
+    /** docs/ai-mcp.md rule 10: over HTTP Matomo cuts lists at 100 rows, so list methods say how to get all of them. */
+    public function test_list_methods_name_the_row_limit_in_their_docblocks(): void
+    {
+        foreach (['getFindings', 'getCorrections', 'getScoresForAllSites'] as $method) {
+            $doc = (string) (new \ReflectionMethod(API::class, $method))->getDocComment();
+            $this->assertStringContainsString('filter_limit=-1', $doc, $method);
+            $this->assertStringContainsString('filter_offset', $doc, $method);
+        }
     }
 }

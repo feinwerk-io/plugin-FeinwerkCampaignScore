@@ -33,8 +33,8 @@ class GetScore extends Report
         $this->documentation = Piwik::translate('FeinwerkCampaignScore_ScoreDocumentation');
         // with the clean share of each field, so API clients find them in the report metadata (proposal b); source and
         // medium only with Marketing Campaigns Reporting (Matomo's processed reports show a missing metric as 0).
-        // previous_score and checked_visits feed the drop alert of the email report (Ui/ScoreAlert)
-        $this->metrics = ['score', 'previous_score', 'checked_visits', 'score_name'];
+        // previous_score, checked_visits and new_findings feed the drop alert of the email report (Ui/ScoreAlert)
+        $this->metrics = ['score', 'previous_score', 'checked_visits', 'new_findings', 'score_name'];
         if (self::withSourceMedium()) {
             $this->metrics = array_merge($this->metrics, ['score_source', 'score_medium']);
         }
@@ -48,6 +48,7 @@ class GetScore extends Report
             'score' => Piwik::translate('FeinwerkCampaignScore_ScoreMetric'),
             'previous_score' => Piwik::translate('FeinwerkCampaignScore_MetricPreviousScore'),
             'checked_visits' => Piwik::translate('FeinwerkCampaignScore_MetricCheckedVisits'),
+            'new_findings' => Piwik::translate('FeinwerkCampaignScore_MetricNewFindings'),
             'score_name' => Piwik::translate('FeinwerkCampaignScore_MetricScoreName'),
             'score_source' => Piwik::translate('FeinwerkCampaignScore_MetricScoreSource'),
             'score_medium' => Piwik::translate('FeinwerkCampaignScore_MetricScoreMedium'),
@@ -60,6 +61,7 @@ class GetScore extends Report
             'score' => Piwik::translate('FeinwerkCampaignScore_ScoreMetricDocumentation'),
             'previous_score' => Piwik::translate('FeinwerkCampaignScore_MetricPreviousScoreDocumentation'),
             'checked_visits' => Piwik::translate('FeinwerkCampaignScore_MetricCheckedVisitsDocumentation'),
+            'new_findings' => Piwik::translate('FeinwerkCampaignScore_MetricNewFindingsDocumentation'),
             'score_name' => Piwik::translate('FeinwerkCampaignScore_MetricScoreNameDocumentation'),
             'score_source' => Piwik::translate('FeinwerkCampaignScore_MetricScoreSourceDocumentation'),
             'score_medium' => Piwik::translate('FeinwerkCampaignScore_MetricScoreMediumDocumentation'),

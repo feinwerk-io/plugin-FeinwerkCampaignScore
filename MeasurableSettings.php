@@ -12,6 +12,7 @@ namespace Piwik\Plugins\FeinwerkCampaignScore;
 use Piwik\Piwik;
 use Piwik\Plugins\FeinwerkCampaignScore\Check\Convention;
 use Piwik\Plugins\FeinwerkCampaignScore\Check\MediumList;
+use Piwik\Plugins\FeinwerkCampaignScore\Check\ValueRules;
 use Piwik\Plugins\FeinwerkCampaignScore\Data\ConventionFactory;
 use Piwik\Settings\FieldConfig;
 use Piwik\Settings\Setting;
@@ -61,7 +62,7 @@ class MeasurableSettings extends \Piwik\Settings\Measurable\MeasurableSettings
             FieldConfig::TYPE_STRING,
             static function (FieldConfig $field) {
                 $field->title = Piwik::translate('FeinwerkCampaignScore_SettingExtraMediumsTitle');
-                $field->description = Piwik::translate('FeinwerkCampaignScore_SettingExtraMediumsDescription');
+                $field->description = Piwik::translate('FeinwerkCampaignScore_SettingExtraMediumsDescription') . SystemSettings::mcrNote();
                 $field->uiControl = FieldConfig::UI_CONTROL_TEXTAREA;
             }
         );
@@ -74,7 +75,7 @@ class MeasurableSettings extends \Piwik\Settings\Measurable\MeasurableSettings
                 // the website's own list replaces the general one; the additional mediums above are the common case
                 // (UI review 2026-11-26 D5)
                 $field->title = Piwik::translate('FeinwerkCampaignScore_SettingSiteMediumsTitle');
-                $field->description = Piwik::translate('FeinwerkCampaignScore_SettingSiteMediumsDescription');
+                $field->description = Piwik::translate('FeinwerkCampaignScore_SettingSiteMediumsDescription') . SystemSettings::mcrNote();
                 $field->uiControl = FieldConfig::UI_CONTROL_TEXTAREA;
             }
         );
@@ -85,7 +86,8 @@ class MeasurableSettings extends \Piwik\Settings\Measurable\MeasurableSettings
             FieldConfig::TYPE_STRING,
             static function (FieldConfig $field) {
                 $field->title = Piwik::translate('FeinwerkCampaignScore_SettingSeparatorTitle');
-                $field->description = Piwik::translate('FeinwerkCampaignScore_SettingSeparatorDescription');
+                // the website form shows no plugin heading: every description names the plugin (house rule 2026-11-27)
+                $field->description = Piwik::translate('FeinwerkCampaignScore_SettingSiteSeparatorDescription');
                 $field->uiControl = FieldConfig::UI_CONTROL_SINGLE_SELECT;
                 $field->availableValues = [ConventionFactory::SEPARATOR_INHERIT => Piwik::translate('FeinwerkCampaignScore_SeparatorInherit')]
                     + SystemSettings::separatorOptions();
@@ -186,8 +188,19 @@ class MeasurableSettings extends \Piwik\Settings\Measurable\MeasurableSettings
         $removed = [];
         $notFound = [];
         foreach (MediumList::parse(implode("\n", array_map('strval', $values))) as $medium) {
-            if (isset($extra[$medium])) {
-                unset($extra[$medium]);
+            $found = false;
+            foreach (array_map('strval', array_keys($extra)) as $listed) {
+                // the list may hold what somebody typed ("fb ads"), the request the clean spelling ("fb-ads")
+                $spellings = [$listed, MediumList::form($listed)];
+                foreach ([Convention::SEPARATOR_ANY, Convention::SEPARATOR_HYPHEN, Convention::SEPARATOR_UNDERSCORE] as $separator) {
+                    $spellings[] = ValueRules::cleanSpelling($listed, $separator);
+                }
+                if (in_array($medium, $spellings, true)) {
+                    unset($extra[$listed]);
+                    $found = true;
+                }
+            }
+            if ($found) {
                 $removed[] = $medium;
             } else {
                 $notFound[] = $medium;
@@ -252,7 +265,7 @@ class MeasurableSettings extends \Piwik\Settings\Measurable\MeasurableSettings
         $added = [];
         $already = [];
         foreach ($values as $value) {
-            $value = trim((string) $value);
+            $value = Convention::plain((string) $value);
             if ($value === '' || in_array($value, $added, true) || in_array($value, $already, true)) {
                 continue;
             }
@@ -278,7 +291,7 @@ class MeasurableSettings extends \Piwik\Settings\Measurable\MeasurableSettings
         $removed = [];
         $notFound = [];
         foreach ($values as $value) {
-            $value = trim((string) $value);
+            $value = Convention::plain((string) $value);
             if ($value === '' || in_array($value, $removed, true) || in_array($value, $notFound, true)) {
                 continue;
             }
@@ -303,7 +316,7 @@ class MeasurableSettings extends \Piwik\Settings\Measurable\MeasurableSettings
     {
         $accepted = Convention::acceptedFromText($existing);
         foreach ($values as $value) {
-            $value = trim((string) $value);
+            $value = Convention::plain((string) $value);
             if ($value !== '') {
                 $accepted[$value] = true;
             }

@@ -1,5 +1,24 @@
 # Changelog
 
+## 5.10.0
+
+- The points of the findings make up what the score misses (apart from rounding and visits whose values Matomo's reports do not name): visits without source and medium now count, several spellings of a value without a clean spelling no longer lose points, and many small findings no longer have 0 points. The points can be higher than before; how the score is calculated does not change.
+- A suggestion is always a clean value. For spellings of a number, of an unusual medium or outside the pattern for campaign names, Campaign Score suggested a value that was itself a finding; such spellings are now one finding that names the problem. The suggestions agree with each other and with clean spellings that are in use already ("Brand | DE" beside "brand_de" becomes "brand_de"), and never mix hyphen and underscore. For keywords and contents, which hold free text, the suggestion is a spelling that is in use.
+- Suggestions keep accented letters ("Soldes d'été" becomes "soldes-d-ete", not "soldes-d-t"); for other scripts, such as Cyrillic, there is no suggestion instead of a rest of the value, and such a medium is compared as it is. Usual mediums with accents that were added by button before were stored without those letters; please add them once more.
+- "New" and "fixed since the previous period" follow the value, not its spelling: a finding is fixed only when none of its values has visits any more. A previous period of which nothing could be checked is no comparison.
+- Possible typos are only shown when the more visited value leads to a clean one, so a campaign ID is never suggested.
+- The weekly email names the right number of new findings when the score falls; with more than 23 findings it named too few. Without a previous period it no longer has an empty row with a 0, and a missing value is named ("(not set): Campaign medium") instead of an empty row.
+- Values with "&" or quotes that you type into "Campaign values marked as correct" take effect (until now only the button "Mark as correct" did), and a medium typed in another spelling ("FB Ads") counts as usual.
+- The website settings of Campaign Score (Administration, Websites, Manage) say which plugin they belong to and explain in plain words which campaign values they mean, what they do and when you need them; the settings about source and medium say when they need Marketing Campaigns Reporting. Labels are clearer ("Campaign values marked as correct", "Additional usual campaign mediums", "Own list of usual campaign mediums").
+- "Number only" is described as it works: campaign names without letters, "24/7" and "50%" included.
+- Where the pattern for campaign names (of the website or of all websites) allows only IDs, no names such as summer-sale, it decides about campaign names without letters: one that matches it is intended, one that does not is outside the pattern. A team that names campaigns by ID sets a pattern such as `^[0-9]+$` instead of switching the check off for all websites.
+- For a campaign name without letters the findings table first says what to do ("Use a readable campaign name"), then offers "Mark as correct".
+- The guide beside the score card no longer says that the missing points come from values typed by hand: they come from values that do not follow your convention, campaign IDs included.
+- The visitor log of a finding (row action "Visits log") also finds the visits of values with "&", apostrophes or quotes; until now it showed none.
+- The guide beside the score card and the table of all websites name the same numbers as the score card: the missing points and the change since the previous period.
+- On phones the button that loads the scores of all websites shows its whole label; the mark "new" is easy to read in light and dark mode; the labels above the findings keep their distance from the edge on the dashboard; Campaign Score over time shows a single score as a point.
+- API: `score_gain` has up to four decimals (one before); `getScore` has `new_findings`; the documentation of the list methods says how to get more than 100 rows (`filter_limit=-1`).
+
 ## 5.9.0
 
 - Campaign names made only of digits, such as "12345" or an ad platform's campaign ID, are a finding ("Number only") and lower the score. Switch it off in the settings for all websites if your team names campaigns by ID on purpose.
@@ -7,7 +26,7 @@
 
 ## 5.8.0
 
-- Every finding shows how many score points it costs, and the findings are sorted by them: fix the top ones first. All points together add up to what the score misses.
+- Every finding shows how many score points it costs, and the findings are sorted by them: fix the top ones first.
 - The score card names the result in words (good, needs work, poor), shows where the missing points are (campaign name, source and medium, in points with their findings), and counts the findings fixed since the previous period.
 - Filter the findings by type with one click above the table.
 - Spelling variants show as small labels with their visits, the clean spelling marked.
