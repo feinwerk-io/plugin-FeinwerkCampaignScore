@@ -10,6 +10,7 @@
 namespace Piwik\Plugins\FeinwerkCampaignScore\Ui;
 
 use Piwik\DataTable;
+use Piwik\Plugins\FeinwerkCampaignScore\Check\Finding;
 
 /**
  * The alert on a score drop inside Matomo's email report (Peter, 2026-11-25, question dialog: "In the email report
@@ -75,7 +76,9 @@ final class ScoreAlert
                 $scoreIndex = $index;
             }
             if (($metadata['action'] ?? '') === 'getFindings') {
+                self::nameMissing($processed, $translate);
                 $newFindings = self::markNew($processed, $translate('FeinwerkCampaignScore_NewBadge'));
+                self::roundPoints($processed);
             }
         }
         if ($scoreIndex === null) {
@@ -92,9 +95,24 @@ final class ScoreAlert
         $checked = $row ? (int) $number($row->getColumn('checked_visits')) : 0;
         $score = $checked > 0 ? $number($row->getColumn('score')) : null;
         $previous = $row ? $number($row->getColumn('previous_score')) : null;
-        if (!$previous) {
+        // the score's own number: Matomo shortens the findings table of an email to 23 rows, so counting the marked rows
+        // named too few (6.3.0 to 6.4.0); the marked rows only where the score has no number
+        $counted = $row ? $number($row->getColumn('new_findings')) : null;
+        $newFindings = $counted !== null ? (int) $counted : $newFindings;
+        $missing = [];
+        // 0 and no new finding: there was no previous period (Matomo fills both with 0); a previous score that really was
+        // 0 comes with new findings or is not worth a line
+        if (!$previous && !$counted) {
             $previous = null;
-            unset($processedReports[$scoreIndex]['columns']['previous_score']);
+            $missing = ['previous_score', 'new_findings'];
+        }
+        if ($checked === 0) {
+            $missing = array_merge($missing, ['score', 'score_name', 'score_source', 'score_medium']);
+        }
+        // out of the names and the row: Matomo prints every column of the row with its name from 'columns'
+        foreach ($row ? $missing : [] as $column) {
+            unset($processedReports[$scoreIndex]['columns'][$column]);
+            $row->deleteColumn($column);
         }
         $heading = self::heading($score, $previous, $newFindings, $translate, $formatPercent, $formatNumber);
         if ($heading === null) {
@@ -129,5 +147,44 @@ final class ScoreAlert
             }
         }
         return $marked;
+    }
+
+    /**
+     * A missing value has an empty label in the API: the email says which field has none, "(not set): Campaign medium"
+     * (the rows were empty until 6.4.0; the email has no columns for problem and field).
+     *
+     * @param array<string, mixed> $processed
+     * @param callable(string, array=): string $translate
+     */
+    private static function nameMissing(array $processed, callable $translate): void
+    {
+        $data = $processed['reportData'] ?? null;
+        $metadata = $processed['reportMetadata'] ?? null;
+        if (!$data instanceof DataTable || !$metadata instanceof DataTable) {
+            return;
+        }
+        $rows = array_values($data->getRows());
+        foreach (array_values($metadata->getRows()) as $position => $row) {
+            if ($row->getColumn('type') === Finding::INCOMPLETE && isset($rows[$position])) {
+                $rows[$position]->setColumn('label', $translate('FeinwerkCampaignScore_EmptyValue') . ': '
+                    . FindingTexts::field((string) $row->getColumn('field'), $translate));
+            }
+        }
+    }
+
+    /**
+     * The points of the findings with one decimal, as in Matomo's report (the API has four); a small one keeps 0.1.
+     *
+     * @param array<string, mixed> $processed
+     */
+    private static function roundPoints(array $processed): void
+    {
+        $data = $processed['reportData'] ?? null;
+        foreach ($data instanceof DataTable ? $data->getRows() : [] as $row) {
+            $gain = $row->getColumn('score_gain');
+            if (is_numeric($gain) && $gain > 0) {
+                $row->setColumn('score_gain', max(FindingTexts::MIN_POINTS, round((float) $gain, 1)));
+            }
+        }
     }
 }

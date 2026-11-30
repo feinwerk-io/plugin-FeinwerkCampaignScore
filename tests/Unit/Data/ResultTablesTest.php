@@ -165,4 +165,27 @@ class ResultTablesTest extends TestCase
         $this->assertArrayNotHasKey('fixed_findings', $several, 'several periods: no comparison');
         $this->assertSame(100.0, $several['score_name']);
     }
+
+    public function test_score_counts_the_new_findings_when_there_is_a_period_to_compare_with(): void
+    {
+        $new = new Finding(Finding::FORMAT, 'name', ['A b' => 3], 3, 'a-b', [], true);
+        $old = new Finding(Finding::FORMAT, 'name', ['C d' => 2], 2, 'c-d');
+        $columns = ResultTables::score(new Result(0.5, 1, 2, 2, 0, true, [$new, $old, $new], 0.4, [], 0))->getFirstRow()->getColumns();
+        $this->assertSame(2, $columns['new_findings']);
+
+        $alone = ResultTables::score(new Result(0.5, 1, 2, 2, 0, true, [$old]))->getFirstRow()->getColumns();
+        $this->assertArrayNotHasKey('new_findings', $alone, 'no previous period: nothing is new');
+    }
+
+    /** One decimal gave many small findings no points at all, and the score card adds the points up. */
+    public function test_the_points_keep_four_decimals(): void
+    {
+        $findings = [
+            new Finding(Finding::NUMERIC, 'name', ['9000000396' => 4], 4, null, [], false, 0.04),
+            new Finding(Finding::FORMAT, 'name', ['Black Friday' => 1], 1, 'black-friday', [], false, 100 / 3),
+        ];
+        $rows = ResultTables::findings(new Result(0.5, 1, 2, 2, 0, false, $findings))->getRows();
+
+        $this->assertSame([0.04, 33.3333], [$rows[0]->getColumn('score_gain'), $rows[1]->getColumn('score_gain')]);
+    }
 }

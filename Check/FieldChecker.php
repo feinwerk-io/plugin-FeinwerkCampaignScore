@@ -11,9 +11,12 @@ namespace Piwik\Plugins\FeinwerkCampaignScore\Check;
 
 /**
  * Checks the values of one campaign field against a convention. Accepted values are left out. Each other value lands
- * in at most one finding, in this order: spelling variants (with source aliases for the source), a known source alias,
- * a medium outside the list, a value that is not clean, the wrong separator, a campaign name outside the pattern.
- * Typo hints (similar values) come on top and do not lower the score.
+ * in at most one finding, in this order: a known source alias, a value no spelling makes clean (a campaign name of
+ * numbers only, a medium outside the list, a campaign name outside the pattern), a value that is not clean, the wrong
+ * separator; several spellings of one value are one finding: spelling variants, or the value's own problem when no
+ * spelling makes it clean. Typo hints (similar values) come on top and do not lower the score.
+ *
+ * A suggestion is always clean (cleanForm()): whoever follows it has no finding there any more.
  */
 final class FieldChecker
 {
@@ -54,27 +57,84 @@ final class FieldChecker
 
         $findings = [];
         $flagged = [];
-        foreach ($groups as $group) {
+        // group => the spelling to use: the suggestion of its finding, or its clean value
+        $preferred = [];
+        foreach ($groups as $key => $group) {
+            $key = (string) $key;
             $group = self::byVisits($group);
-            $first = (string) array_key_first($group);
-            if (count($group) > 1) {
-                $canonical = $aliases ? SourceAliases::canonical($first) : null;
-                $suggestion = $canonical ?? self::suggestion($field, $group, $convention);
-                $findings[] = new Finding(Finding::VARIANTS, $field, $group, (int) array_sum($group), $suggestion);
+            $spellings = array_map('strval', array_keys($group));
+            $first = $spellings[0];
+            $finding = count($group) > 1
+                ? self::spellingsFinding($field, $group, $key, $aliases ? SourceAliases::canonical($first) : null, $convention)
+                : self::singleValueFinding($field, $first, $group[$first], $convention, $key);
+            if ($finding === null) {
+                $preferred[$key] = $first;
                 continue;
             }
-            $finding = self::singleValueFinding($field, $first, $group[$first], $convention);
-            if ($finding !== null) {
-                $findings[] = $finding;
-                $flagged[$first] = true;
+            $findings[] = $finding;
+            if ($finding->suggestion !== null) {
+                $preferred[$key] = $finding->suggestion;
             }
+            // several spellings with a clean one can still be the rare half of a typo hint
+            if ($finding->type !== Finding::VARIANTS) {
+                $flagged += array_fill_keys($spellings, true);
+            }
+        }
+
+        // keyword and content hold free text, where signs carry meaning ("C++", "[exact match]"): each group for itself
+        if (!empty($profile['format'])) {
+            $findings = self::aligned($findings, $preferred);
         }
 
         if (!empty($profile['typos']) && $convention->typoHints) {
-            $findings = array_merge($findings, self::typoHints($field, $groups, $convention, $flagged));
+            $findings = array_merge($findings, self::typoHints($field, $groups, $preferred, $flagged));
         }
 
         return Finding::sort($findings);
+    }
+
+    /**
+     * The suggestions of a table agree: one whose value is in use already ("Brand | DE" beside "brand_de") is spelled like
+     * that value, and of two suggestions that are spellings of each other the one for more visits counts.
+     *
+     * @param list<Finding> $findings
+     * @param array<string, string> $preferred group => the spelling to use; completed here
+     * @return list<Finding>
+     */
+    private static function aligned(array $findings, array &$preferred): array
+    {
+        foreach (Finding::sort($findings) as $finding) {
+            $key = $finding->suggestion === null ? '' : ValueRules::normalize($finding->suggestion);
+            if ($key === '') {
+                continue;
+            }
+            $preferred[$key] = $preferred[$key] ?? $finding->suggestion;
+            $preferred[$finding->group] = $preferred[$key];
+        }
+        foreach ($findings as $i => $finding) {
+            if ($finding->suggestion !== null && $preferred[$finding->group] !== $finding->suggestion) {
+                $findings[$i] = $finding->withSuggestion($preferred[$finding->group]);
+            }
+        }
+        return $findings;
+    }
+
+    /**
+     * Several spellings of one value: the value's own problem when no spelling solves it, else spelling variants.
+     *
+     * @param array<string|int, int> $group spelling => visits, most visited first
+     */
+    private static function spellingsFinding(string $field, array $group, string $key, ?string $canonical, Convention $convention): Finding
+    {
+        $spellings = array_map('strval', array_keys($group));
+        $visits = (int) array_sum($group);
+        $problem = self::valueProblem($field, $spellings, $convention);
+        if ($problem !== null) {
+            return new Finding($problem, $field, $group, $visits, null, [], false, 0.0, $key);
+        }
+        $suggestion = $canonical ?? self::suggestion($field, $spellings, $convention);
+
+        return new Finding(Finding::VARIANTS, $field, $group, $visits, $suggestion, [], false, 0.0, $key);
     }
 
     /**
@@ -88,7 +148,7 @@ final class FieldChecker
         return self::singleValueFinding($field, $value, 0, $convention) === null;
     }
 
-    private static function singleValueFinding(string $field, string $value, int $visits, Convention $convention): ?Finding
+    private static function singleValueFinding(string $field, string $value, int $visits, Convention $convention, string $key = ''): ?Finding
     {
         $profile = self::PROFILES[$field] ?? [];
         $group = [$value => $visits];
@@ -96,35 +156,104 @@ final class FieldChecker
         if (!empty($profile['aliases']) && $convention->sourceAliases) {
             $canonical = SourceAliases::canonical($value);
             if ($canonical !== null && $canonical !== $value) {
-                return new Finding(Finding::ALIAS, $field, $group, $visits, $canonical);
+                return new Finding(Finding::ALIAS, $field, $group, $visits, $canonical, [], false, 0.0, $key);
             }
         }
         if (empty($profile['format'])) {
             return null;
         }
 
-        // digits only: no spelling makes it a readable name, so this comes before the format (Peter, 2026-11-26)
-        if (!empty($profile['numeric']) && $convention->numericNames && ValueRules::isNumericOnly($value)) {
-            return new Finding(Finding::NUMERIC, $field, $group, $visits, null);
-        }
-
-        $cleaned = ValueRules::cleaned($value, $convention->separator);
-        if (!empty($profile['list']) && !$convention->mediums->contains($cleaned) && !$convention->mediums->contains($value)) {
-            return new Finding(Finding::UNUSUAL_MEDIUM, $field, $group, $visits, null);
+        $problem = self::valueProblem($field, [$value], $convention);
+        if ($problem !== null) {
+            return new Finding($problem, $field, $group, $visits, null, [], false, 0.0, $key);
         }
         if (!ValueRules::isClean($value)) {
-            return new Finding(Finding::FORMAT, $field, $group, $visits, $cleaned === '' ? null : $cleaned);
+            return new Finding(Finding::FORMAT, $field, $group, $visits, self::cleanForm($field, $value, $convention), [], false, 0.0, $key);
         }
         if (!empty($profile['separator'])) {
-            $fixed = $convention->separatorFix($value);
-            if ($fixed !== null) {
-                return new Finding(Finding::SEPARATOR, $field, $group, $visits, $fixed);
+            if ($convention->separatorFix($value) !== null) {
+                return new Finding(Finding::SEPARATOR, $field, $group, $visits, self::cleanForm($field, $value, $convention), [], false, 0.0, $key);
             }
         }
-        if (!empty($profile['pattern']) && !$convention->matchesNamePattern($value)) {
-            return new Finding(Finding::PATTERN, $field, $group, $visits, null);
+        return null;
+    }
+
+    /**
+     * The problem of a value that no other spelling solves: a campaign name of numbers only (Peter, 2026-11-26; where an
+     * ID pattern applies it decides, 2026-11-29), a medium
+     * outside the list, a campaign name outside the pattern. For several spellings of one value: only when it is the
+     * problem of all of them.
+     *
+     * @param list<string> $spellings
+     * @return string|null a finding type
+     */
+    private static function valueProblem(string $field, array $spellings, Convention $convention): ?string
+    {
+        $profile = self::PROFILES[$field] ?? [];
+        // each spelling as it is and in its clean form: what can become clean has a suggestion instead
+        $forms = [];
+        foreach ($spellings as $value) {
+            $forms[] = $value;
+            if (!empty($profile['list'])) {
+                $forms[] = MediumList::form($value);
+            }
+            $cleaned = ValueRules::cleanSpelling($value, $convention->separator);
+            if ($cleaned !== '') {
+                $forms[] = $cleaned;
+            }
+        }
+        // where the pattern for campaign names allows only IDs, it decides about names of numbers (below): one that
+        // matches is intended, one that does not is outside the pattern (Peter, 2026-11-29: "1. ja", then "Nur ID-Muster")
+        if (!empty($profile['numeric']) && $convention->numericNames && !$convention->hasIdPattern()
+            && self::all($spellings, [ValueRules::class, 'isNumericOnly'])
+        ) {
+            return Finding::NUMERIC;
+        }
+        if (!empty($profile['list']) && !self::any($forms, [$convention->mediums, 'contains'])) {
+            return Finding::UNUSUAL_MEDIUM;
+        }
+        if (!empty($profile['pattern']) && !self::any($forms, [$convention, 'matchesNamePattern'])) {
+            return Finding::PATTERN;
         }
         return null;
+    }
+
+    /** @param list<string> $values */
+    private static function any(array $values, callable $test): bool
+    {
+        foreach ($values as $value) {
+            if ($test($value)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** @param list<string> $values */
+    private static function all(array $values, callable $test): bool
+    {
+        foreach ($values as $value) {
+            if (!$test($value)) {
+                return false;
+            }
+        }
+        return $values !== [];
+    }
+
+    /**
+     * The clean form of a value as a suggestion (a source alias as its usual name), or null when it would be a finding
+     * itself, is empty or drops letters of the value.
+     */
+    private static function cleanForm(string $field, string $value, Convention $convention): ?string
+    {
+        $suggestion = ValueRules::cleanSpelling($value, $convention->separator);
+        if ($suggestion === '') {
+            return null;
+        }
+        if (!empty(self::PROFILES[$field]['aliases']) && $convention->sourceAliases) {
+            $suggestion = SourceAliases::canonical($suggestion) ?? $suggestion;
+        }
+        return self::isCleanValue($field, $suggestion, $convention) ? $suggestion : null;
     }
 
     /**
@@ -133,10 +262,12 @@ final class FieldChecker
      * with the most visited match only.
      *
      * @param array<string, array<string, int>> $groups normalized key => value => visits
+     * @param array<string, string> $preferred normalized key => the spelling to use (none: no clean value to point to,
+     *        so it is unknown which of two similar values is the typo)
      * @param array<string, true> $flagged values that already have a finding: never the rare half of a pair
      * @return list<Finding>
      */
-    private static function typoHints(string $field, array $groups, Convention $convention, array $flagged): array
+    private static function typoHints(string $field, array $groups, array $preferred, array $flagged): array
     {
         $candidates = [];
         foreach ($groups as $key => $group) {
@@ -160,16 +291,21 @@ final class FieldChecker
                 if (!self::isLikelyTypo($common['key'], $rare['key'])) {
                     continue;
                 }
+                // both have the same spelling to use: that is said already
+                if (!isset($preferred[$common['key']]) || $preferred[$common['key']] === ($preferred[$rare['key']] ?? null)) {
+                    continue;
+                }
                 $paired[$j] = true;
-                $suggestion = FieldChecker::isCleanValue($field, $common['value'], $convention)
-                    ? $common['value']
-                    : ValueRules::cleaned($common['value'], $convention->separator);
                 $findings[] = new Finding(
                     Finding::SIMILAR,
                     $field,
                     [$common['value'] => $common['visits'], $rare['value'] => $rare['visits']],
                     $rare['visits'],
-                    $suggestion === '' ? null : $suggestion
+                    $preferred[$common['key']],
+                    [],
+                    false,
+                    0.0,
+                    min($common['key'], $rare['key']) . ' ' . max($common['key'], $rare['key'])
                 );
             }
         }
@@ -226,19 +362,28 @@ final class FieldChecker
     }
 
     /**
-     * The most visited value of the group that follows all single-value rules, else the clean form of the most
-     * visited value.
+     * The most visited spelling that follows all single-value rules, else the clean form of the most visited one that has
+     * such a form (in free text the most visited spelling).
      *
-     * @param array<string, int> $group most visited first
+     * @param list<string> $spellings most visited first
      */
-    private static function suggestion(string $field, array $group, Convention $convention): ?string
+    private static function suggestion(string $field, array $spellings, Convention $convention): ?string
     {
-        foreach ($group as $value => $visits) {
-            if (ValueRules::isClean((string) $value) && self::isCleanValue($field, (string) $value, $convention)) {
-                return (string) $value;
+        foreach ($spellings as $value) {
+            if (ValueRules::isClean($value) && self::isCleanValue($field, $value, $convention)) {
+                return $value;
             }
         }
-        $cleaned = ValueRules::cleaned((string) array_key_first($group), $convention->separator);
-        return $cleaned === '' ? null : $cleaned;
+        // free text: a spelling that is in use, never a made-up one
+        if (empty(self::PROFILES[$field]['format'])) {
+            return $spellings[0];
+        }
+        foreach ($spellings as $value) {
+            $suggestion = self::cleanForm($field, $value, $convention);
+            if ($suggestion !== null) {
+                return $suggestion;
+            }
+        }
+        return null;
     }
 }

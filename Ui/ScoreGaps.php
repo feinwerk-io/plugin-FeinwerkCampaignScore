@@ -78,6 +78,11 @@ final class ScoreGaps
                     $graph['data'][$index][$point] = null;
                 }
             }
+            // one score has no line, and Matomo 5.14 and 6 draw no point markers: the graph would be empty (UI review
+            // 2026-11-29 R7)
+            if (count(array_filter($missing)) === count($missing) - 1) {
+                $graph['params']['seriesDefaults']['markerOptions']['show'] = true;
+            }
         }
 
         return $graph;

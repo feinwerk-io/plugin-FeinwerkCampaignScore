@@ -57,6 +57,18 @@ class ScoreGapsTest extends TestCase
         $this->assertArrayNotHasKey('breakOnNull', $graph['params']['series'][0]);
     }
 
+    /** UI review 2026-11-29 R7: Matomo 5.14 and 6 draw no point markers, so a single score left the graph empty. */
+    public function test_aSingleScoreIsDrawnAsAPoint(): void
+    {
+        $one = ScoreGaps::apply(self::graph([0, 52.0, 0]), [true, false, true], 'Campaign Score');
+        $this->assertTrue($one['params']['seriesDefaults']['markerOptions']['show']);
+
+        $two = ScoreGaps::apply(self::graph([83.5, 52.0, 0]), [false, false, true], 'Campaign Score');
+        $this->assertArrayNotHasKey('seriesDefaults', $two['params'], 'a line needs no markers');
+        $none = ScoreGaps::apply(self::graph([0, 0, 0]), [true, true, true], 'Campaign Score');
+        $this->assertArrayNotHasKey('seriesDefaults', $none['params']);
+    }
+
     /** Matomo names a series by the column's translation ("Campaign Score"), not by the column. */
     public function test_onlyTheScoreSeriesGetsTheGaps(): void
     {

@@ -80,4 +80,26 @@ class ConventionFactoryTest extends TestCase
             ConventionFactory::siteSettingsFromRows($rows)
         );
     }
+
+    /**
+     * A medium typed as the report shows it ("FB Ads") is usual: the check compares the clean spelling, which only the
+     * button stored (found on 2026-11-29).
+     */
+    public function test_mediums_typedInAnotherSpelling_areUsual(): void
+    {
+        $check = static function (array $system, array $site, string $medium): array {
+            return array_map(static function (\Piwik\Plugins\FeinwerkCampaignScore\Check\Finding $finding): array {
+                return [$finding->type, $finding->suggestion];
+            }, \Piwik\Plugins\FeinwerkCampaignScore\Check\FieldChecker::check('medium', [$medium => 5], ConventionFactory::build($system, $site)));
+        };
+
+        $this->assertSame([['unusual_medium', null]], $check([], [], 'FB Ads'));
+        foreach ([[[], ['extraMediums' => 'FB Ads']], [[], ['mediums' => 'FB Ads']], [['mediums' => 'FB Ads'], []]] as [$system, $site]) {
+            $this->assertSame([['format', 'fb-ads']], $check($system, $site, 'FB Ads'));
+            $this->assertSame([], $check($system, $site, 'fb-ads'));
+        }
+        // with the website's separator, and with "&" as Matomo stores it
+        $this->assertSame([], $check([], ['extraMediums' => 'FB Ads', 'separator' => '_'], 'fb_ads'));
+        $this->assertSame([['format', 'q-a']], $check([], ['extraMediums' => 'Q&A'], 'Q&amp;A'));
+    }
 }

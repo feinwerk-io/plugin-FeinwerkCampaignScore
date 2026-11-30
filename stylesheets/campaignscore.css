@@ -147,6 +147,10 @@
 .fwcs-sparkline {
     flex: none;
     color: var(--theme-color-text-lighter, #646464);
+}
+
+/* the dots at the edge stay whole: Matomo's svg:not(:root) { overflow: hidden } weighs more than one class */
+.fwcs-card svg.fwcs-sparkline {
     overflow: visible;
 }
 
@@ -191,8 +195,10 @@
     border-radius: 8px;
     font-size: 11px;
     line-height: 16px;
-    color: var(--theme-color-brand-contrast, #fff);
-    background: var(--theme-color-brand, #43a047);
+    /* text colour on a faint neutral tint: white on the brand colour was 2.5:1 (UI review 2026-11-29 R5), and the green of
+       the clean chips read as good news (W5) */
+    color: var(--theme-color-text, #212121);
+    background: var(--fwcs-track, rgba(0, 0, 0, .08));
 }
 
 .fwcs-context {
@@ -270,7 +276,8 @@
 }
 
 /* in Matomo's report card the card already gives the side space (on the dashboard the widget does not) */
-.card-content .fwcs-allsites {
+.card-content .fwcs-allsites,
+.card-content .fwcs-card:not(.fwcs-card--widget) {
     padding-left: 0;
     padding-right: 0;
 }
@@ -326,8 +333,14 @@
 }
 
 /* All websites with many websites: loaded on a click */
-.fwcs-allsites__load {
+/* the label may take two lines on phones: Matomo's .btn has a fixed height of 36px (UI review 2026-11-29 R4) */
+.fwcs-allsites .fwcs-allsites__load {
+    height: auto;
+    min-height: 36px;
     margin: 4px 0 8px;
+    padding-top: 8px;
+    padding-bottom: 8px;
+    line-height: 1.4;
 }
 
 .fwcs-allsites__status {
@@ -529,9 +542,16 @@
 
 .fwcs-findings .datatableHeaderMessage {
     margin: 0 0 8px;
-    padding: 0;
+    /* in line with the table's text; in Matomo's report card the card already gives the side space (W4 of 2026-11-26 was
+       right only there: on the dashboard and in embeds the chips touched the frame, UI review 2026-11-29 R6) */
+    padding: 0 20px;
     border: 0;
     background: none;
+}
+
+.card-content .fwcs-findings .datatableHeaderMessage,
+.card-content.fwcs-findings .datatableHeaderMessage {
+    padding: 0;
 }
 
 .fwcs-filter {
@@ -662,6 +682,15 @@
     word-break: normal;
 }
 
+/* the hint on a line above the button (a campaign name without letters: renaming is the fix) */
+.fwcs-hint--before {
+    display: block;
+    margin-bottom: 4px;
+    /* the fix first: in the text colour of suggestions, the button below it (UI review 2026-11-29 W6) */
+    font-size: 13px;
+    color: var(--theme-color-text, #212121);
+}
+
 /* the chips on a line of their own; Matomo's space after the prefix takes no extra line when they wrap */
 .fwcs-findings td.label .label-prefix:has(.fwcs-chips) {
     display: block;
@@ -735,6 +764,11 @@
 
     .fwcs-fix-inline:empty {
         display: none;
+    }
+
+    /* easier to hit with a finger (UI review 2026-11-29 W9) */
+    .fwcs-findings .fwcs-row-btn {
+        min-height: 32px;
     }
 }
 

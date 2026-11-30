@@ -76,7 +76,8 @@ class GetAllSites extends Widget
             return $this->renderTemplate('_allSites', [
                 // the raw segment is already URL-encoded as Matomo expects it in a query string: appended as it is
                 'loadUrl' => 'index.php?' . Url::getQueryStringFromParameters($query) . ($segment !== '' ? '&segment=' . $segment : ''),
-                'loadLabel' => Piwik::translate('FeinwerkCampaignScore_AllSitesLoad', [$formatter->formatNumber(min($count, API::MAX_SITES))]),
+                'loadHint' => self::loadHint($count, [Piwik::class, 'translate'], [$formatter, 'formatNumber']),
+                'loadLabel' => Piwik::translate('FeinwerkCampaignScore_AllSitesLoad'),
             ]);
         }
 
@@ -102,7 +103,7 @@ class GetAllSites extends Widget
             foreach ($table instanceof DataTable ? $table->getRows() : [] as $row) {
                 $score = $row->getColumn('score');
                 $hasScore = $hasScore || $score !== false;
-                $change = $row->getColumn('score_change');
+                $change = self::scoreChange($row->getColumns());
                 $idSite = (int) $row->getMetadata('idsite');
                 $sites[] = [
                     'name' => (string) $row->getColumn('label'),
@@ -111,8 +112,8 @@ class GetAllSites extends Widget
                     'level' => $score === false ? '' : ((float) $score >= ScoreCard::GOOD_FROM ? 'good' : ((float) $score >= ScoreCard::OK_FROM ? 'ok' : 'poor')),
                     'visits' => $formatter->formatNumber((int) $row->getColumn('campaign_visits')),
                     'findings' => $formatter->formatNumber((int) $row->getColumn('findings')),
-                    'change' => $change === false ? '' : self::change((float) $change, $formatter),
-                    'changeDirection' => $change === false ? '' : ((float) $change > 0 ? 'up' : ((float) $change < 0 ? 'down' : 'same')),
+                    'change' => $change === null ? '' : self::change((float) $change, $formatter),
+                    'changeDirection' => $change === null ? '' : ($change > 0 ? 'up' : ($change < 0 ? 'down' : 'same')),
                 ];
             }
         } catch (InvalidInputException | BadRequestException | \InvalidArgumentException $e) {
@@ -142,6 +143,33 @@ class GetAllSites extends Widget
             'compare' => $compare,
             'compareUrl' => $compareUrl,
         ]);
+    }
+
+    /**
+     * How many websites the click reads: with more than the API reads, how many of how many.
+     *
+     * @param callable(string, array<int, string>): string $translate
+     * @param callable(int|float): string $formatNumber
+     */
+    public static function loadHint(int $websites, callable $translate, callable $formatNumber): string
+    {
+        return $websites > API::MAX_SITES
+            ? $translate('FeinwerkCampaignScore_AllSitesLoadHintLimited', [$formatNumber(API::MAX_SITES), $formatNumber($websites)])
+            : $translate('FeinwerkCampaignScore_AllSitesLoadHint', [$formatNumber($websites)]);
+    }
+
+    /**
+     * The change in whole points as the score card shows it: the difference of the rounded scores (UI review 2026-11-29
+     * F2: "+70" here, "+71 points" on the card for 28.1 to 98.5); null without both scores. The API keeps its decimal.
+     *
+     * @param array<string, mixed> $columns a row of getScoresForAllSites
+     */
+    public static function scoreChange(array $columns): ?int
+    {
+        if (!isset($columns['score'], $columns['previous_score'])) {
+            return null;
+        }
+        return (int) round((float) $columns['score']) - (int) round((float) $columns['previous_score']);
     }
 
     /** A change of the score in points: "+3", "-2" or "0", rounded to whole points like the scores. */

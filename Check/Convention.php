@@ -21,6 +21,18 @@ final class Convention
     public const SEPARATOR_UNDERSCORE = '_';
 
     /**
+     * Readable campaign names: a pattern for campaign names that allows none of them is an ID pattern, which decides about
+     * names of numbers only (Peter, 2026-11-29: "Nur ID-Muster (Empfohlen)").
+     */
+    private const READABLE_NAMES = [
+        'sale', 'summer-sale', 'summer_sale', 'summersale', 'Summer Sale', 'Summer-Sale', 'SUMMER-SALE',
+        'summer-sale-2026', '2026-summer-sale', 'summer_sale_2026', '2026_summer_sale',
+    ];
+
+    /** set in the constructor, so a convention serializes the same before and after a check (cache keys) */
+    private bool $idPattern;
+
+    /**
      * @param array<string, true> $accepted values that count as clean in every field
      * @param string|null $namePattern a PCRE pattern without delimiters for campaign names; an invalid one is ignored
      */
@@ -33,6 +45,7 @@ final class Convention
         public readonly bool $typoHints = true,
         public readonly bool $numericNames = true
     ) {
+        $this->idPattern = $this->hasNamePattern() && !in_array(true, array_map([$this, 'matchesNamePattern'], self::READABLE_NAMES), true);
     }
 
     public static function defaults(): self
@@ -41,7 +54,8 @@ final class Convention
     }
 
     /**
-     * One value per line, surrounding spaces removed, case kept.
+     * One value per line, surrounding spaces removed, case kept, as people write them: Matomo keeps tracked values
+     * HTML-encoded ("&amp;"), its settings form what was typed ("&").
      *
      * @return array<string, true>
      */
@@ -49,7 +63,7 @@ final class Convention
     {
         $accepted = [];
         foreach (preg_split('/\r\n|\r|\n/', $text) ?: [] as $line) {
-            $line = trim($line);
+            $line = self::plain($line);
             if ($line !== '') {
                 $accepted[$line] = true;
             }
@@ -59,12 +73,46 @@ final class Convention
 
     public function isAccepted(string $value): bool
     {
-        return isset($this->accepted[$value]);
+        // the common case first; plain() only where it can change something (checked for every value of a report)
+        return isset($this->accepted[$value])
+            || (preg_match('/[&\x00-\x1F\x7F]/', $value) === 1 && isset($this->accepted[self::plain($value)]));
+    }
+
+    /**
+     * The value as people write it: without HTML entities and surrounding spaces, on one line. Decoded until nothing
+     * changes, so the result is the same however often a value passes here (read from the settings, merged, compared),
+     * and without control characters: campaign values come from any visitor's link, and one that decodes to a line break
+     * ("x&#10;y") must not become two lines of the list.
+     */
+    public static function plain(string $value): string
+    {
+        do {
+            $before = $value;
+            // every pass that changes something makes the value shorter, so this ends
+            $value = html_entity_decode($before, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        } while ($value !== $before);
+
+        return trim((string) preg_replace('/[\x00-\x1F\x7F]+/', ' ', $value));
     }
 
     public static function isValidPattern(string $pattern): bool
     {
         return $pattern === '' || @preg_match(self::delimit($pattern), '') !== false;
+    }
+
+    /** Whether a (valid) pattern for campaign names applies: of the website, else of the general settings. */
+    public function hasNamePattern(): bool
+    {
+        return $this->namePattern !== null && $this->namePattern !== '' && self::isValidPattern($this->namePattern);
+    }
+
+    /**
+     * Whether the pattern for campaign names allows only IDs, no readable names such as summer-sale: then a name of
+     * numbers only that matches it is intended, and one that does not is outside the pattern.
+     */
+    public function hasIdPattern(): bool
+    {
+        return $this->idPattern;
     }
 
     public function matchesNamePattern(string $value): bool
@@ -81,18 +129,9 @@ final class Convention
      */
     public function separatorFix(string $value): ?string
     {
-        $hyphens = substr_count($value, '-');
-        $underscores = substr_count($value, '_');
-        if ($this->separator === self::SEPARATOR_HYPHEN) {
-            return $underscores > 0 ? str_replace('_', '-', $value) : null;
-        }
-        if ($this->separator === self::SEPARATOR_UNDERSCORE) {
-            return $hyphens > 0 ? str_replace('-', '_', $value) : null;
-        }
-        if ($hyphens === 0 || $underscores === 0) {
-            return null;
-        }
-        return $underscores > $hyphens ? str_replace('-', '_', $value) : str_replace('_', '-', $value);
+        $separated = ValueRules::separated($value, $this->separator);
+
+        return $separated === $value ? null : $separated;
     }
 
     /** A control character as delimiter: it cannot be typed into the setting, so the pattern needs no escaping. */

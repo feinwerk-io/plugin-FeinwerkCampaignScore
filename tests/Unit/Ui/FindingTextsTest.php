@@ -60,4 +60,28 @@ class FindingTextsTest extends TestCase
         );
         $this->assertSame('', FindingTexts::contexts([], $translate));
     }
+
+    public function test_points_show_one_decimal_and_never_zero(): void
+    {
+        $oneDecimal = static function ($number): string {
+            return number_format((float) $number, 1);
+        };
+        $this->assertSame('+2.6', FindingTexts::points(2.5833, $oneDecimal));
+        $this->assertSame('2.6', FindingTexts::points(2.5833, $oneDecimal, ''));
+        $this->assertSame('< 0.1', FindingTexts::points(0.004, $oneDecimal));
+        $this->assertSame('+0.1', FindingTexts::points(0.05, $oneDecimal));
+        $this->assertSame('', FindingTexts::points(0.0, $oneDecimal));
+    }
+
+    public function test_several_spellings_name_their_visits_whatever_the_problem_is(): void
+    {
+        $translate = static function (string $key): string {
+            return $key;
+        };
+        $number = static function ($value): string {
+            return (string) $value;
+        };
+        $this->assertSame('2026-11 (30), 202611 (10)', FindingTexts::value(Finding::NUMERIC, '2026-11, 202611', ['2026-11' => 30, 202611 => 10], $translate, $number));
+        $this->assertSame('12345', FindingTexts::value(Finding::NUMERIC, '12345', [12345 => 30], $translate, $number));
+    }
 }

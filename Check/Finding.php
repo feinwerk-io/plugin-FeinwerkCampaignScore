@@ -24,7 +24,7 @@ final class Finding
     public const PATTERN = 'pattern';
     public const INCOMPLETE = 'incomplete';
     public const SIMILAR = 'similar';
-    /** a campaign name of digits only, such as an ad platform's campaign ID: says nothing in reports (Peter, 2026-11-26) */
+    /** a campaign name without letters, such as an ad platform's campaign ID: says nothing in reports (Peter, 2026-11-26) */
     public const NUMERIC = 'numeric';
 
     /** the order of the types when two findings have the same visits */
@@ -43,9 +43,11 @@ final class Finding
      * @param list<array{name: ?string, source: ?string, medium: ?string, visits: int}> $contexts where the values
      *        to fix occur: campaign name, source and medium, most visited first
      * @param bool $isNew not found in the previous period
-     * @param float $scoreGain score points (0 to 100) the finding accounts for: its share of the unclean visits (a visit
-     *        with two unclean fields counts half for each) over the checked visits; 0 for findings that do not lower
-     *        the score. The points of all findings add up to the points the score misses
+     * @param float $scoreGain score points (0 to 100, not rounded) the finding accounts for: its share of the unclean
+     *        visits (a visit with two unclean fields counts half for each) over the checked visits; 0 for findings that
+     *        do not lower the score
+     * @param string $group the value without its spelling (FieldChecker groups the spellings by it); '' for a missing
+     *        value, the two groups of a typo hint sorted and joined
      */
     public function __construct(
         public readonly string $type,
@@ -55,7 +57,8 @@ final class Finding
         public readonly ?string $suggestion,
         public readonly array $contexts = [],
         public readonly bool $isNew = false,
-        public readonly float $scoreGain = 0.0
+        public readonly float $scoreGain = 0.0,
+        public readonly string $group = ''
     ) {
     }
 
@@ -79,20 +82,33 @@ final class Finding
         return $values;
     }
 
+    /** types that another spelling solves: the same problem of the same value, however it is spelled */
+    private const SPELLING = [self::VARIANTS, self::FORMAT, self::SEPARATOR, self::ALIAS];
+
     /**
-     * Identifies the same problem in another period: a variant group by its suggested spelling (its other spellings may
-     * change), a missing value by its field, every other finding by the values to fix.
+     * Identifies the same problem in another period, whatever the spelling: the value without its spelling and whether a
+     * spelling is the problem, a missing value by its field, a typo hint by its two values. Findings without a group (made
+     * outside FieldChecker) by the suggested spelling or the values to fix.
      */
     public function key(): string
     {
+        $kind = in_array($this->type, self::SPELLING, true) ? 'spelling' : $this->type;
         if ($this->type === self::INCOMPLETE) {
             $anchor = '';
+        } elseif ($this->group !== '') {
+            $anchor = $this->group;
         } elseif ($this->type === self::VARIANTS) {
             $anchor = ValueRules::normalize((string) ($this->suggestion ?? array_key_first($this->values)));
         } else {
             $anchor = implode(',', array_map('mb_strtolower', $this->valuesToFix()));
         }
-        return $this->type . '|' . $this->field . '|' . $anchor;
+        return $kind . '|' . $this->field . '|' . $anchor;
+    }
+
+    /** The same finding with another suggestion (FieldChecker: the spelling of that value that is in use already). */
+    public function withSuggestion(?string $suggestion): self
+    {
+        return new self($this->type, $this->field, $this->values, $this->visits, $suggestion, $this->contexts, $this->isNew, $this->scoreGain, $this->group);
     }
 
     /**
@@ -100,7 +116,7 @@ final class Finding
      */
     public function with(array $contexts, bool $isNew, float $scoreGain = 0.0): self
     {
-        return new self($this->type, $this->field, $this->values, $this->visits, $this->suggestion, $contexts, $isNew, $scoreGain);
+        return new self($this->type, $this->field, $this->values, $this->visits, $this->suggestion, $contexts, $isNew, $scoreGain, $this->group);
     }
 
     /**

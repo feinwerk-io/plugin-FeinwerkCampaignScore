@@ -52,7 +52,11 @@ class GuideBannerTest extends TestCase
     public function test_atLeastOneMissingPointAndTheGeneralTextAtOneHundredOrWithoutData(): void
     {
         $translate = [self::class, 'translate'];
-        $this->assertSame('[FeinwerkCampaignScore_GuideTextGap:1]', GuideBanner::variables(true, false, 99.8, null, 'en', $translate)['text']);
+        // the gap as the score card shows it: 100 minus the rounded score (UI review 2026-11-29 F1: 98.5 showed "99 %" in
+        // the card and "the missing 2 points" beside it); one point without a number ("the missing 1 points")
+        $this->assertSame('[FeinwerkCampaignScore_GuideTextGapFew]', GuideBanner::variables(true, false, 98.5, null, 'en', $translate)['text']);
+        $this->assertSame('[FeinwerkCampaignScore_GuideTextGap:2]', GuideBanner::variables(true, false, 98.4, null, 'en', $translate)['text']);
+        $this->assertSame('[FeinwerkCampaignScore_GuideText]', GuideBanner::variables(true, false, 99.8, null, 'en', $translate)['text'], '"100 %" in the card');
         $this->assertSame('[FeinwerkCampaignScore_GuideText]', GuideBanner::variables(true, false, 100.0, null, 'en', $translate)['text']);
         $this->assertSame('[FeinwerkCampaignScore_GuideText]', GuideBanner::variables(true, false, null, null, 'en', $translate)['text']);
     }

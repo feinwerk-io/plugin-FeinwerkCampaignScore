@@ -6,7 +6,7 @@
 
 /*
  * Row action "Mark as correct" in the findings table of Campaign Score: admins of the website mark the values of a
- * finding as correct (API method acceptValues, website setting "Values marked as correct"); they then count as clean.
+ * finding as correct (API method acceptValues, website setting "Campaign values marked as correct"); they then count as clean.
  * The visible button of an unusual medium adds it to the website's usual mediums instead (API addUsualMediums). Shown
  * only where the report says so (custom parameter fwcs_can_accept) and for rows with values (row metadata "accept").
  * Plain script without a build, for Matomo 5.0 to 6.x.
@@ -211,7 +211,10 @@
         body.append('token_auth', matomo.token_auth || '');
         body.append('force_api_session', '1');
         body.append('idSite', String(matomo.idSite || ''));
-        body.append('values', values.join('\n'));
+        // each value of its own: one that holds a line break stays one value
+        values.forEach(function (value) {
+            body.append('values[]', String(value));
+        });
 
         window.fetch('index.php?module=API&format=json&method=' + PLUGIN + '.' + method, {
             method: 'POST',

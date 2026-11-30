@@ -22,6 +22,7 @@ use Piwik\Plugins\FeinwerkCampaignScore\Check\Analyzer;
 use Piwik\Plugins\FeinwerkCampaignScore\Check\CampaignData;
 use Piwik\Plugins\FeinwerkCampaignScore\Check\Convention;
 use Piwik\Plugins\FeinwerkCampaignScore\Check\Finding;
+use Piwik\Plugins\FeinwerkCampaignScore\Check\MediumList;
 use Piwik\Plugins\FeinwerkCampaignScore\Check\Result;
 use Piwik\Plugins\FeinwerkCampaignScore\Check\ValueRules;
 use Piwik\Plugins\FeinwerkCampaignScore\Data\AllSites;
@@ -62,8 +63,10 @@ class API extends \Piwik\Plugin\API
      * values for), with_source_medium (1 when source and medium are checked, that is with Marketing Campaigns Reporting),
      * score_name, score_source and score_medium (the share of each field's visits with a clean value, percent 0 to 100;
      * source and medium only with Marketing Campaigns Reporting; missing without visits), findings (the number of
-     * findings; for several periods not computed) and fixed_findings (findings of the previous period that are fixed
-     * now: the clean spelling is in use, or a missing value is filled; single period with a previous period only).
+     * findings; for several periods not computed), fixed_findings (findings of the previous period that are fixed now:
+     * none of their values has visits any more and the clean spelling is in use, or a missing value is filled) and
+     * new_findings (findings that were not there in the previous period); both for a single period with a previous period
+     * only.
      *
      * @param int $idSite the website to check: one website ID (view access needed)
      * @param string $period day, week, month, year or range
@@ -89,14 +92,20 @@ class API extends \Piwik\Plugin\API
      * suggestion. Use it to find out which campaign values to fix first and how.
      *
      * Columns: label (the value, or the spelling variants with their visits separated by ", "; empty for a missing
-     * value), nb_visits (visits with the value) and score_gain (score points 0 to 100, one decimal, the finding
-     * accounts for: its share of the visits that are not clean, a visit with two problems counting half for each, so
-     * the score_gain of all findings adds up to 100 minus the score; 0 for typo hints and for keyword, content, group
-     * and placement, which are not scored). Fix the findings with the highest score_gain first. Row metadata: type (variants, alias, format, unusual_medium,
-     * separator, pattern, numeric, incomplete, similar), field (name, keyword, source, medium, content, group, placement),
-     * suggestion (the clean value, empty where none can be given), values (value => visits), contexts (campaign name,
-     * source and medium where the values occur), new (1: not in the previous period), accept (the values an admin can
-     * accept with acceptValues) and segment (a segment for exactly these visits, for the Visits Log).
+     * value), nb_visits (visits with the value) and score_gain (score points 0 to 100, up to four decimals, the
+     * finding accounts for: its share of the visits that are not clean, a visit with two problems counting half for
+     * each; the score_gain of all findings together is 100 minus the score, apart from rounding and from visits whose
+     * values Matomo's reports do not name ("Others", or a source or medium that cannot be told apart); 0 for typo
+     * hints and for keyword, content, group and placement, which are not scored). Fix the findings with the highest
+     * score_gain first. Row metadata: type (variants, alias, format, unusual_medium, separator, pattern, numeric,
+     * incomplete, similar), field (name, keyword, source, medium, content, group, placement), suggestion (a clean
+     * value, never a finding itself; for keyword and content a clean spelling that is in use, else the most visited
+     * one; empty where none can be given), values (value => visits), contexts (campaign name, source and medium where
+     * the values occur), new (1: not in the previous period), accept (the values an admin can accept with
+     * acceptValues) and segment (a segment for exactly these visits, for the Visits Log).
+     *
+     * Over HTTP Matomo returns at most 100 rows unless the request says otherwise: filter_limit=-1 returns all rows,
+     * filter_limit and filter_offset page through them.
      *
      * @param int $idSite the website to check: one website ID (view access needed)
      * @param string $period day, week, month, year or range
@@ -137,6 +146,9 @@ class API extends \Piwik\Plugin\API
      *
      * Columns: label (the value to fix) and nb_visits; row metadata field (name, keyword, source, medium, content, group,
      * placement), type (as in getFindings) and suggestion (the clean value, empty where none can be given).
+     *
+     * Over HTTP Matomo returns at most 100 rows unless the request says otherwise: filter_limit=-1 returns all rows,
+     * filter_limit and filter_offset page through them.
      *
      * @param int $idSite the website to check: one website ID (view access needed)
      * @param string $period day, week, month, year or range
@@ -201,7 +213,8 @@ class API extends \Piwik\Plugin\API
      * websites or to find the website whose campaign tracking needs work first.
      *
      * At most 100 websites (with more, the 100 with the most visits), read ten at a time; the result is kept for 15
-     * minutes. A date range or several periods answer with HTTP 400.
+     * minutes. A date range or several periods answer with HTTP 400. filter_limit and filter_offset page through the
+     * rows, filter_limit=-1 returns all of them (over HTTP Matomo returns at most 100 without it).
      *
      * @param string $period day, week, month or year (no range)
      * @param string $date YYYY-MM-DD, today or yesterday: one period only
@@ -365,7 +378,7 @@ class API extends \Piwik\Plugin\API
 
     /**
      * Marks campaign values as accepted for one website: they count as clean from now on and no longer appear as findings
-     * (the website setting "Accepted values"). Use it when a value that looks wrong is right for this website; take one
+     * (the website setting "Campaign values marked as correct"). Use it when a value that looks wrong is right for this website; take one
      * back with removeAcceptedValues.
      *
      * Admins of the website only; POST only. At most 500 accepted values per website; bad input answers with HTTP 400.
@@ -440,7 +453,7 @@ class API extends \Piwik\Plugin\API
      * for all websites): campaign visits with these mediums no longer count as "unusual medium". Use it when a medium
      * that Campaign Score reports as unusual is right for this website; take one back with removeUsualMediums.
      *
-     * Admins of the website only; POST only. Stored in the website setting "Additional usual mediums" (at most 100);
+     * Admins of the website only; POST only. Stored in the website setting "Additional usual campaign mediums" (at most 100);
      * bad input answers with HTTP 400.
      *
      * @param int $idSite the website: one website ID (admin access needed)
@@ -481,7 +494,7 @@ class API extends \Piwik\Plugin\API
 
     /**
      * Takes mediums back out of the additional usual mediums of one website (those added with addUsualMediums or in the
-     * website setting "Additional usual mediums"). The website's own list and the list for all websites stay as they are.
+     * website setting "Additional usual campaign mediums"). The website's own list and the list for all websites stay as they are.
      *
      * Admins of the website only; POST only. Mediums that are not additional ones are reported, not refused; bad input
      * (no value) answers with HTTP 400.
@@ -503,17 +516,16 @@ class API extends \Piwik\Plugin\API
         if (!PluginFeedback::isAllowedMethod((string) ($_SERVER['REQUEST_METHOD'] ?? ''))) {
             throw new InvalidInputException('FeinwerkCampaignScore.removeUsualMediums only accepts POST requests.');
         }
-        $list = self::mediumList($values);
-        if ($list === []) {
+        if (self::mediumList($values) === []) {
             throw new InvalidInputException(Piwik::translate('FeinwerkCampaignScore_ErrorNoValue'));
         }
         $dryRun = self::dryRun($dryRun);
 
         $this->analyses = [];
+        $settings = new MeasurableSettings($idSite);
 
-        // the same clean spelling as addUsualMediums stored: "Facebook Ads" finds facebook-ads
-        return (new MeasurableSettings($idSite))->removeMediums(
-            self::cleanMediums($list, ConventionFactory::forSite($idSite)->separator),
+        return $settings->removeMediums(
+            self::mediumsToRemove($values, MediumList::parse((string) $settings->extraMediums->getValue()), ConventionFactory::forSite($idSite)->separator),
             $dryRun
         ) + ['dry_run' => $dryRun];
     }
@@ -576,7 +588,8 @@ class API extends \Piwik\Plugin\API
      *         expression without delimiters, or null; source}, mediums {value: the usual mediums in force, lowercase, the
      *         additional ones included; source: of the base list}, additional_mediums (list, website only, see
      *         addUsualMediums), accepted_values (list, website only), source_aliases, typo_hints and numeric_names (true
-     *         or false, all websites; numeric_names: campaign names of digits only are findings).
+     *         or false, all websites; numeric_names: campaign names without letters are findings,
+     *         unless name_pattern allows only IDs and decides).
      *         source is website, all_websites or default
      */
     public function getRules($idSite)
@@ -638,6 +651,30 @@ class API extends \Piwik\Plugin\API
     }
 
     /**
+     * The mediums a request takes back, in the spelling addUsualMediums stored ("Facebook Ads" finds facebook-ads). A
+     * value whose list form is stored as one medium stays one, although it has a comma ("夏 Sale, 2026", stored by the
+     * button as "夏 sale 2026"); other values are split at commas and line breaks.
+     *
+     * @param string|string[] $values
+     * @param list<string> $stored the website's additional mediums
+     * @return list<string>
+     */
+    private static function mediumsToRemove($values, array $stored, string $separator): array
+    {
+        $stored = array_fill_keys($stored, true);
+        $whole = [];
+        $rest = [];
+        foreach (self::valueList($values) as $value) {
+            if (isset($stored[MediumList::form($value)])) {
+                $whole[] = MediumList::form($value);
+            } else {
+                $rest[] = $value;
+            }
+        }
+        return array_merge($whole, self::cleanMediums(self::mediumList($rest), $separator));
+    }
+
+    /**
      * Mediums in the clean spelling the check compares (FieldChecker: lowercase, words joined by the separator).
      *
      * @param list<string> $values
@@ -647,8 +684,8 @@ class API extends \Piwik\Plugin\API
     {
         $clean = [];
         foreach ($values as $value) {
-            $cleaned = ValueRules::cleaned((string) $value, $separator);
-            $clean[] = $cleaned !== '' ? $cleaned : (string) $value;
+            $cleaned = ValueRules::cleanSpelling((string) $value, $separator);
+            $clean[] = $cleaned !== '' ? $cleaned : MediumList::form((string) $value);
         }
         return $clean;
     }

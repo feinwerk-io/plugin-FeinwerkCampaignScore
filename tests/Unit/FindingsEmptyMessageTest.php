@@ -40,4 +40,23 @@ class FindingsEmptyMessageTest extends TestCase
         $named = GetFindings::acceptButton('Accept value', 'Count as clean', 'Accept value: <b>fb</b> & "x"');
         $this->assertStringContainsString('aria-label="Accept value: &lt;b&gt;fb&lt;/b&gt; &amp; &quot;x&quot;"', $named);
     }
+
+    /**
+     * Peter, 2026-11-29 ("2. ja"): for a campaign name without letters admins first read what to do, then the button to
+     * mark it as correct; other findings without a suggestion keep the button alone.
+     */
+    public function test_a_number_says_what_to_do_before_the_button(): void
+    {
+        $translate = static function (string $key): string {
+            return '[' . $key . ']';
+        };
+        $button = GetFindings::acceptButton('Mark as correct', 'Count as clean');
+
+        $numeric = GetFindings::adminFix('numeric', 'name', $button, $translate);
+        $this->assertSame('<span class="fwcs-hint fwcs-hint--before">[FeinwerkCampaignScore_HintNumeric]</span>' . $button, $numeric);
+        $this->assertLessThan(strpos($numeric, '<button'), strpos($numeric, 'HintNumeric'));
+
+        $this->assertSame($button, GetFindings::adminFix('unusual_medium', 'medium', $button, $translate));
+        $this->assertSame($button, GetFindings::adminFix('pattern', 'name', $button, $translate));
+    }
 }

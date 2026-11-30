@@ -49,7 +49,8 @@ final class GuideBanner
         if (!$shown || $embedded) {
             return null;
         }
-        $gap = $score !== null && $score < 100 ? max(1, (int) round(100 - $score)) : 0;
+        // the missing points as the score card shows them: 100 minus the rounded score (UI review 2026-11-29 F1)
+        $gap = $score !== null ? 100 - (int) round($score) : 0;
         $url = self::url($language);
         // the steps follow the file of step 1: without a convention to export (no campaign visits in the period) the
         // guide shows its text and link only (UI review 2026-11-23: "Upload it" named a file nobody was offered)
@@ -71,9 +72,9 @@ final class GuideBanner
             'demo' => $demo,
             'label' => $translate('FeinwerkCampaignScore_GuideLabel', []),
             'title' => PromoCard::PRODUCT,
-            'text' => $gap > 0
+            'text' => $gap > 1
                 ? $translate('FeinwerkCampaignScore_GuideTextGap', [$gap])
-                : $translate('FeinwerkCampaignScore_GuideText', []),
+                : $translate($gap === 1 ? 'FeinwerkCampaignScore_GuideTextGapFew' : 'FeinwerkCampaignScore_GuideText', []),
             'guideTitle' => $translate('FeinwerkCampaignScore_GuideTitle', []),
             'steps' => $steps,
             'cta' => $translate('FeinwerkCampaignScore_GuideCta', []),

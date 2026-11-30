@@ -19,6 +19,7 @@ use Piwik\Plugins\CoreVisualizations\Visualizations\HtmlTable;
 use Piwik\Plugins\FeinwerkCampaignScore\Categories\CampaignScoreSubcategory;
 use Piwik\Plugins\FeinwerkCampaignScore\Check\Convention;
 use Piwik\Plugins\FeinwerkCampaignScore\Check\Finding;
+use Piwik\Plugins\FeinwerkCampaignScore\Check\MediumList;
 use Piwik\Plugins\FeinwerkCampaignScore\Check\ValueRules;
 use Piwik\Plugins\FeinwerkCampaignScore\Columns\FindingValue;
 use Piwik\Plugins\FeinwerkCampaignScore\Data\ConventionFactory;
@@ -150,9 +151,12 @@ class GetFindings extends Report
                 $row->setColumn('type', FindingTexts::type($type, $translate));
                 $row->setColumn('field', FindingTexts::field((string) $row->getMetadata('field'), $translate));
                 $row->setColumn('suggestion', (string) $row->getMetadata('suggestion'));
-                // Matomo formats the metric after these filters: the plus sign as the cell's prefix
-                if ((float) $row->getColumn('score_gain') > 0) {
-                    $row->setMetadata('html_column_score_gain_prefix', '+');
+                // one decimal here (the API has four); Matomo formats the metric after these filters: the sign as the
+                // cell's prefix
+                $gain = (float) $row->getColumn('score_gain');
+                if ($gain > 0) {
+                    $row->setMetadata('html_column_score_gain_prefix', round($gain, 1) > 0 ? '+' : '&lt; ');
+                    $row->setColumn('score_gain', max(FindingTexts::MIN_POINTS, round($gain, 1)));
                 }
                 // no suggestion: for admins a button (Peter, 2026-11-24: "D5. ich folge deiner Empfehlung"; an unusual
                 // medium goes into the usual mediums, proposal d), else what to do (D7). Matomo shows a cell's HTML
@@ -175,20 +179,17 @@ class GetFindings extends Report
                         }, $accept));
                         $medium = $type === Finding::UNUSUAL_MEDIUM;
                         if ($medium) {
-                            $usual = array_values(array_unique(array_map(static function ($value) use ($separator): string {
-                                $cleaned = ValueRules::cleaned((string) $value, $separator);
-                                return $cleaned !== '' ? $cleaned : (string) $value;
-                            }, $accept)));
+                            $usual = self::usualMediums($accept, $separator);
                             // the dialog names and the request sends the spelling that goes into the list
                             $row->setMetadata('usual_medium', $usual);
                             $shown = implode(', ', $usual);
                         }
-                        $inlineFix = self::acceptButton(
+                        $inlineFix = self::adminFix($type, (string) $row->getMetadata('field'), self::acceptButton(
                             $medium ? $mediumLabel : $acceptLabel,
                             $medium ? $mediumTitle : $acceptTitle,
                             Piwik::translate($medium ? 'FeinwerkCampaignScore_AddMediumActionFor' : 'FeinwerkCampaignScore_AcceptRowActionFor', [$shown]),
                             $medium ? 'fwcs-medium-btn' : 'fwcs-accept-btn'
-                        );
+                        ), $translate);
                     } else {
                         $inlineFix = '<span class="fwcs-hint">'
                             . htmlspecialchars(FindingTexts::hint($type, (string) $row->getMetadata('field'), $translate), ENT_QUOTES) . '</span>';
@@ -202,7 +203,7 @@ class GetFindings extends Report
                         . '">' . htmlspecialchars(Piwik::translate('FeinwerkCampaignScore_NewBadge'), ENT_QUOTES) . '</span>';
                 }
                 // spelling variants as chips with their visits (proposal j); the plain label stays for screen readers
-                if (in_array($type, [Finding::VARIANTS, Finding::SIMILAR], true) && is_array($values) && count($values) > 1) {
+                if (is_array($values) && count($values) > 1) {
                     $prefix .= FindingTexts::chips($values, (string) $row->getMetadata('suggestion'), $formatNumber);
                 }
                 if ($prefix !== '') {
@@ -227,6 +228,37 @@ class GetFindings extends Report
             $view->config->show_footer_message = FeedbackBar::forReport(FeedbackBar::TOPIC_REPORT, $view, $idSite)
                 . FooterLink::forReport($view);
         }
+    }
+
+    /**
+     * The spellings in which mediums go into the list: the clean one, or the list's form of the value where that would
+     * drop letters.
+     *
+     * @param list<string> $values
+     * @return list<string>
+     */
+    public static function usualMediums(array $values, string $separator): array
+    {
+        return array_values(array_unique(array_map(static function ($value) use ($separator): string {
+            $clean = ValueRules::cleanSpelling((string) $value, $separator);
+            return $clean !== '' ? $clean : MediumList::form((string) $value);
+        }, $values)));
+    }
+
+    /**
+     * What admins see for a finding without a suggestion: the button, and for a campaign name without letters first what
+     * to do, because renaming it is the fix and marking it as correct the exception (Peter, 2026-11-29: "2. ja"). HTML: the
+     * hint escaped, the button as acceptButton() built it. Pure.
+     *
+     * @param callable(string): string $translate
+     */
+    public static function adminFix(string $type, string $field, string $button, callable $translate): string
+    {
+        if ($type !== Finding::NUMERIC) {
+            return $button;
+        }
+        return '<span class="fwcs-hint fwcs-hint--before">'
+            . htmlspecialchars(FindingTexts::hint($type, $field, $translate), ENT_QUOTES) . '</span>' . $button;
     }
 
     /**

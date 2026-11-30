@@ -154,6 +154,21 @@ class CampaignReaderTest extends TestCase
         $this->assertSame(17, $data->uncheckedVisits, 'the Others rows of a subtable and of the report');
     }
 
+    /** Code review 2026-11-29: the points of such visits went to missing values of other visits. */
+    public function test_a_value_with_the_separator_in_it_is_told_apart_when_only_one_way_is_possible(): void
+    {
+        $split = new \ReflectionMethod(CampaignReader::class, 'splitSourceMedium');
+        $split->setAccessible(true);
+        $sources = ['part - ner' => 4, 'google' => 9, 'a' => 1, 'a - b' => 1];
+        $mediums = ['cpc' => 9, 'paid - social' => 2, 'c' => 1, 'b - c' => 1];
+
+        $this->assertSame(['part - ner', 'cpc'], $split->invoke(null, 'part - ner - cpc', $sources, $mediums));
+        $this->assertSame(['google', 'paid - social'], $split->invoke(null, 'google - paid - social', $sources, $mediums));
+        $this->assertSame([null, null], $split->invoke(null, 'a - b - c', $sources, $mediums), 'two ways: unknown');
+        $this->assertSame([null, null], $split->invoke(null, 'x - y - z', $sources, $mediums), 'no known pair');
+        $this->assertSame(['google', 'other'], $split->invoke(null, 'google - other', $sources, $mediums), 'two parts as before');
+    }
+
     /**
      * Campaign visits that have no value in any report of Marketing Campaigns Reporting were tracked before it was
      * activated: they are unknown, not missing values. Visits with a name but without source and medium are known.

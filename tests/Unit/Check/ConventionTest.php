@@ -41,6 +41,22 @@ class ConventionTest extends TestCase
         $this->assertFalse($convention->isAccepted('E-Mail'));
     }
 
+    /**
+     * Matomo keeps tracked values HTML-encoded, the settings form what people type: a value with "&" or quotes typed there
+     * "exactly as in the report" had no effect (found in a sandbox on 2026-11-29); the button stored it encoded.
+     */
+    public function test_acceptedValues_matchHoweverTheyAreEncoded(): void
+    {
+        foreach (["Shoes & More \"50%\"\nKids' Week", "Shoes &amp; More &quot;50%&quot;\nKids&#039; Week"] as $text) {
+            $convention = new Convention(MediumList::defaults(), Convention::acceptedFromText($text));
+
+            $this->assertTrue($convention->isAccepted('Shoes &amp; More &quot;50%&quot;'), $text);
+            $this->assertTrue($convention->isAccepted('Kids&#039; Week'), $text);
+            $this->assertTrue($convention->isAccepted("Kids' Week"), $text);
+            $this->assertFalse($convention->isAccepted('Shoes &amp; More'), $text);
+        }
+    }
+
     public function test_separatorRule_findsTheWrongOrMixedSeparators(): void
     {
         $any = Convention::defaults();
@@ -71,7 +87,10 @@ class ConventionTest extends TestCase
     {
         $this->assertSame('black-friday-2026', ValueRules::cleaned('Black Friday_2026', Convention::SEPARATOR_HYPHEN));
         $this->assertSame('black_friday_2026', ValueRules::cleaned('Black Friday-2026', Convention::SEPARATOR_UNDERSCORE));
-        $this->assertSame('black-friday_2026', ValueRules::cleaned('Black Friday_2026'), 'any: kept as written');
+        // either: one separator only, because a value that mixes both is a finding itself (until 6.4.0 kept as written)
+        $this->assertSame('black-friday-2026', ValueRules::cleaned('Black Friday_2026'));
+        $this->assertSame('a_b_c_d', ValueRules::cleaned('a_b_c d'), 'the more frequent one');
+        $this->assertSame('black_friday', ValueRules::cleaned('Black_Friday'), 'kept as written');
     }
 
     public function test_sourceAliases_knowTheCommonSpellingsOfLargePlatforms(): void
