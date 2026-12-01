@@ -95,12 +95,15 @@ final class FindingTexts
 
     /**
      * Where the values occur, as plain text (Matomo's HTML encoding undone; escape it for HTML):
-     * "winter-sale (facebook, Facebook Ads), spring-sale (google, cpc)".
+     * "winter-sale (facebook, Facebook Ads), spring-sale (google, cpc)". With $ownField the row's own field is left out,
+     * because the row shows its value already (Peter, 2026-12-01: "D1-D5 umsetzen", UI review D3): under a name
+     * "facebook / Facebook Ads, google / cpc", under a source or medium "winter-sale (cpc)"; each combination once.
      *
      * @param list<array{name: ?string, source: ?string, medium: ?string, visits: int}> $contexts
      * @param callable(string): string $translate
+     * @param string|null $ownField name, source or medium: the field of a row with one value (or a missing one)
      */
-    public static function contexts(array $contexts, callable $translate): string
+    public static function contexts(array $contexts, callable $translate, ?string $ownField = null): string
     {
         $empty = $translate('FeinwerkCampaignScore_EmptyValue');
         $text = static function ($value) use ($empty): string {
@@ -108,14 +111,25 @@ final class FindingTexts
         };
         $parts = [];
         foreach ($contexts as $context) {
-            $parts[] = $text($context['name'] ?? null) . ' (' . $text($context['source'] ?? null) . ', ' . $text($context['medium'] ?? null) . ')';
+            if ($ownField === null) {
+                $parts[] = $text($context['name'] ?? null) . ' (' . $text($context['source'] ?? null) . ', ' . $text($context['medium'] ?? null) . ')';
+                continue;
+            }
+            // under a campaign name "source / medium"; under a source or medium the campaign name first and the other
+            // field in brackets, because "x / y" reads as source / medium (UI review 2026-12-01 W2)
+            if ($ownField === 'name') {
+                $parts[] = $text($context['source'] ?? null) . ' / ' . $text($context['medium'] ?? null);
+            } else {
+                $other = $ownField === 'source' ? 'medium' : 'source';
+                $parts[] = $text($context['name'] ?? null) . ' (' . $text($context[$other] ?? null) . ')';
+            }
         }
-        return implode(', ', $parts);
+        return implode(', ', array_values(array_unique($parts)));
     }
     /**
      * What to do with a finding that has no clean suggestion (UI review 2026-11-25 D7), as plain text: a missing value is
-     * to be added, an unusual medium is not in the list, a name outside the pattern says so; else a general "change it in
-     * the links". $field is kept for later texts per field.
+     * to be added, an unusual medium to be taken from the list or added, a name outside the pattern to be renamed (UI
+     * review 2026-12-01 F2: the widget's arrow promises a fix); else a general "change it in the links". $field is kept for later texts per field.
      *
      * @param callable(string, array=): string $translate like Piwik::translate(string $key, array $args = [])
      */

@@ -120,6 +120,10 @@ class GetFindings extends Report
         $acceptTitle = Piwik::translate('FeinwerkCampaignScore_AcceptRowActionTooltip');
         // an unusual medium goes into the list in the clean spelling the check compares (API addUsualMediums)
         $separator = $canAccept ? self::separator($idSite) : Convention::SEPARATOR_ANY;
+        // the website settings, where a team that names campaigns by ID sets a pattern (D5)
+        $settingsUrl = $canAccept
+            ? self::settingsUrl($idSite, Common::getRequestVar('period', 'day', 'string'), Common::getRequestVar('date', 'yesterday', 'string'))
+            : '';
         $mediumLabel = Piwik::translate('FeinwerkCampaignScore_AddMediumAction');
         $mediumTitle = Piwik::translate('FeinwerkCampaignScore_AddMediumActionTooltip');
 
@@ -138,7 +142,7 @@ class GetFindings extends Report
         );
 
         // readable texts only in the HTML table (as columns there); the API keeps the codes as metadata and the plain label
-        $view->config->filters[] = static function (DataTable $table) use ($canAccept, $acceptLabel, $acceptTitle, $mediumLabel, $mediumTitle, $separator) {
+        $view->config->filters[] = static function (DataTable $table) use ($canAccept, $acceptLabel, $acceptTitle, $mediumLabel, $mediumTitle, $separator, $settingsUrl) {
             $formatter = NumberFormatter::getInstance();
             $formatNumber = static function ($number) use ($formatter): string {
                 return (string) $formatter->formatNumber($number);
@@ -189,7 +193,7 @@ class GetFindings extends Report
                             $medium ? $mediumTitle : $acceptTitle,
                             Piwik::translate($medium ? 'FeinwerkCampaignScore_AddMediumActionFor' : 'FeinwerkCampaignScore_AcceptRowActionFor', [$shown]),
                             $medium ? 'fwcs-medium-btn' : 'fwcs-accept-btn'
-                        ), $translate);
+                        ), $translate, $settingsUrl);
                     } else {
                         $inlineFix = '<span class="fwcs-hint">'
                             . htmlspecialchars(FindingTexts::hint($type, (string) $row->getMetadata('field'), $translate), ENT_QUOTES) . '</span>';
@@ -215,7 +219,12 @@ class GetFindings extends Report
                 $contexts = $row->getMetadata('contexts');
                 if (is_array($contexts) && $contexts !== []) {
                     $suffix .= '<span class="fwcs-context">'
-                        . htmlspecialchars(Piwik::translate('FeinwerkCampaignScore_ContextLabel', [FindingTexts::contexts($contexts, $translate)]), ENT_QUOTES)
+                        . htmlspecialchars(Piwik::translate('FeinwerkCampaignScore_ContextLabel', [FindingTexts::contexts(
+                            $contexts,
+                            $translate,
+                            // a row of one value shows it already (D3); several spellings keep it, to tell them apart
+                            is_array($values) && count($values) > 1 ? null : (string) $row->getMetadata('field')
+                        )]), ENT_QUOTES)
                         . '</span>';
                 }
                 $row->setMetadata('html_label_suffix', '<span class="fwcs-fix-inline">' . $inlineFix . '</span>' . $suffix);
@@ -250,15 +259,34 @@ class GetFindings extends Report
      * to do, because renaming it is the fix and marking it as correct the exception (Peter, 2026-11-29: "2. ja"). HTML: the
      * hint escaped, the button as acceptButton() built it. Pure.
      *
+     * Below the button a link to the website settings, where a team that names campaigns by ID sets a pattern instead of
+     * marking every value (Peter, 2026-12-01: "D1-D5 umsetzen", D5).
+     *
      * @param callable(string): string $translate
+     * @param string $settingsUrl settingsUrl(); '' for no link
      */
-    public static function adminFix(string $type, string $field, string $button, callable $translate): string
+    public static function adminFix(string $type, string $field, string $button, callable $translate, string $settingsUrl = ''): string
     {
         if ($type !== Finding::NUMERIC) {
             return $button;
         }
         return '<span class="fwcs-hint fwcs-hint--before">'
-            . htmlspecialchars(FindingTexts::hint($type, $field, $translate), ENT_QUOTES) . '</span>' . $button;
+            . htmlspecialchars(FindingTexts::hint($type, $field, $translate), ENT_QUOTES) . '</span>' . $button
+            . ($settingsUrl !== ''
+                // after a line break, not as a block: Matomo writes the cell's value after it (UI review 2026-12-01 W1)
+                ? '<br><a class="fwcs-hint-link" href="' . htmlspecialchars($settingsUrl, ENT_QUOTES) . '">'
+                    . htmlspecialchars($translate('FeinwerkCampaignScore_PatternLink'), ENT_QUOTES) . '</a>'
+                : '');
+    }
+
+    /** The edit form of the website in Matomo's website management; '' without a website. Pure. */
+    public static function settingsUrl(int $idSite, string $period, string $date): string
+    {
+        if ($idSite <= 0) {
+            return '';
+        }
+        return 'index.php?' . http_build_query(['module' => 'SitesManager', 'action' => 'index', 'idSite' => $idSite, 'period' => $period, 'date' => $date])
+            . '#/editsiteid=' . $idSite;
     }
 
     /**

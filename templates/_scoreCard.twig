@@ -80,7 +80,7 @@
                     <li>
                         <span class="fwcs-card__value">{{ problem.value|rawSafeDecoded }}</span>
                         {% if problem.points %}<span class="fwcs-card__visits fwcs-card__points" title="{{ 'FeinwerkCampaignScore_ColumnScoreGain'|translate }}">{{ problem.points }}</span>{% else %}<span class="fwcs-card__visits" title="{{ 'General_ColumnNbVisits'|translate }}">{{ problem.visits }}</span>{% endif %}
-                        <span class="fwcs-card__problem">{{ problem.problem }} ({{ problem.field }}){% if problem.suggestion %} <span aria-hidden="true">&rarr;</span> <span class="fwcs-card__suggestion">{{ problem.suggestion|rawSafeDecoded }}</span>{% endif %}</span>
+                        <span class="fwcs-card__problem">{{ problem.problem }} ({{ problem.field }}){% if problem.suggestion %} <span aria-hidden="true">&rarr;</span>&nbsp;<span class="fwcs-card__suggestion">{{ problem.suggestion|rawSafeDecoded }}</span>{% elseif problem.hint %} <span aria-hidden="true">&rarr;</span>&nbsp;<span class="fwcs-card__hint">{{ problem.hint }}</span>{% endif %}</span>
                     </li>
                 {% endfor %}
             </ul>

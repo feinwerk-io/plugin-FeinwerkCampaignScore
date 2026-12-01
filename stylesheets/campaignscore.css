@@ -718,9 +718,53 @@
     }
 }
 
-/* the trend per website on request (all websites) */
+/* the trend per website on request (all websites), at the top right where Matomo puts a report's controls (D2) */
 .fwcs-allsites__compare-box {
-    margin-top: 8px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: baseline;
+    gap: 4px 12px;
+    margin-bottom: 4px;
+}
+
+.fwcs-allsites__compare-box .fwcs-allsites__status {
+    margin-left: 0;
+}
+
+/* the line that opens the websites without campaign visits: the last row of the table, a quiet text button like the
+   compare link (D2) */
+.fwcs-allsites .fwcs-allsites__more {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--theme-color-link, #1976d2);
+    font: inherit;
+    font-size: 13px;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.fwcs-allsites .fwcs-allsites__more:focus-visible {
+    outline: 2px solid var(--theme-color-focus-ring, var(--theme-color-link, #1976d2));
+    outline-offset: 2px;
+}
+
+/* the website settings for a team that names campaigns by ID, below the button of a number row (D5) */
+.fwcs-findings .fwcs-hint-link {
+    display: inline-block;
+    margin-top: 4px;
+    font-size: 12px;
+    color: var(--theme-color-link, #1976d2);
+    white-space: normal;
+}
+
+/* the suggestion follows the value instead of standing 600 px away (UI review 2026-11-29 D4) */
+/* below about 1200 px the table is narrow beside Matomo's menu and the suggestion needs the room (W3) */
+@media (min-width: 1200px) {
+    .fwcs-findings table.dataTable th:first-child {
+        width: 45%;
+    }
 }
 
 .fwcs-allsites .fwcs-allsites__compare {

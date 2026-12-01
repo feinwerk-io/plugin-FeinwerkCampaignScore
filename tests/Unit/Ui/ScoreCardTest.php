@@ -209,8 +209,9 @@ class ScoreCardTest extends TestCase
 
         // with the suggestion where there is one (design D2 of the UI review 2026-11-24)
         $this->assertSame([
-            ['points' => '', 'problem' => '[FeinwerkCampaignScore_TypeVariants]', 'field' => '[FeinwerkCampaignScore_FieldName]', 'value' => 'Newsletter (n30), newsletter (n20)', 'visits' => 'n50', 'suggestion' => 'newsletter'],
-            ['points' => '', 'problem' => '[FeinwerkCampaignScore_TypeIncomplete]', 'field' => '[FeinwerkCampaignScore_FieldMedium]', 'value' => '[FeinwerkCampaignScore_EmptyValue]', 'visits' => 'n7', 'suggestion' => ''],
+            ['points' => '', 'problem' => '[FeinwerkCampaignScore_TypeVariants]', 'field' => '[FeinwerkCampaignScore_FieldName]', 'value' => 'Newsletter (n30), newsletter (n20)', 'visits' => 'n50', 'suggestion' => 'newsletter', 'hint' => ''],
+            ['points' => '', 'problem' => '[FeinwerkCampaignScore_TypeIncomplete]', 'field' => '[FeinwerkCampaignScore_FieldMedium]', 'value' => '[FeinwerkCampaignScore_EmptyValue]', 'visits' => 'n7', 'suggestion' => '',
+                'hint' => '[FeinwerkCampaignScore_HintIncomplete]'],
         ], $card['problems']);
     }
 
@@ -219,6 +220,22 @@ class ScoreCardTest extends TestCase
     {
         $card = self::card(self::score(), [['field' => 'name', 'score_gain' => 2.6, 'type' => 'format']]);
         $this->assertSame('[FeinwerkCampaignScore_TopFindingsPointsOne:2.6]', $card['topPoints']);
+    }
+
+    /** Peter, 2026-12-01: "D1-D5 umsetzen" (D1): the widget says what to do where there is no suggestion. */
+    public function test_theWidgetSaysWhatToDoWithoutASuggestion(): void
+    {
+        $findings = [
+            ['field' => 'name', 'score_gain' => 17.9, 'type' => 'numeric', 'suggestion' => '', 'label' => '120212345678901234'],
+            ['field' => 'medium', 'score_gain' => 8.0, 'type' => 'unusual_medium', 'suggestion' => '', 'label' => 'FB Ads'],
+            ['field' => 'name', 'score_gain' => 3.6, 'type' => 'format', 'suggestion' => 'shoes-more-50', 'label' => 'Shoes & More'],
+        ];
+        $problems = self::card(self::score(), $findings)['problems'];
+        $this->assertSame(
+            ['[FeinwerkCampaignScore_HintNumeric]', '[FeinwerkCampaignScore_HintUnusualMedium]', ''],
+            array_column($problems, 'hint')
+        );
+        $this->assertSame('shoes-more-50', $problems[2]['suggestion']);
     }
 
     public function test_tooFewPointsToNameANumber_namesNone(): void

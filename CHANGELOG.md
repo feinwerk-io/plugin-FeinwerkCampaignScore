@@ -1,5 +1,14 @@
 # Changelog
 
+## 5.11.0
+
+- The dashboard widget says what to do where a finding has no suggestion ("Use a readable campaign name", "Use a medium from the list, or add yours", "Rename it to fit the pattern"); the table says the same to users who cannot change the settings.
+- The help of the pattern for campaign names gives the pattern for names that are campaign IDs (^[0-9]+$).
+- Campaign Score of all websites: websites without campaign visits in the period are folded into one line at the end of the table that opens them, so the websites that need work come first (where none has campaign visits, the table says so first); "Compare with the previous period" sits above the table.
+- "Found in" under a finding of one value names only the other fields ("facebook / cpc" under a campaign name, "winter-sale (cpc)" under a source), not the row's own value again; findings with several spellings keep all three, to tell them apart.
+- On wide screens the suggestion stands closer to its value.
+- For a campaign name without letters, admins also get a link to the website settings: a team that names campaigns by ID sets a pattern there instead of marking every value as correct.
+
 ## 5.10.0
 
 - The points of the findings make up what the score misses (apart from rounding and visits whose values Matomo's reports do not name): visits without source and medium now count, several spellings of a value without a clean spelling no longer lose points, and many small findings no longer have 0 points. The points can be higher than before; how the score is calculated does not change.

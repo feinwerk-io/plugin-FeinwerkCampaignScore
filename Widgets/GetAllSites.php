@@ -111,6 +111,7 @@ class GetAllSites extends Widget
                     'score' => $score === false ? '' : $formatter->formatPercent((int) round((float) $score), 0),
                     'level' => $score === false ? '' : ((float) $score >= ScoreCard::GOOD_FROM ? 'good' : ((float) $score >= ScoreCard::OK_FROM ? 'ok' : 'poor')),
                     'visits' => $formatter->formatNumber((int) $row->getColumn('campaign_visits')),
+                    'campaignVisits' => (int) $row->getColumn('campaign_visits'),
                     'findings' => $formatter->formatNumber((int) $row->getColumn('findings')),
                     'change' => $change === null ? '' : self::change((float) $change, $formatter),
                     'changeDirection' => $change === null ? '' : ($change > 0 ? 'up' : ($change < 0 ? 'down' : 'same')),
@@ -136,13 +137,44 @@ class GetAllSites extends Widget
             $compareUrl = 'index.php?' . Url::getQueryStringFromParameters($query) . ($segment !== '' ? '&segment=' . $segment : '');
         }
 
+        // the websites that need work first; those without campaign visits folded into one line (D2)
+        [$sites, $emptySites] = self::splitByVisits($sites);
+
         return $this->renderTemplate('_allSites', [
             'sites' => $sites,
+            'emptySites' => $emptySites,
+            'emptyId' => 'fwcs-allsites-empty-' . bin2hex(random_bytes(4)),
+            'showEmpty' => count($emptySites) === 1
+                ? Piwik::translate('FeinwerkCampaignScore_AllSitesShowEmptyOne')
+                : Piwik::translate('FeinwerkCampaignScore_AllSitesShowEmpty', [$formatter->formatNumber(count($emptySites))]),
+            'hideEmpty' => Piwik::translate('FeinwerkCampaignScore_AllSitesHideEmpty'),
             'error' => $error,
             'limited' => $limited,
             'compare' => $compare,
             'compareUrl' => $compareUrl,
         ]);
+    }
+
+    /**
+     * The websites with campaign visits, and those without, for one line that opens them (Peter, 2026-12-01: "D1-D5
+     * umsetzen", UI review D2: 3 scores among 100 rows). Without any campaign visits all are folded below "No campaign
+     * visits" (UI review 2026-12-01 F3: 100 rows of zeros). Pure.
+     *
+     * @param list<array<string, mixed>> $sites with campaignVisits
+     * @return array{0: list<array<string, mixed>>, 1: list<array<string, mixed>>}
+     */
+    public static function splitByVisits(array $sites): array
+    {
+        $with = [];
+        $without = [];
+        foreach ($sites as $site) {
+            if ((int) ($site['campaignVisits'] ?? 0) > 0) {
+                $with[] = $site;
+            } else {
+                $without[] = $site;
+            }
+        }
+        return [$with, $without];
     }
 
     /**

@@ -61,6 +61,29 @@ class FindingTextsTest extends TestCase
         $this->assertSame('', FindingTexts::contexts([], $translate));
     }
 
+    /**
+     * Peter, 2026-12-01: "D1-D5 umsetzen" (UI review 2026-11-29 D3): "Found in" names only the other fields, the row shows
+     * its own value already ("120212345678901234 (facebook, cpc)" became "facebook / cpc").
+     */
+    public function test_contexts_leave_out_the_rows_own_field(): void
+    {
+        $translate = static function (string $key): string {
+            return '[' . $key . ']';
+        };
+        $contexts = [
+            ['name' => 'summer-sale', 'source' => 'facebook', 'medium' => 'FB Ads', 'visits' => 12],
+            ['name' => 'Summer &amp; Sale', 'source' => null, 'medium' => 'cpc', 'visits' => 3],
+        ];
+        $this->assertSame('facebook / FB Ads, [FeinwerkCampaignScore_EmptyValue] / cpc', FindingTexts::contexts($contexts, $translate, 'name'));
+        // under a source or medium the campaign name first, the other field in brackets: "x / y" reads as source / medium
+        // (UI review 2026-12-01 W2)
+        $this->assertSame('summer-sale (facebook), Summer & Sale ([FeinwerkCampaignScore_EmptyValue])', FindingTexts::contexts($contexts, $translate, 'medium'));
+        $this->assertSame('summer-sale (FB Ads), Summer & Sale (cpc)', FindingTexts::contexts($contexts, $translate, 'source'));
+        // the same other fields twice (two names of one group in the same source and medium): named once
+        $twice = [['name' => 'a', 'source' => 'google', 'medium' => 'cpc', 'visits' => 2], ['name' => 'b', 'source' => 'google', 'medium' => 'cpc', 'visits' => 1]];
+        $this->assertSame('google / cpc', FindingTexts::contexts($twice, $translate, 'name'));
+    }
+
     public function test_points_show_one_decimal_and_never_zero(): void
     {
         $oneDecimal = static function ($number): string {

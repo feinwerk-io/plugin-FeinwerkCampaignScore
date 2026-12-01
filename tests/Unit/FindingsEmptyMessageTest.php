@@ -59,4 +59,30 @@ class FindingsEmptyMessageTest extends TestCase
         $this->assertSame($button, GetFindings::adminFix('unusual_medium', 'medium', $button, $translate));
         $this->assertSame($button, GetFindings::adminFix('pattern', 'name', $button, $translate));
     }
+
+    /**
+     * Peter, 2026-12-01: "D1-D5 umsetzen" (D5): for a number, admins also get the way out for a team that names campaigns
+     * by ID: a pattern in the website settings instead of marking every value.
+     */
+    public function test_a_number_offers_the_pattern_in_the_website_settings(): void
+    {
+        $translate = static function (string $key): string {
+            return '[' . $key . ']';
+        };
+        $button = GetFindings::acceptButton('Mark as correct', 'Count as clean');
+        $url = GetFindings::settingsUrl(3, 'day', 'yesterday');
+        $this->assertSame('index.php?module=SitesManager&action=index&idSite=3&period=day&date=yesterday#/editsiteid=3', $url);
+
+        $fix = GetFindings::adminFix('numeric', 'name', $button, $translate, $url);
+        $this->assertSame(
+            '<span class="fwcs-hint fwcs-hint--before">[FeinwerkCampaignScore_HintNumeric]</span>' . $button
+            // a line break, not a block: Matomo writes the cell's value after it, a block would leave an empty line (W1)
+            . '<br><a class="fwcs-hint-link" href="index.php?module=SitesManager&amp;action=index&amp;idSite=3&amp;period=day&amp;date=yesterday#/editsiteid=3">'
+            . '[FeinwerkCampaignScore_PatternLink]</a>',
+            $fix
+        );
+        $this->assertSame($button, GetFindings::adminFix('unusual_medium', 'medium', $button, $translate, $url), 'only for numbers');
+        $this->assertStringNotContainsString('<a ', GetFindings::adminFix('numeric', 'name', $button, $translate), 'no link without a URL');
+        $this->assertSame('', GetFindings::settingsUrl(0, 'day', 'yesterday'));
+    }
 }
