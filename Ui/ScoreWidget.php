@@ -17,8 +17,13 @@ use Piwik\NumberFormatter;
 use Piwik\Piwik;
 use Piwik\Plugin\Manager as PluginManager;
 use Piwik\Plugins\FeinwerkCampaignScore\Categories\CampaignScoreSubcategory;
+use Piwik\Plugins\FeinwerkCampaignScore\Check\Analyzer;
+use Piwik\Plugins\FeinwerkCampaignScore\Check\IdPatternPreview;
 use Piwik\Plugins\FeinwerkCampaignScore\Data\CampaignReader;
+use Piwik\Plugins\FeinwerkCampaignScore\Data\ConventionFactory;
+use Piwik\Plugins\FeinwerkCampaignScore\Data\PeriodGroups;
 use Piwik\Plugins\FeinwerkCampaignScore\Feedback\FeedbackBar;
+use Piwik\Plugins\FeinwerkCampaignScore\MeasurableSettings;
 use Piwik\Plugins\FeinwerkCampaignScore\Promo\GuideBanner;
 use Piwik\Plugins\FeinwerkCampaignScore\Promo\PremiumPromo;
 use Piwik\Plugins\FeinwerkCampaignScore\Promo\PromoCard;
@@ -121,6 +126,32 @@ final class ScoreWidget
         $view->sparklineHeight = ScoreCard::SPARK_HEIGHT;
         // an embedded widget (Widgetize, disableLink=1) links nowhere into Matomo
         $view->reportUrl = $embedded ? '' : self::reportUrl($idSite, $period, $date, $params['segment']);
+        // teams that name campaigns by ID (UI review 2026-12-01 D4 and D3; Peter, 2026-12-01, all four chosen): on the
+        // report page the question in the card where numbers cause most of the missing points (the findings header then
+        // hides its own, stylesheets/campaignscore.css), in the dashboard widget a line to the report. Admins only, never
+        // embedded; the settings are read only where it may show
+        $place = IdPatternUi::widgetPlacement(
+            $asDashboardWidget,
+            $embedded,
+            $idSite,
+            $findings,
+            $view->reportUrl !== '',
+            static function () use ($idSite): bool {
+                return Piwik::isUserHasAdminAccess($idSite);
+            },
+            static function () use ($idSite): bool {
+                return self::withoutNamePattern($idSite);
+            },
+            static function () use ($idSite, $period, $date, $params): bool {
+                return self::idPatternHelps($idSite, $period, $date, $params['segment']);
+            }
+        );
+        $view->idHint = $place === 'hint'
+            ? ['url' => $view->reportUrl, 'text' => Piwik::translate('FeinwerkCampaignScore_IdPatternWidgetHint')]
+            : null;
+        $view->idQuestion = $place === 'card'
+            ? IdPatternUi::question('card', [Piwik::class, 'translate'], ['period' => $period, 'date' => $date, 'segment' => $params['segment']])
+            : '';
         // no campaign visits: one click to a score (UI review 2026-11-25 D6). The latest of the periods before that has
         // a score, else the month (only when it has campaign visits) or the year of the same date
         $view->longerPeriodUrl = '';
@@ -155,6 +186,41 @@ final class ScoreWidget
             : null;
 
         return $view->render();
+    }
+
+    /**
+     * Whether setting the ID pattern would not lower the score of the period: the preview of API useIdPattern from a
+     * read of the period's reports (only for admins where the score widget may show the question). False for several
+     * periods and on any error (nothing shows).
+     */
+    private static function idPatternHelps(int $idSite, string $period, string $date, string $segment): bool
+    {
+        try {
+            if (PeriodGroups::isSeveral($period, $date)) {
+                return false;
+            }
+            $entries = CampaignReader::create()->read($idSite, $period, $date, $segment);
+            if (count($entries) !== 1) {
+                return false;
+            }
+            $entry = reset($entries);
+            $convention = ConventionFactory::forSite($idSite);
+            $plan = MeasurableSettings::idPatternPlan((string) $convention->namePattern);
+
+            return IdPatternUi::previewHelps(IdPatternPreview::scores(Analyzer::analyze($entry['data'], $convention), $entry['data'], $convention, $plan));
+        } catch (\Throwable $e) {
+            return false;
+        }
+    }
+
+    /** Whether no pattern for campaign names is in force for the website; false when that cannot be read (nothing shows). */
+    private static function withoutNamePattern(int $idSite): bool
+    {
+        try {
+            return IdPatternUi::noPattern(ConventionFactory::rulesForSite($idSite));
+        } catch (\Throwable $e) {
+            return false;
+        }
     }
 
     /**

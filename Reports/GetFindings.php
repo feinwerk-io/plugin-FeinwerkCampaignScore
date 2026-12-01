@@ -27,6 +27,7 @@ use Piwik\Plugins\FeinwerkCampaignScore\Data\PeriodGroups;
 use Piwik\Plugins\FeinwerkCampaignScore\Feedback\FeedbackBar;
 use Piwik\Plugins\FeinwerkCampaignScore\Promo\FooterLink;
 use Piwik\Plugins\FeinwerkCampaignScore\Ui\FindingTexts;
+use Piwik\Plugins\FeinwerkCampaignScore\Ui\IdPatternUi;
 use Piwik\Report\ReportWidgetFactory;
 use Piwik\Widget\WidgetsList;
 
@@ -137,22 +138,24 @@ class GetFindings extends Report
                 return (string) NumberFormatter::getInstance()->formatNumber($number);
             }
         );
-        // teams that name campaigns by ID: the question once above the table, not in every number row (UI review
-        // 2026-12-01 D1; Peter, 2026-12-01: "go"). The pattern in force decides (the website's, else the one for all websites).
-        if ($canAccept && ($counts[Finding::NUMERIC] ?? 0) > 0) {
+        // for admins: the pattern for campaign names in force with the way to change it (UI review 2026-12-01 D2), else
+        // for teams that name campaigns by ID the question once above the table (D1 of the same day; Peter, 2026-12-01:
+        // "go"). The pattern in force decides: the website's, else the one for all websites
+        // not in embedded widgets (Widgetize, disableLink=1): they link nowhere into Matomo
+        if ($canAccept && !FeedbackBar::isEmbedded(Piwik::getModule(), Common::getRequestVar('disableLink', 0, 'int'))) {
             $period = Common::getRequestVar('period', 'day', 'string');
             $date = Common::getRequestVar('date', 'yesterday', 'string');
             try {
-                // null without a pattern (an invalid one is none: the check ignores it)
-                $pattern = ConventionFactory::forSite($idSite)->namePattern;
+                // value null without a pattern (an invalid one is none: the check ignores it)
+                $rule = ConventionFactory::rulesForSite($idSite)['name_pattern'] ?? null;
             } catch (\Throwable $e) {
                 // unknown: no line, never a button that could replace a pattern
-                $pattern = false;
+                $rule = false;
             }
-            $view->config->show_header_message .= $pattern === false ? '' : self::idPatternLine(
-                (int) $counts[Finding::NUMERIC],
+            $view->config->show_header_message .= $rule === false ? '' : IdPatternUi::headerLine(
+                (int) ($counts[Finding::NUMERIC] ?? 0),
                 $canAccept,
-                $pattern,
+                is_array($rule) ? $rule : null,
                 self::settingsUrl($idSite, $period, $date),
                 [Piwik::class, 'translate'],
                 ['period' => $period, 'date' => $date, 'segment' => (string) (\Piwik\API\Request::getRawSegmentFromRequest() ?: '')]
@@ -277,8 +280,8 @@ class GetFindings extends Report
      * to do, because renaming it is the fix and marking it as correct the exception (Peter, 2026-11-29: "2. ja"). HTML: the
      * hint escaped, the button as acceptButton() built it. Pure.
      *
-     * The way out for teams that name campaigns by ID is idPatternLine() above the table, not a link in every row (UI
-     * review 2026-12-01 D1).
+     * The way out for teams that name campaigns by ID is the line above the table (Ui/IdPatternUi), not a link in every
+     * row (UI review 2026-12-01 D1).
      *
      * @param callable(string): string $translate
      */
@@ -289,42 +292,6 @@ class GetFindings extends Report
         }
         return '<span class="fwcs-hint fwcs-hint--before">'
             . htmlspecialchars(FindingTexts::hint($type, $field, $translate), ENT_QUOTES) . '</span>' . $button;
-    }
-
-    /**
-     * The line above the findings for teams that name campaigns by ID (UI review 2026-12-01 D1; Peter, 2026-12-01: "go"):
-     * for admins where campaign names of digits only are findings, the question with a button that sets the ID pattern
-     * after a confirmation showing the score before and after (javascripts/accept.js, API useIdPattern); where a pattern
-     * of the team's own is in force, that pattern and a link to the website form instead (a click never replaces it; UI
-     * review 2026-12-01 F1). '' otherwise. Pure.
-     *
-     * @param int $numbers the number of "Number only" findings
-     * @param bool $canAccept whether the user is an admin of the website
-     * @param string|null $pattern the pattern for campaign names in force (the website's or the one for all websites), null for none
-     * @param string $settingsUrl settingsUrl()
-     * @param callable(string): string $translate
-     * @param array{period?: string, date?: string, segment?: string} $preview the period the dialog's preview reads
-     */
-    public static function idPatternLine(int $numbers, bool $canAccept, ?string $pattern, string $settingsUrl, callable $translate, array $preview = []): string
-    {
-        if ($numbers <= 0 || !$canAccept) {
-            return '';
-        }
-        if ($pattern !== null && $pattern !== '') {
-            return $settingsUrl === '' ? '' : '<p class="fwcs-idpattern">'
-                . htmlspecialchars($translate('FeinwerkCampaignScore_PatternInForce', [$pattern]), ENT_QUOTES)
-                . ' <a class="fwcs-idpattern__link" href="' . htmlspecialchars($settingsUrl, ENT_QUOTES) . '">'
-                . htmlspecialchars($translate('FeinwerkCampaignScore_PatternChange'), ENT_QUOTES) . '</a></p>';
-        }
-        $data = '';
-        foreach (['period', 'date', 'segment'] as $key) {
-            if (isset($preview[$key]) && $preview[$key] !== '') {
-                $data .= ' data-' . $key . '="' . htmlspecialchars((string) $preview[$key], ENT_QUOTES) . '"';
-            }
-        }
-        return '<p class="fwcs-idpattern">' . htmlspecialchars($translate('FeinwerkCampaignScore_IdPatternQuestion'), ENT_QUOTES)
-            . ' <button type="button" class="fwcs-idpattern-btn fwcs-row-btn"' . $data . '>'
-            . htmlspecialchars($translate('FeinwerkCampaignScore_IdPatternButton'), ENT_QUOTES) . '</button></p>';
     }
 
     /** The edit form of the website in Matomo's website management; '' without a website. Pure. */

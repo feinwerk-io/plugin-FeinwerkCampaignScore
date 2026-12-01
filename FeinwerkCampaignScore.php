@@ -174,11 +174,14 @@ class FeinwerkCampaignScore extends \Piwik\Plugin
     {
         foreach (['AcceptRowAction', 'AcceptRowActionTooltip', 'AcceptConfirm', 'AcceptConfirmText', 'AcceptFailed',
             'AddMediumConfirm', 'AddMediumConfirmAs', 'AddMediumConfirmText', 'AddMediumFailed', 'EmailReportManage', 'EmailReportDone',
-            'EmailReportFailed', 'IdPatternConfirm', 'IdPatternConfirmText', 'IdPatternConfirmScore', 'IdPatternConfirmDrop', 'IdPatternFailed'] as $key) {
+            'EmailReportFailed', 'IdPatternConfirm', 'IdPatternConfirmText', 'IdPatternConfirmTextNamed', 'IdPatternConfirmScore', 'IdPatternConfirmDrop',
+            'IdPatternConfirmNames', 'IdPatternConfirmNamesOne', 'IdPatternConfirmNamesGeneric', 'IdPatternFailed',
+            // the dialogs' buttons say what they do (UI review 2026-12-01 D1)
+            'IdPatternButton', 'AddMediumAction'] as $key) {
             $translationKeys[] = 'FeinwerkCampaignScore_' . $key;
         }
-        // Matomo's own button labels of the accept dialog
-        foreach (['General_Yes', 'General_No', 'General_Ok'] as $key) {
+        // Matomo's own button labels of the dialogs
+        foreach (['General_Ok', 'General_Cancel'] as $key) {
             $translationKeys[] = $key;
         }
     }

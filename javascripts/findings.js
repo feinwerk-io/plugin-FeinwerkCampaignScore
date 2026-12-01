@@ -44,3 +44,62 @@
         });
     });
 })();
+
+/*
+ * A findings table narrower than 600 px on a wide screen (a dashboard widget) gets the phone layout too: the class
+ * fwcs-findings--narrow from the table's own width (stylesheets/campaignscore.css). Container queries would do this in CSS,
+ * but Matomo 5's LESS compiler stops at them (UI review 2026-12-01 F3; Peter, 2026-12-01: "Jetzt mitbeheben").
+ */
+(function () {
+    'use strict';
+
+    var NARROW = 600;
+    var observer = typeof window.ResizeObserver === 'function' ? new window.ResizeObserver(function (entries) {
+        entries.forEach(function (entry) {
+            apply(entry.target);
+        });
+    }) : null;
+
+    function apply(element) {
+        var width = element.clientWidth;
+        // a hidden table (0 px) keeps its class until it is shown again
+        if (width > 0) {
+            element.classList.toggle('fwcs-findings--narrow', width < NARROW);
+        }
+    }
+
+    var scheduled = false;
+
+    function scan() {
+        scheduled = false;
+        var tables = document.querySelectorAll('.fwcs-findings:not([data-fwcs-width])');
+        for (var i = 0; i < tables.length; i++) {
+            tables[i].setAttribute('data-fwcs-width', '1');
+            apply(tables[i]);
+            if (observer) {
+                observer.observe(tables[i]);
+            }
+        }
+    }
+
+    // tables arrive later (widgets, paging and sorting replace them): one scan per frame at most
+    function schedule() {
+        if (!scheduled) {
+            scheduled = true;
+            (window.requestAnimationFrame || window.setTimeout)(scan);
+        }
+    }
+
+    if (typeof window.MutationObserver === 'function') {
+        new window.MutationObserver(schedule).observe(document.documentElement, {childList: true, subtree: true});
+    }
+    if (!observer) {
+        window.addEventListener('resize', function () {
+            var tables = document.querySelectorAll('.fwcs-findings[data-fwcs-width]');
+            for (var i = 0; i < tables.length; i++) {
+                apply(tables[i]);
+            }
+        });
+    }
+    schedule();
+})();

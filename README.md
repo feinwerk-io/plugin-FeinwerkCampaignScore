@@ -101,7 +101,7 @@ and content, which hold free text, it is a spelling that is in use. Rows without
 | Separator | A value with the other separator than your convention, or one that mixes hyphen and underscore, such as "black-friday_2026". | The value with the right separator |
 | Outside the pattern | A campaign name that does not match the pattern of your convention. | Rename it to fit the pattern |
 | Missing value | Campaign visits without a campaign name, source or medium (with Marketing Campaigns Reporting). | Add the missing parameter to the links |
-| Number only | A campaign name without letters, such as "12345", "2026-11" or an ad platform's campaign ID. It says nothing in your reports. Where the pattern for campaign names allows only IDs (no names such as summer-sale), the pattern decides instead: a number that matches it is intended. The check can also be switched off in the settings for all websites. | Use a readable campaign name (admins can also mark it as correct; where all campaign names of the website are IDs, the line above the findings sets the pattern for IDs in one click) |
+| Number only | A campaign name without letters, such as "12345", "2026-11" or an ad platform's campaign ID. It says nothing in your reports. Where the pattern for campaign names allows only IDs (no names such as summer-sale), the pattern decides instead: a number that matches it is intended. The check can also be switched off in the settings for all websites. | Use a readable campaign name (admins can also mark it as correct; where all campaign names of the website are IDs, Campaign Score offers the pattern for IDs in one click, in the score card or above the findings) |
 | Possible typo | Two values that differ by one or two letters, such as "newsleter" and "newsletter", when the more visited one leads to a clean value. A hint only: it does not lower the score. | The more visited value |
 
 Campaign keywords (`utm_term`, `mtm_kwd`) and content are only checked for spelling variants: they often hold search
@@ -157,9 +157,11 @@ value of your choice.
 - *Recognise source aliases* and *Show possible typos*: both on by default.
 - *Report campaign names without letters*: on by default. Where the pattern for campaign names allows only IDs (no
   names such as summer-sale), the pattern decides instead, so a team that names campaigns by ID sets a pattern such as
-  `^[0-9]+$`, or switches the check off. Admins of a website can set `^[0-9]+$` from the findings too: above the table
-  Campaign Score asks whether all campaign names are IDs, and the confirmation shows the score of the period before
-  and after (names with letters then count as outside the pattern).
+  `^[0-9]+$`, or switches the check off. Admins of a website can set `^[0-9]+$` in one click too: Campaign Score asks
+  whether all campaign names are IDs: in the score card where numbers cause most of the missing points and the click
+  would not lower the score (the dashboard widget then leads there), else above the findings. The confirmation shows the score of the period before and after
+  and, where it would fall, the campaign names that would then count as outside the pattern. Where a pattern is in
+  force, the line above the findings names it with the way to change or remove it.
 
 **Settings per website** (admins of the website, **Administration → Websites → Manage**, edit the website; each
 description starts with "Feinwerk Campaign Score:"): *Campaign values marked as correct*, *Additional usual campaign
@@ -248,7 +250,8 @@ switch the aliases off.
   only.
 - `FeinwerkCampaignScore.useIdPattern`: sets the website's pattern for campaign names to `^[0-9]+$`, for teams that
   name every campaign by ID (`idSite`; with `dryRun=1`, `period`, `date` and optional `segment` it only reports
-  `score` and `score_with_id_pattern` of that period, 0 to 100); admins of the website only. A pattern of the team's
+  `score`, `score_with_id_pattern` (0 to 100) and `outside_pattern`, the campaign names that would turn into
+  findings: their number, visits and the three most visited); admins of the website only. A pattern of the team's
   own in force (the website's or the one for all websites) is never replaced: HTTP 400 naming it.
 - `FeinwerkCampaignScore.addEmailReport`: sends the user the score and the findings by email (`idSite`, `period` day,
   week or month, default week), as a Matomo email report; once per user and website. A drop of 5 points or more leads
