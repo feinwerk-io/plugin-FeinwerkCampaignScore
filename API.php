@@ -22,6 +22,7 @@ use Piwik\Plugins\FeinwerkCampaignScore\Check\Analyzer;
 use Piwik\Plugins\FeinwerkCampaignScore\Check\CampaignData;
 use Piwik\Plugins\FeinwerkCampaignScore\Check\Convention;
 use Piwik\Plugins\FeinwerkCampaignScore\Check\Finding;
+use Piwik\Plugins\FeinwerkCampaignScore\Check\IdPatternPreview;
 use Piwik\Plugins\FeinwerkCampaignScore\Check\MediumList;
 use Piwik\Plugins\FeinwerkCampaignScore\Check\Result;
 use Piwik\Plugins\FeinwerkCampaignScore\Check\ValueRules;
@@ -528,6 +529,96 @@ class API extends \Piwik\Plugin\API
             self::mediumsToRemove($values, MediumList::parse((string) $settings->extraMediums->getValue()), ConventionFactory::forSite($idSite)->separator),
             $dryRun
         ) + ['dry_run' => $dryRun];
+    }
+
+    /**
+     * Sets the pattern for campaign names of one website to ^[0-9]+$, for teams that name every campaign by ID (numbers
+     * from an ad platform, for example): campaign names of digits only then count as intended and no longer lower the
+     * score, and every other campaign name (with letters, or numbers with separators such as 2026-11) counts as
+     * "Outside the pattern". Use the dry run with a period first to see the score before and after. Undo it in the
+     * website setting "Pattern for campaign names" (empty it there).
+     *
+     * Admins of the website only; POST only. Where a pattern of the team's own is in force for the website (the
+     * website's, or the one for all websites when the website has none), nothing changes and the request answers with
+     * HTTP 400 naming that pattern; where an ID pattern is in force already, nothing changes (changed: false). Bad input
+     * answers with HTTP 400 too.
+     *
+     * @param int $idSite the website: one website ID (admin access needed)
+     * @param int|bool|string $dryRun 1 or true: only report what would change, save nothing; 0 or false: save; default 0.
+     *                              Any other value answers with HTTP 400
+     * @param string|false $period for the preview: day, week, month, year or range, as in getScore; default false (no
+     *                             preview). Any other value answers with HTTP 400
+     * @param string|false $date for the preview: the date of the period, as in getScore (YYYY-MM-DD, today, yesterday,
+     *                           or for a range YYYY-MM-DD,YYYY-MM-DD; lastN or previousN give no preview); default false
+     *                           (no preview). A date Matomo cannot read answers with HTTP 400
+     * @param string|false $segment for the preview: a Matomo segment definition (URL-encoded), as in getScore; default
+     *                              false (all visits)
+     * @return array{name_pattern: string, changed: bool, dry_run: bool, score: float|null, score_with_id_pattern: float|null}
+     *         name_pattern: the pattern in force afterwards; changed: whether the website's pattern was set (or would be,
+     *         with dryRun); dry_run: whether nothing was saved; score: the Campaign Score of the period now (0 to 100),
+     *         score_with_id_pattern: with the ID pattern; both null without a period and date, for several periods, or
+     *         for a period without campaign visits that can be checked
+     */
+    public function useIdPattern($idSite, $dryRun = 0, $period = false, $date = false, $segment = false)
+    {
+        $idSite = $this->oneSite($idSite);
+        Piwik::checkUserHasAdminAccess($idSite);
+        if (!PluginFeedback::isAllowedMethod((string) ($_SERVER['REQUEST_METHOD'] ?? ''))) {
+            throw new InvalidInputException('FeinwerkCampaignScore.useIdPattern only accepts POST requests.');
+        }
+        $dryRun = self::dryRun($dryRun);
+        // the pattern in force: the website's own, else the one for all websites (a click never replaces either)
+        $convention = ConventionFactory::forSite($idSite);
+        try {
+            $plan = MeasurableSettings::idPatternPlan((string) $convention->namePattern);
+        } catch (\DomainException $e) {
+            throw new InvalidInputException(Piwik::translate('FeinwerkCampaignScore_ErrorOwnPattern', [$e->getMessage()]));
+        }
+        $preview = $this->idPatternPreview($idSite, $convention, $plan, $period, $date, $segment);
+
+        $answer = (new MeasurableSettings($idSite))->useIdPattern((string) $convention->namePattern, $dryRun);
+        $this->analyses = [];
+
+        return $answer + ['dry_run' => $dryRun] + $preview;
+    }
+
+    /**
+     * The score of one period now and with Convention::ID_PATTERN, from the same report data (analyze(), so no second
+     * read). Nulls without a period and date, for several periods, or without a score.
+     *
+     * @param mixed $period
+     * @param mixed $date
+     * @param mixed $segment
+     * @return array{score: float|null, score_with_id_pattern: float|null}
+     */
+    private const PREVIEW_PERIODS = ['day', 'week', 'month', 'year', 'range'];
+
+    private function idPatternPreview(int $idSite, Convention $convention, ?string $plan, $period, $date, $segment): array
+    {
+        $none = ['score' => null, 'score_with_id_pattern' => null];
+        if ($period === false || $period === null || $period === '' || $date === false || $date === null || $date === '') {
+            return $none;
+        }
+        $period = (string) $period;
+        $date = (string) $date;
+        if (!in_array($period, self::PREVIEW_PERIODS, true)) {
+            throw new InvalidInputException(ApiErrors::badValue('period', $period, implode(', ', self::PREVIEW_PERIODS), [Piwik::class, 'translate']));
+        }
+        if (PeriodGroups::isSeveral($period, $date)) {
+            return $none;
+        }
+        try {
+            \Piwik\Period\Factory::build($period, $date);
+        } catch (\Throwable $e) {
+            throw new InvalidInputException(ApiErrors::badValue('date', $date, 'YYYY-MM-DD, today, yesterday; for period=range YYYY-MM-DD,YYYY-MM-DD', [Piwik::class, 'translate']));
+        }
+        $periods = $this->analyze($idSite, $period, $date, $segment);
+        if (count($periods) !== 1) {
+            return $none;
+        }
+        $entry = reset($periods);
+
+        return IdPatternPreview::scores($entry['result']->score, $entry['data'], $convention, $plan);
     }
 
     /**

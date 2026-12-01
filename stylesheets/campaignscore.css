@@ -750,13 +750,26 @@
     outline-offset: 2px;
 }
 
-/* the website settings for a team that names campaigns by ID, below the button of a number row (D5) */
-.fwcs-findings .fwcs-hint-link {
-    display: inline-block;
-    margin-top: 4px;
-    font-size: 12px;
+/* teams that name campaigns by ID: one line above the findings, the question and its button (UI review 2026-12-01 D1) */
+.fwcs-findings .fwcs-idpattern {
+    margin: 8px 0 0;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+/* the warning in the confirmation of the ID pattern, where the score would fall (F2); Matomo's modal sits outside the
+   report */
+.ui-confirm .fwcs-dialog__warning {
+    font-weight: bold;
+}
+
+/* the space before it is the gap; a wrapped button starts at the edge like the buttons in the rows */
+.fwcs-findings .fwcs-idpattern .fwcs-idpattern-btn {
+    vertical-align: baseline;
+}
+
+.fwcs-findings .fwcs-idpattern__link {
     color: var(--theme-color-link, #1976d2);
-    white-space: normal;
 }
 
 /* the suggestion follows the value instead of standing 600 px away (UI review 2026-11-29 D4) */

@@ -110,6 +110,48 @@ class MeasurableSettings extends \Piwik\Settings\Measurable\MeasurableSettings
         );
     }
 
+    /**
+     * What a click on "Count IDs as intended" does with the pattern for campaign names in force for the website (its own,
+     * else the one for all websites; Data/ConventionFactory): Convention::ID_PATTERN where none (or only an invalid one,
+     * which the check ignores) is in force; null where an ID pattern is in force already (nothing to do). Any other
+     * pattern is the team's own and is never replaced: \DomainException with that pattern as the message. Pure.
+     */
+    public static function idPatternPlan(string $inForce): ?string
+    {
+        $inForce = trim($inForce);
+        if ($inForce === '' || !Convention::isValidPattern($inForce)) {
+            return Convention::ID_PATTERN;
+        }
+        if (Convention::defaults()->withNamePattern($inForce)->hasIdPattern()) {
+            return null;
+        }
+        throw new \DomainException($inForce);
+    }
+
+    /**
+     * Sets the website's pattern for campaign names to Convention::ID_PATTERN as idPatternPlan() says, and saves, unless
+     * $dryRun or nothing is to do.
+     *
+     * @param string $inForce the pattern in force for the website ('' for none)
+     * @return array{name_pattern: string, changed: bool} the pattern in force afterwards; whether the website's changed
+     * @throws \DomainException where another pattern is in force
+     */
+    public function useIdPattern(string $inForce, bool $dryRun): array
+    {
+        $plan = self::idPatternPlan($inForce);
+        if (self::savesIdPattern($plan, $dryRun)) {
+            $this->namePattern->setValue($plan);
+            $this->save();
+        }
+        return ['name_pattern' => $plan ?? trim($inForce), 'changed' => $plan !== null];
+    }
+
+    /** Whether useIdPattern() saves: only with something to set and not in a dry run. Pure. */
+    public static function savesIdPattern(?string $plan, bool $dryRun): bool
+    {
+        return $plan !== null && !$dryRun;
+    }
+
     /** at most this many additional usual mediums per website */
     public const MAX_EXTRA_MEDIUMS = 100;
 

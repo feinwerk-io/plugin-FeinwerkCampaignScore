@@ -120,10 +120,6 @@ class GetFindings extends Report
         $acceptTitle = Piwik::translate('FeinwerkCampaignScore_AcceptRowActionTooltip');
         // an unusual medium goes into the list in the clean spelling the check compares (API addUsualMediums)
         $separator = $canAccept ? self::separator($idSite) : Convention::SEPARATOR_ANY;
-        // the website settings, where a team that names campaigns by ID sets a pattern (D5)
-        $settingsUrl = $canAccept
-            ? self::settingsUrl($idSite, Common::getRequestVar('period', 'day', 'string'), Common::getRequestVar('date', 'yesterday', 'string'))
-            : '';
         $mediumLabel = Piwik::translate('FeinwerkCampaignScore_AddMediumAction');
         $mediumTitle = Piwik::translate('FeinwerkCampaignScore_AddMediumActionTooltip');
 
@@ -132,17 +128,39 @@ class GetFindings extends Report
         if ($types !== []) {
             $view->config->custom_parameters['findingType'] = implode(',', $types);
         }
+        $counts = self::typeCounts();
         $view->config->show_header_message = FindingTexts::filter(
-            self::typeCounts(),
+            $counts,
             $types,
             [Piwik::class, 'translate'],
             static function ($number): string {
                 return (string) NumberFormatter::getInstance()->formatNumber($number);
             }
         );
+        // teams that name campaigns by ID: the question once above the table, not in every number row (UI review
+        // 2026-12-01 D1; Peter, 2026-12-01: "go"). The pattern in force decides (the website's, else the one for all websites).
+        if ($canAccept && ($counts[Finding::NUMERIC] ?? 0) > 0) {
+            $period = Common::getRequestVar('period', 'day', 'string');
+            $date = Common::getRequestVar('date', 'yesterday', 'string');
+            try {
+                // null without a pattern (an invalid one is none: the check ignores it)
+                $pattern = ConventionFactory::forSite($idSite)->namePattern;
+            } catch (\Throwable $e) {
+                // unknown: no line, never a button that could replace a pattern
+                $pattern = false;
+            }
+            $view->config->show_header_message .= $pattern === false ? '' : self::idPatternLine(
+                (int) $counts[Finding::NUMERIC],
+                $canAccept,
+                $pattern,
+                self::settingsUrl($idSite, $period, $date),
+                [Piwik::class, 'translate'],
+                ['period' => $period, 'date' => $date, 'segment' => (string) (\Piwik\API\Request::getRawSegmentFromRequest() ?: '')]
+            );
+        }
 
         // readable texts only in the HTML table (as columns there); the API keeps the codes as metadata and the plain label
-        $view->config->filters[] = static function (DataTable $table) use ($canAccept, $acceptLabel, $acceptTitle, $mediumLabel, $mediumTitle, $separator, $settingsUrl) {
+        $view->config->filters[] = static function (DataTable $table) use ($canAccept, $acceptLabel, $acceptTitle, $mediumLabel, $mediumTitle, $separator) {
             $formatter = NumberFormatter::getInstance();
             $formatNumber = static function ($number) use ($formatter): string {
                 return (string) $formatter->formatNumber($number);
@@ -193,7 +211,7 @@ class GetFindings extends Report
                             $medium ? $mediumTitle : $acceptTitle,
                             Piwik::translate($medium ? 'FeinwerkCampaignScore_AddMediumActionFor' : 'FeinwerkCampaignScore_AcceptRowActionFor', [$shown]),
                             $medium ? 'fwcs-medium-btn' : 'fwcs-accept-btn'
-                        ), $translate, $settingsUrl);
+                        ), $translate);
                     } else {
                         $inlineFix = '<span class="fwcs-hint">'
                             . htmlspecialchars(FindingTexts::hint($type, (string) $row->getMetadata('field'), $translate), ENT_QUOTES) . '</span>';
@@ -259,24 +277,54 @@ class GetFindings extends Report
      * to do, because renaming it is the fix and marking it as correct the exception (Peter, 2026-11-29: "2. ja"). HTML: the
      * hint escaped, the button as acceptButton() built it. Pure.
      *
-     * Below the button a link to the website settings, where a team that names campaigns by ID sets a pattern instead of
-     * marking every value (Peter, 2026-12-01: "D1-D5 umsetzen", D5).
+     * The way out for teams that name campaigns by ID is idPatternLine() above the table, not a link in every row (UI
+     * review 2026-12-01 D1).
      *
      * @param callable(string): string $translate
-     * @param string $settingsUrl settingsUrl(); '' for no link
      */
-    public static function adminFix(string $type, string $field, string $button, callable $translate, string $settingsUrl = ''): string
+    public static function adminFix(string $type, string $field, string $button, callable $translate): string
     {
         if ($type !== Finding::NUMERIC) {
             return $button;
         }
         return '<span class="fwcs-hint fwcs-hint--before">'
-            . htmlspecialchars(FindingTexts::hint($type, $field, $translate), ENT_QUOTES) . '</span>' . $button
-            . ($settingsUrl !== ''
-                // after a line break, not as a block: Matomo writes the cell's value after it (UI review 2026-12-01 W1)
-                ? '<br><a class="fwcs-hint-link" href="' . htmlspecialchars($settingsUrl, ENT_QUOTES) . '">'
-                    . htmlspecialchars($translate('FeinwerkCampaignScore_PatternLink'), ENT_QUOTES) . '</a>'
-                : '');
+            . htmlspecialchars(FindingTexts::hint($type, $field, $translate), ENT_QUOTES) . '</span>' . $button;
+    }
+
+    /**
+     * The line above the findings for teams that name campaigns by ID (UI review 2026-12-01 D1; Peter, 2026-12-01: "go"):
+     * for admins where campaign names of digits only are findings, the question with a button that sets the ID pattern
+     * after a confirmation showing the score before and after (javascripts/accept.js, API useIdPattern); where a pattern
+     * of the team's own is in force, that pattern and a link to the website form instead (a click never replaces it; UI
+     * review 2026-12-01 F1). '' otherwise. Pure.
+     *
+     * @param int $numbers the number of "Number only" findings
+     * @param bool $canAccept whether the user is an admin of the website
+     * @param string|null $pattern the pattern for campaign names in force (the website's or the one for all websites), null for none
+     * @param string $settingsUrl settingsUrl()
+     * @param callable(string): string $translate
+     * @param array{period?: string, date?: string, segment?: string} $preview the period the dialog's preview reads
+     */
+    public static function idPatternLine(int $numbers, bool $canAccept, ?string $pattern, string $settingsUrl, callable $translate, array $preview = []): string
+    {
+        if ($numbers <= 0 || !$canAccept) {
+            return '';
+        }
+        if ($pattern !== null && $pattern !== '') {
+            return $settingsUrl === '' ? '' : '<p class="fwcs-idpattern">'
+                . htmlspecialchars($translate('FeinwerkCampaignScore_PatternInForce', [$pattern]), ENT_QUOTES)
+                . ' <a class="fwcs-idpattern__link" href="' . htmlspecialchars($settingsUrl, ENT_QUOTES) . '">'
+                . htmlspecialchars($translate('FeinwerkCampaignScore_PatternChange'), ENT_QUOTES) . '</a></p>';
+        }
+        $data = '';
+        foreach (['period', 'date', 'segment'] as $key) {
+            if (isset($preview[$key]) && $preview[$key] !== '') {
+                $data .= ' data-' . $key . '="' . htmlspecialchars((string) $preview[$key], ENT_QUOTES) . '"';
+            }
+        }
+        return '<p class="fwcs-idpattern">' . htmlspecialchars($translate('FeinwerkCampaignScore_IdPatternQuestion'), ENT_QUOTES)
+            . ' <button type="button" class="fwcs-idpattern-btn fwcs-row-btn"' . $data . '>'
+            . htmlspecialchars($translate('FeinwerkCampaignScore_IdPatternButton'), ENT_QUOTES) . '</button></p>';
     }
 
     /** The edit form of the website in Matomo's website management; '' without a website. Pure. */
