@@ -101,7 +101,7 @@ and content, which hold free text, it is a spelling that is in use. Rows without
 | Separator | A value with the other separator than your convention, or one that mixes hyphen and underscore, such as "black-friday_2026". | The value with the right separator |
 | Outside the pattern | A campaign name that does not match the pattern of your convention. | Rename it to fit the pattern |
 | Missing value | Campaign visits without a campaign name, source or medium (with Marketing Campaigns Reporting). | Add the missing parameter to the links |
-| Number only | A campaign name without letters, such as "12345", "2026-11" or an ad platform's campaign ID. It says nothing in your reports. Where the pattern for campaign names allows only IDs (no names such as summer-sale), the pattern decides instead: a number that matches it is intended. The check can also be switched off in the settings for all websites. | Use a readable campaign name (admins can also mark it as correct, or open the website settings to set a pattern for IDs) |
+| Number only | A campaign name without letters, such as "12345", "2026-11" or an ad platform's campaign ID. It says nothing in your reports. Where the pattern for campaign names allows only IDs (no names such as summer-sale), the pattern decides instead: a number that matches it is intended. The check can also be switched off in the settings for all websites. | Use a readable campaign name (admins can also mark it as correct; where all campaign names of the website are IDs, the line above the findings sets the pattern for IDs in one click) |
 | Possible typo | Two values that differ by one or two letters, such as "newsleter" and "newsletter", when the more visited one leads to a clean value. A hint only: it does not lower the score. | The more visited value |
 
 Campaign keywords (`utm_term`, `mtm_kwd`) and content are only checked for spelling variants: they often hold search
@@ -157,7 +157,9 @@ value of your choice.
 - *Recognise source aliases* and *Show possible typos*: both on by default.
 - *Report campaign names without letters*: on by default. Where the pattern for campaign names allows only IDs (no
   names such as summer-sale), the pattern decides instead, so a team that names campaigns by ID sets a pattern such as
-  `^[0-9]+$`, or switches the check off.
+  `^[0-9]+$`, or switches the check off. Admins of a website can set `^[0-9]+$` from the findings too: above the table
+  Campaign Score asks whether all campaign names are IDs, and the confirmation shows the score of the period before
+  and after (names with letters then count as outside the pattern).
 
 **Settings per website** (admins of the website, **Administration → Websites → Manage**, edit the website; each
 description starts with "Feinwerk Campaign Score:"): *Campaign values marked as correct*, *Additional usual campaign
@@ -244,6 +246,10 @@ switch the aliases off.
 - `FeinwerkCampaignScore.addUsualMediums` and `removeUsualMediums`: add mediums to a website's usual mediums or take
   them back (`idSite`, `values`; stored in the clean spelling, Facebook Ads becomes facebook-ads); admins of the website
   only.
+- `FeinwerkCampaignScore.useIdPattern`: sets the website's pattern for campaign names to `^[0-9]+$`, for teams that
+  name every campaign by ID (`idSite`; with `dryRun=1`, `period`, `date` and optional `segment` it only reports
+  `score` and `score_with_id_pattern` of that period, 0 to 100); admins of the website only. A pattern of the team's
+  own in force (the website's or the one for all websites) is never replaced: HTTP 400 naming it.
 - `FeinwerkCampaignScore.addEmailReport`: sends the user the score and the findings by email (`idSite`, `period` day,
   week or month, default week), as a Matomo email report; once per user and website. A drop of 5 points or more leads
   the email.
@@ -266,8 +272,9 @@ Examples (add `&token_auth=...` or call them from within Matomo):
 Over HTTP Matomo returns at most 100 rows of a list unless you say otherwise: `filter_limit=-1` returns all rows,
 `filter_limit` and `filter_offset` page through them (`getFindings`, `getCorrections`, `getScoresForAllSites`).
 
-`acceptValues`, `removeAcceptedValues`, `addUsualMediums`, `removeUsualMediums` and `addEmailReport` take POST only, for example
-`module=API&method=FeinwerkCampaignScore.acceptValues&idSite=1&values=e-mail&dryRun=1` in the request body. With
+`acceptValues`, `removeAcceptedValues`, `addUsualMediums`, `removeUsualMediums`, `useIdPattern` and `addEmailReport`
+take POST only, for example `module=API&method=FeinwerkCampaignScore.acceptValues&idSite=1&values=e-mail&dryRun=1` in
+the request body. With
 `dryRun=1` (or `true`) they save nothing and only report what would change; `dryRun` takes only `1`, `0`, `true` or
 `false`. They answer with the number of accepted values of the
 website afterwards (`accepted`) and the values that changed: `added` and `already` (accepted before), or `removed` and

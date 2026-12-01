@@ -61,28 +61,25 @@ class FindingsEmptyMessageTest extends TestCase
     }
 
     /**
-     * Peter, 2026-12-01: "D1-D5 umsetzen" (D5): for a number, admins also get the way out for a team that names campaigns
-     * by ID: a pattern in the website settings instead of marking every value.
+     * The way out for teams that name campaigns by ID is no longer a link in every number row (Peter, 2026-12-01: "D1-D5
+     * umsetzen", D5), but one line above the table (UI review 2026-12-01 D1, tests/Unit/IdPatternTest.php); the form link
+     * stays for websites that have a pattern of their own.
      */
-    public function test_a_number_offers_the_pattern_in_the_website_settings(): void
+    public function test_a_number_row_has_no_settings_link_any_more(): void
     {
         $translate = static function (string $key): string {
             return '[' . $key . ']';
         };
         $button = GetFindings::acceptButton('Mark as correct', 'Count as clean');
-        $url = GetFindings::settingsUrl(3, 'day', 'yesterday');
-        $this->assertSame('index.php?module=SitesManager&action=index&idSite=3&period=day&date=yesterday#/editsiteid=3', $url);
-
-        $fix = GetFindings::adminFix('numeric', 'name', $button, $translate, $url);
         $this->assertSame(
-            '<span class="fwcs-hint fwcs-hint--before">[FeinwerkCampaignScore_HintNumeric]</span>' . $button
-            // a line break, not a block: Matomo writes the cell's value after it, a block would leave an empty line (W1)
-            . '<br><a class="fwcs-hint-link" href="index.php?module=SitesManager&amp;action=index&amp;idSite=3&amp;period=day&amp;date=yesterday#/editsiteid=3">'
-            . '[FeinwerkCampaignScore_PatternLink]</a>',
-            $fix
+            'index.php?module=SitesManager&action=index&idSite=3&period=day&date=yesterday#/editsiteid=3',
+            GetFindings::settingsUrl(3, 'day', 'yesterday')
         );
-        $this->assertSame($button, GetFindings::adminFix('unusual_medium', 'medium', $button, $translate, $url), 'only for numbers');
-        $this->assertStringNotContainsString('<a ', GetFindings::adminFix('numeric', 'name', $button, $translate), 'no link without a URL');
         $this->assertSame('', GetFindings::settingsUrl(0, 'day', 'yesterday'));
+
+        $fix = GetFindings::adminFix('numeric', 'name', $button, $translate);
+        $this->assertStringNotContainsString('<a ', $fix);
+        $this->assertStringNotContainsString('PatternChange', $fix);
+        $this->assertSame(4, (new \ReflectionMethod(GetFindings::class, 'adminFix'))->getNumberOfParameters(), 'no URL parameter left');
     }
 }

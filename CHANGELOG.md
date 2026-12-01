@@ -1,5 +1,10 @@
 # Changelog
 
+## 6.7.0
+
+- Teams that name every campaign by ID set the pattern for it in one click: where campaign names of digits only are findings, admins see the question once above the findings instead of a link in every row, and the confirmation shows the Campaign Score of the period before and after; where it would fall (names with letters then count as outside the pattern), it says so first. A pattern of your own is never replaced; then the line names it and leads to the website settings.
+- API: `useIdPattern` sets the pattern `^[0-9]+$` for a website; with `dryRun=1` and a period it reports the score before and after.
+
 ## 6.6.0
 
 - The dashboard widget says what to do where a finding has no suggestion ("Use a readable campaign name", "Use a medium from the list, or add yours", "Rename it to fit the pattern"); the table says the same to users who cannot change the settings.

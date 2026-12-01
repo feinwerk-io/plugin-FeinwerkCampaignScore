@@ -29,6 +29,12 @@ final class Convention
         'summer-sale-2026', '2026-summer-sale', 'summer_sale_2026', '2026_summer_sale',
     ];
 
+    /**
+     * The pattern for teams that name every campaign by ID: names of digits only (API useIdPattern, UI review 2026-12-01
+     * D1; Peter, 2026-12-01: "go").
+     */
+    public const ID_PATTERN = '^[0-9]+$';
+
     /** set in the constructor, so a convention serializes the same before and after a check (cache keys) */
     private bool $idPattern;
 
@@ -51,6 +57,20 @@ final class Convention
     public static function defaults(): self
     {
         return new self(MediumList::defaults());
+    }
+
+    /** The same convention with another pattern for campaign names (the preview of API useIdPattern). Pure. */
+    public function withNamePattern(?string $namePattern): self
+    {
+        return new self(
+            $this->mediums,
+            $this->accepted,
+            $this->separator,
+            $namePattern,
+            $this->sourceAliases,
+            $this->typoHints,
+            $this->numericNames
+        );
     }
 
     /**

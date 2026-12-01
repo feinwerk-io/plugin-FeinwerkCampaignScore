@@ -115,14 +115,15 @@ class AllSitesTemplateTest extends TestCase
         $this->assertSame(1, substr_count($html, 'fwcs-card__hint'));
     }
 
-    /** D3 and D5 are wired into the table: the own field for rows of one value, the settings link for admins. */
+    /** D3 is wired into the table (the own field for rows of one value); the rows carry no settings link (D1 of 2026-12-01). */
     public function test_the_findings_table_passes_the_own_field_and_the_settings_link(): void
     {
         $method = new \ReflectionMethod(GetFindings::class, 'configureView');
         $lines = file((string) $method->getFileName());
         $body = implode('', array_slice($lines, $method->getStartLine() - 1, $method->getEndLine() - $method->getStartLine() + 1));
 
-        $this->assertMatchesRegularExpression('/\), \$translate, \$settingsUrl\);/', $body);
+        $this->assertMatchesRegularExpression('/\), \$translate\);/', $body);
+        $this->assertDoesNotMatchRegularExpression('/\$translate, \$settingsUrl\)/', $body);
         $this->assertStringContainsString("count(\$values) > 1 ? null : (string) \$row->getMetadata('field')", $body);
     }
 }

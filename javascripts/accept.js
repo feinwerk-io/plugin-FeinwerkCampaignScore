@@ -9,6 +9,8 @@
  * finding as correct (API method acceptValues, website setting "Campaign values marked as correct"); they then count as clean.
  * The visible button of an unusual medium adds it to the website's usual mediums instead (API addUsualMediums). Shown
  * only where the report says so (custom parameter fwcs_can_accept) and for rows with values (row metadata "accept").
+ * The button above the table sets the ID pattern for teams that name campaigns by ID (API useIdPattern), after a
+ * confirmation with the score before and after.
  * Plain script without a build, for Matomo 5.0 to 6.x.
  */
 (function () {
@@ -77,10 +79,22 @@
         }
     }
 
+    // the explanation of a dialog: a text, or a list of texts and {text, className} (a warning first)
+    function paragraphs(detail) {
+        var list = Array.isArray(detail) ? detail : (detail ? [detail] : []);
+        return list.filter(Boolean).map(function (item) {
+            return typeof item === 'string' ? {text: item, className: ''} : {text: String(item.text || ''), className: item.className || ''};
+        });
+    }
+
     function dialog(className, text, buttons, callbacks, detail) {
+        var parts = paragraphs(detail);
         if (!window.piwikHelper || typeof window.piwikHelper.modalConfirm !== 'function') {
+            var plain = parts.map(function (part) {
+                return part.text;
+            }).join('\n\n');
             if (callbacks.yes && buttons.length > 1) {
-                if (window.confirm(text + (detail ? '\n\n' + detail : ''))) {
+                if (window.confirm(text + (plain ? '\n\n' + plain : ''))) {
                     callbacks.yes();
                 }
             } else {
@@ -106,13 +120,40 @@
             });
             document.body.appendChild(box);
         }
-        box.querySelector('h2').textContent = text;
-        var p = box.querySelector('p');
-        if (p) {
-            p.textContent = detail || '';
-            p.style.display = detail ? '' : 'none';
-        }
+        var heading = box.querySelector('h2');
+        heading.textContent = text;
+        heading.id = className + '-title';
+        // the paragraphs anew for each opening (no role attribute inside the box: modalConfirm makes those buttons)
+        Array.prototype.slice.call(box.querySelectorAll('p')).forEach(function (old) {
+            old.parentNode.removeChild(old);
+        });
+        var anchor = heading;
+        var ids = [];
+        parts.forEach(function (part, i) {
+            var p = document.createElement('p');
+            p.textContent = part.text;
+            p.id = className + '-text-' + i;
+            if (part.className) {
+                p.className = part.className;
+            }
+            anchor.parentNode.insertBefore(p, anchor.nextSibling);
+            anchor = p;
+            ids.push(p.id);
+        });
         window.piwikHelper.modalConfirm(box, callbacks, {onCloseEnd: restoreFocus});
+        // Matomo's modal has no role and no name, so a screen reader would only announce the focused button (UI review
+        // 2026-12-01 W3): on the modal around the box, not on the box (its buttons are outside it)
+        var modal = box.closest ? box.closest('.modal') : null;
+        if (modal) {
+            modal.setAttribute('role', 'dialog');
+            modal.setAttribute('aria-modal', 'true');
+            modal.setAttribute('aria-labelledby', heading.id);
+            if (ids.length) {
+                modal.setAttribute('aria-describedby', ids.join(' '));
+            } else {
+                modal.removeAttribute('aria-describedby');
+            }
+        }
     }
 
     function showError(message, failedKey) {
@@ -187,6 +228,14 @@
     // the visible button in rows without a suggestion (Reports/GetFindings.php): the same confirmation and request.
     // Capture phase: the click stops here, before Matomo's row handler, which on touch devices opens the row actions.
     document.addEventListener('click', function (event) {
+        // the question above the table (Reports/GetFindings.php idPatternLine): in the header, not in a row
+        var idButton = event.target && event.target.closest ? event.target.closest('.fwcs-idpattern-btn') : null;
+        if (idButton) {
+            event.preventDefault();
+            event.stopPropagation();
+            idPattern(idButton);
+            return;
+        }
         var button = event.target && event.target.closest ? event.target.closest('.fwcs-accept-btn, .fwcs-medium-btn') : null;
         var tr = button ? button.closest('tr') : null;
         if (!tr) {
@@ -201,11 +250,9 @@
         }
     }, true);
 
-    function send(method, values, failedKey) {
-        if (busy) {
-            return;
-        }
-        busy = true;
+    // POST to the plugin's API; the answer as JSON (the API's message also comes with an error status, HTTP 400 for
+    // bad input). extra: further parameters, such as the dry run of the preview
+    function post(method, values, extra) {
         var matomo = window.piwik || {};
         var body = new URLSearchParams();
         body.append('token_auth', matomo.token_auth || '');
@@ -215,18 +262,104 @@
         values.forEach(function (value) {
             body.append('values[]', String(value));
         });
+        Object.keys(extra || {}).forEach(function (key) {
+            body.append(key, String(extra[key]));
+        });
 
-        window.fetch('index.php?module=API&format=json&method=' + PLUGIN + '.' + method, {
+        return window.fetch('index.php?module=API&format=json&method=' + PLUGIN + '.' + method, {
             method: 'POST',
             body: body,
             credentials: 'same-origin'
         }).then(function (response) {
-            // the API's message also comes with an error status (HTTP 400 for bad input)
             return response.json();
-        }).then(function (answer) {
+        });
+    }
+
+    // whole percent in Matomo's own number format, as the score card shows the score (so "now" is the number on the
+    // card): window.NumberFormatter of Matomo 5.0 to 6.x (the language of the page, which <html lang> is not on
+    // Matomo 5); the browser's format only where it is missing
+    function percent(score) {
+        var whole = Math.round(score);
+        var matomo = window.NumberFormatter;
+        if (matomo && typeof matomo.formatPercent === 'function') {
+            try {
+                return String(matomo.formatPercent(whole, 0, 0));
+            } catch (e) {
+                // the browser's format below
+            }
+        }
+        try {
+            return new Intl.NumberFormat(document.documentElement.getAttribute('lang') || undefined, {style: 'percent'}).format(whole / 100);
+        } catch (e) {
+            return String(whole) + ' %';
+        }
+    }
+
+    // teams that name campaigns by ID: first the dry run for the period on screen, so the confirmation can say what the
+    // click does to the score (names with letters then count as outside the pattern), then the request itself
+    function idPattern(button) {
+        if (busy) {
+            return;
+        }
+        busy = true;
+        openerRow = null;
+        opener = button;
+        // the dry run reads the period's reports: the button says it is busy (UI review 2026-12-01 W2)
+        function ready() {
+            busy = false;
+            button.disabled = false;
+            button.removeAttribute('aria-busy');
+        }
+        button.disabled = true;
+        button.setAttribute('aria-busy', 'true');
+        var extra = {dryRun: 1};
+        ['period', 'date', 'segment'].forEach(function (key) {
+            var value = button.getAttribute('data-' + key);
+            if (value) {
+                extra[key] = value;
+            }
+        });
+        post('useIdPattern', [], extra).then(function (answer) {
+            ready();
+            if (!answer || answer.result === 'error') {
+                // Matomo sends the message HTML-escaped; shown as plain text, as written
+                showError(answer && answer.message ? decode(answer.message) : '', 'IdPatternFailed');
+                return;
+            }
+            // the score first. Where it falls (a website that mixes IDs with readable names), a warning of its own
+            // that says so (UI review 2026-12-01 F2; Peter, 2026-12-01: "Knopf mit Vorschau (Empfohlen)")
+            var text = [translate('IdPatternConfirmText')];
+            if (typeof answer.score === 'number' && typeof answer.score_with_id_pattern === 'number') {
+                if (Math.round(answer.score_with_id_pattern) < Math.round(answer.score)) {
+                    text.unshift({
+                        text: translate('IdPatternConfirmDrop', [percent(answer.score), percent(answer.score_with_id_pattern)]),
+                        className: 'fwcs-dialog__warning'
+                    });
+                } else {
+                    text.unshift(translate('IdPatternConfirmScore', [percent(answer.score_with_id_pattern), percent(answer.score)]));
+                }
+            }
+            dialog('fwcs-idpattern-confirm', translate('IdPatternConfirm'),
+                [['yes', translateCore('General_Yes')], ['no', translateCore('General_No')]], {
+                    yes: function () {
+                        send('useIdPattern', [], 'IdPatternFailed');
+                    }
+                }, text);
+        }).catch(function () {
+            ready();
+            showError('', 'IdPatternFailed');
+        });
+    }
+
+    function send(method, values, failedKey) {
+        if (busy) {
+            return;
+        }
+        busy = true;
+        post(method, values).then(function (answer) {
             if (!answer || answer.result === 'error') {
                 busy = false;
-                showError(answer && answer.message ? String(answer.message) : '', failedKey);
+                showError(answer && answer.message ? decode(answer.message) : '', failedKey);
                 return;
             }
             // score card and findings change together: load the page again

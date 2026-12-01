@@ -174,7 +174,7 @@ class FeinwerkCampaignScore extends \Piwik\Plugin
     {
         foreach (['AcceptRowAction', 'AcceptRowActionTooltip', 'AcceptConfirm', 'AcceptConfirmText', 'AcceptFailed',
             'AddMediumConfirm', 'AddMediumConfirmAs', 'AddMediumConfirmText', 'AddMediumFailed', 'EmailReportManage', 'EmailReportDone',
-            'EmailReportFailed'] as $key) {
+            'EmailReportFailed', 'IdPatternConfirm', 'IdPatternConfirmText', 'IdPatternConfirmScore', 'IdPatternConfirmDrop', 'IdPatternFailed'] as $key) {
             $translationKeys[] = 'FeinwerkCampaignScore_' . $key;
         }
         // Matomo's own button labels of the accept dialog
