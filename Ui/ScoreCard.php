@@ -70,6 +70,10 @@ final class ScoreCard
                 'visits' => $formatNumber((int) ($finding['nb_visits'] ?? 0)),
                 // the fix right in the widget (UI review 2026-11-24, design D2); '' where none can be given
                 'suggestion' => (string) ($finding['suggestion'] ?? ''),
+                // and what to do where there is none, as in the table (Peter, 2026-12-01: "D1-D5 umsetzen", D1)
+                'hint' => (string) ($finding['suggestion'] ?? '') === ''
+                    ? FindingTexts::hint($type, (string) ($finding['field'] ?? ''), $translate)
+                    : '',
             ];
         }
 

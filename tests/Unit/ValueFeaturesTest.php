@@ -246,6 +246,24 @@ class ValueFeaturesTest extends TestCase
         $this->assertNull($change(['previous_score' => 80.0]));
     }
 
+    /**
+     * Peter, 2026-12-01: "D1-D5 umsetzen" (D2): the websites that need work first; those without campaign visits are
+     * folded into one line.
+     */
+    public function test_all_websites_fold_the_ones_without_campaign_visits(): void
+    {
+        $split = [\Piwik\Plugins\FeinwerkCampaignScore\Widgets\GetAllSites::class, 'splitByVisits'];
+        $sites = [['name' => 'A', 'campaignVisits' => 410], ['name' => 'B', 'campaignVisits' => 0], ['name' => 'C', 'campaignVisits' => 12], ['name' => 'D', 'campaignVisits' => 0]];
+        $this->assertSame([['A', 'C'], ['B', 'D']], array_map(static function (array $group): array {
+            return array_column($group, 'name');
+        }, $split($sites)));
+        $this->assertSame([[['name' => 'A', 'campaignVisits' => 4]], []], $split([['name' => 'A', 'campaignVisits' => 4]]));
+        $none = [['name' => 'B', 'campaignVisits' => 0], ['name' => 'D', 'campaignVisits' => 0]];
+        // none with campaign visits: all folded under "No campaign visits" (UI review 2026-12-01 F3: 100 rows of zeros)
+        $this->assertSame([[], $none], $split($none));
+        $this->assertSame([[], []], $split([]));
+    }
+
     public function test_get_findings_checks_access_before_the_type(): void
     {
         $body = self::body(API::class, 'getFindings');

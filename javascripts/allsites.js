@@ -16,6 +16,15 @@
         return;
     }
 
+    // the websites without campaign visits: one line that opens and closes them (D2)
+    $(document).on('click', '.fwcs-allsites__more', function () {
+        var $button = $(this);
+        var $rows = $button.closest('.fwcs-allsites').find('.fwcs-allsites__empty');
+        var open = $button.attr('aria-expanded') === 'true';
+        $rows.prop('hidden', open);
+        $button.attr('aria-expanded', open ? 'false' : 'true').text($button.attr(open ? 'data-show' : 'data-hide') || '');
+    });
+
     // the table on a click (many websites), and the trend per website on a second click (fwcs_compare)
     $(document).on('click', '.fwcs-allsites__load, .fwcs-allsites__compare', function () {
         var $button = $(this);

@@ -87,10 +87,10 @@ by 5 points or more, the email opens with that news and marks the new findings.
 with two problems counts half for each. Together the points make up what the score misses, apart from rounding and from
 the visits whose values Matomo's reports do not name (rows grouped as "Others", or a source or medium that cannot be
 told apart). Several spellings of a value show as small labels with their visits, the clean spelling marked. Under each
-value you see where it occurs (campaign name, source and medium), and findings that were not there in the previous
-period are marked "new". The labels above the table filter the findings by type. A suggestion is always a clean value;
-where the value is in use in a clean spelling already, it is that one. For keyword and content, which hold free text,
-it is a spelling that is in use. Rows without a suggestion say what to do.
+value you see where it occurs (campaign name, source and medium; for a single value only the other two), and findings
+that were not there in the previous period are marked "new". The labels above the table filter the findings by type. A
+suggestion is always a clean value; where the value is in use in a clean spelling already, it is that one. For keyword
+and content, which hold free text, it is a spelling that is in use. Rows without a suggestion say what to do.
 
 | Problem | What it means | Suggestion |
 |---|---|---|
@@ -101,7 +101,7 @@ it is a spelling that is in use. Rows without a suggestion say what to do.
 | Separator | A value with the other separator than your convention, or one that mixes hyphen and underscore, such as "black-friday_2026". | The value with the right separator |
 | Outside the pattern | A campaign name that does not match the pattern of your convention. | Rename it to fit the pattern |
 | Missing value | Campaign visits without a campaign name, source or medium (with Marketing Campaigns Reporting). | Add the missing parameter to the links |
-| Number only | A campaign name without letters, such as "12345", "2026-11" or an ad platform's campaign ID. It says nothing in your reports. Where the pattern for campaign names allows only IDs (no names such as summer-sale), the pattern decides instead: a number that matches it is intended. The check can also be switched off in the settings for all websites. | Use a readable campaign name (admins can also mark it as correct) |
+| Number only | A campaign name without letters, such as "12345", "2026-11" or an ad platform's campaign ID. It says nothing in your reports. Where the pattern for campaign names allows only IDs (no names such as summer-sale), the pattern decides instead: a number that matches it is intended. The check can also be switched off in the settings for all websites. | Use a readable campaign name (admins can also mark it as correct, or open the website settings to set a pattern for IDs) |
 | Possible typo | Two values that differ by one or two letters, such as "newsleter" and "newsletter", when the more visited one leads to a clean value. A hint only: it does not lower the score. | The more visited value |
 
 Campaign keywords (`utm_term`, `mtm_kwd`) and content are only checked for spelling variants: they often hold search
@@ -133,11 +133,13 @@ suggestion:
   and only the ones you select are added; nothing existing is changed or deleted, and the file is deleted after at most
   30 minutes.
 
-**Dashboard widgets:** under **Dashboard → Add a widget → Acquisition** you find *Campaign Score* (the score, the
-three largest problems and a link to the full report) and *Campaign Score over time*. Users with access to more than
-one website also get **Campaign Score of all websites**, a table with the score, campaign visits and findings of
-every website for the selected day, week, month or year, at the end of the report page and as a dashboard widget. With
-more than ten websites it loads on a click, with more than 100 it shows the 100 websites with the most visits.
+**Dashboard widgets:** under **Dashboard → Add a widget → Acquisition** you find *Campaign Score* (the score, the three
+largest problems with their fix or what to do, and a link to the full report) and *Campaign Score over time*. Users
+with access to more than one website also get **Campaign Score of all websites**, a table with the score, campaign
+visits and findings of every website for the selected day, week, month or year, at the end of the report page and as a
+dashboard widget. With more than ten websites it loads on a click, with more than 100 it shows the 100 websites with
+the most visits. Websites without campaign visits in the period are folded into one line at the end of the table that
+opens them; *Compare with the previous period* sits above the table.
 
 **Alerts and email reports:** *Campaign Score over time* is a regular Matomo report, so you can add it to scheduled
 email reports, and, where the plugin Custom Alerts is installed, create an alert when the Campaign Score falls below a
