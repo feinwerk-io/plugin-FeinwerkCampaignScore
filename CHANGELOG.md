@@ -1,5 +1,13 @@
 # Changelog
 
+## 6.8.0
+
+- Where a pattern for campaign names is in force, admins see it above the findings, with the way to change or remove it (for the pattern of all websites: to set one for this website); right after the one click for campaign IDs, too.
+- Where campaign names of digits only cause most of the missing points and the click would not lower the score, the question about campaign IDs sits in the score card and the dashboard widget leads admins to it with one line; elsewhere it stays above the findings.
+- Where the score would fall, the confirmation names this website's campaign names, clean today, that would then count as outside the pattern, with their share of the campaign visits. Its buttons say what they do ("Count IDs as intended", "Cancel"), as do those of "Mark as correct" and "Add to usual mediums"; on phones both buttons stay in view.
+- The findings table as a dashboard widget shows the same compact layout as on phones where the widget is narrow, so the points are no longer cut off.
+- API: the dry run of `useIdPattern` also reports `outside_pattern`, the campaign names that would turn into findings, with their visits and the checked campaign visits of the period.
+
 ## 6.7.0
 
 - Teams that name every campaign by ID set the pattern for it in one click: where campaign names of digits only are findings, admins see the question once above the findings instead of a link in every row, and the confirmation shows the Campaign Score of the period before and after; where it would fall (names with letters then count as outside the pattern), it says so first. A pattern of your own is never replaced; then the line names it and leads to the website settings.

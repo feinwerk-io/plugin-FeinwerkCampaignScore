@@ -553,11 +553,15 @@ class API extends \Piwik\Plugin\API
      *                           (no preview). A date Matomo cannot read answers with HTTP 400
      * @param string|false $segment for the preview: a Matomo segment definition (URL-encoded), as in getScore; default
      *                              false (all visits)
-     * @return array{name_pattern: string, changed: bool, dry_run: bool, score: float|null, score_with_id_pattern: float|null}
+     * @return array{name_pattern: string, changed: bool, dry_run: bool, score: float|null, score_with_id_pattern: float|null,
+     *         outside_pattern: array{names: int, visits: int, campaign_visits: int, examples: list<array{name: string, visits: int}>}|null}
      *         name_pattern: the pattern in force afterwards; changed: whether the website's pattern was set (or would be,
      *         with dryRun); dry_run: whether nothing was saved; score: the Campaign Score of the period now (0 to 100),
-     *         score_with_id_pattern: with the ID pattern; both null without a period and date, for several periods, or
-     *         for a period without campaign visits that can be checked
+     *         score_with_id_pattern: with the ID pattern; outside_pattern: the campaign names that are clean now and would
+     *         be "Outside the pattern" (their number, their visits in the period, the checked campaign visits of the
+     *         period as the base, and the three most visited, on equal visits by name, as Matomo stores them,
+     *         HTML-encoded); all three null without a period and date, for several periods, for a period
+     *         without campaign visits that can be checked, and (outside_pattern) where an ID pattern is in force
      */
     public function useIdPattern($idSite, $dryRun = 0, $period = false, $date = false, $segment = false)
     {
@@ -582,6 +586,9 @@ class API extends \Piwik\Plugin\API
         return $answer + ['dry_run' => $dryRun] + $preview;
     }
 
+    /** the periods the preview of useIdPattern reads (getScore's) */
+    private const PREVIEW_PERIODS = ['day', 'week', 'month', 'year', 'range'];
+
     /**
      * The score of one period now and with Convention::ID_PATTERN, from the same report data (analyze(), so no second
      * read). Nulls without a period and date, for several periods, or without a score.
@@ -589,13 +596,11 @@ class API extends \Piwik\Plugin\API
      * @param mixed $period
      * @param mixed $date
      * @param mixed $segment
-     * @return array{score: float|null, score_with_id_pattern: float|null}
+     * @return array{score: float|null, score_with_id_pattern: float|null, outside_pattern: array<string, mixed>|null}
      */
-    private const PREVIEW_PERIODS = ['day', 'week', 'month', 'year', 'range'];
-
     private function idPatternPreview(int $idSite, Convention $convention, ?string $plan, $period, $date, $segment): array
     {
-        $none = ['score' => null, 'score_with_id_pattern' => null];
+        $none = ['score' => null, 'score_with_id_pattern' => null, 'outside_pattern' => null];
         if ($period === false || $period === null || $period === '' || $date === false || $date === null || $date === '') {
             return $none;
         }
@@ -618,7 +623,7 @@ class API extends \Piwik\Plugin\API
         }
         $entry = reset($periods);
 
-        return IdPatternPreview::scores($entry['result']->score, $entry['data'], $convention, $plan);
+        return IdPatternPreview::scores($entry['result'], $entry['data'], $convention, $plan);
     }
 
     /**

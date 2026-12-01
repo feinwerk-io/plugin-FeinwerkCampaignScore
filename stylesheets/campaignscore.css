@@ -374,7 +374,9 @@
 }
 
 /* the visible "Accept value" in rows without a suggestion (admins): a quiet text button in Matomo's link colour */
-.fwcs-findings .fwcs-row-btn {
+/* the buttons in the rows, and the ID question's button in the score card (D4) */
+.fwcs-findings .fwcs-row-btn,
+.fwcs-card .fwcs-idpattern .fwcs-row-btn {
     /* breaks only between words, never inside "akzeptieren" (the suggestion cell may break anywhere on phones) */
     overflow-wrap: normal;
     word-break: normal;
@@ -389,12 +391,15 @@
 }
 
 .fwcs-findings .fwcs-row-btn:hover,
-.fwcs-findings .fwcs-row-btn:focus {
+.fwcs-findings .fwcs-row-btn:focus,
+.fwcs-card .fwcs-idpattern .fwcs-row-btn:hover,
+.fwcs-card .fwcs-idpattern .fwcs-row-btn:focus {
     background: transparent;
     text-decoration: underline;
 }
 
-.fwcs-findings .fwcs-row-btn:focus-visible {
+.fwcs-findings .fwcs-row-btn:focus-visible,
+.fwcs-card .fwcs-idpattern .fwcs-row-btn:focus-visible {
     outline: 2px solid var(--theme-color-focus-ring, var(--theme-color-link, #1976d2));
     outline-offset: 2px;
 }
@@ -763,6 +768,67 @@
     font-weight: bold;
 }
 
+/* one place either way (D4): where the score card of the page carries the question, the findings header hides its own;
+   a findings table on its own (a dashboard) keeps it, and a browser without :has() shows both, never none */
+body:has(.fwcs-card .fwcs-idpattern--card) .fwcs-findings .fwcs-idpattern--question {
+    display: none;
+}
+
+/* the question in the score card, the button as the one above the findings */
+.fwcs-card .fwcs-idpattern {
+    margin: 8px 0 0;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.fwcs-card .fwcs-idpattern .fwcs-row-btn {
+    vertical-align: baseline;
+}
+
+/* the plugin's dialogs on phones: the footer grows with its buttons, labels wrap, the action first and Cancel last,
+   both in view when the dialog opens (UI review 2026-12-01 F2) */
+.modal.fwcs-modal {
+    max-height: 90%;
+}
+
+.modal.fwcs-modal .modal-footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 4px;
+    height: auto;
+}
+
+.modal.fwcs-modal .modal-footer .btn-flat,
+.modal.fwcs-modal .modal-footer .btn {
+    float: none;
+    height: auto;
+    min-height: 36px;
+    max-width: 100%;
+    margin: 0;
+    padding-top: 8px;
+    padding-bottom: 8px;
+    line-height: 1.3;
+    white-space: normal;
+    text-align: center;
+}
+
+/* the ID question's button while its dry run reads the reports (W2 of the 18:11 review: no busy look) */
+.fwcs-findings .fwcs-idpattern .fwcs-row-btn[disabled],
+.fwcs-card .fwcs-idpattern .fwcs-row-btn[disabled] {
+    opacity: .6;
+    cursor: progress;
+}
+
+/* the pattern in the status line as code (W2) */
+.fwcs-idpattern--status code {
+    padding: 0 3px;
+    border-radius: 3px;
+    background: var(--theme-color-background-tinyContrast, rgba(0, 0, 0, .05));
+    font-size: 12px;
+}
+
 /* the space before it is the gap; a wrapped button starts at the edge like the buttons in the rows */
 .fwcs-findings .fwcs-idpattern .fwcs-idpattern-btn {
     vertical-align: baseline;
@@ -824,7 +890,8 @@
     }
 
     /* easier to hit with a finger (UI review 2026-11-29 W9) */
-    .fwcs-findings .fwcs-row-btn {
+    .fwcs-findings .fwcs-row-btn,
+    .fwcs-card .fwcs-idpattern .fwcs-row-btn {
         min-height: 32px;
     }
 }
@@ -838,4 +905,44 @@
 .fwcs-allsites__change {
     margin-left: 4px;
     font-size: 12px;
+}
+
+/* a findings table narrower than 600 px on a wide screen, as a dashboard widget: the phone layout, switched by
+   javascripts/findings.js from the table's own width (UI review 2026-12-01 F3); the rules of the three
+   @media (max-width: 600px) blocks above */
+.fwcs-findings.fwcs-findings--narrow table.dataTable td.label {
+    min-width: 10em;
+}
+
+.fwcs-findings.fwcs-findings--narrow table.dataTable tr:not(.subDataTableContainer) td.column:not(.label):nth-child(2) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.fwcs-findings.fwcs-findings--narrow table.dataTable th:nth-child(3),
+.fwcs-findings.fwcs-findings--narrow table.dataTable tr:not(.subDataTableContainer) td.column:nth-child(3) {
+    width: 1%;
+}
+
+.fwcs-findings.fwcs-findings--narrow .fwcs-chip {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.fwcs-findings.fwcs-findings--narrow table.dataTable th:nth-child(2),
+.fwcs-findings.fwcs-findings--narrow table.dataTable tr:not(.subDataTableContainer) td.column:nth-child(2),
+.fwcs-findings.fwcs-findings--narrow table.dataTable th:nth-child(4),
+.fwcs-findings.fwcs-findings--narrow table.dataTable tr:not(.subDataTableContainer) td.column:nth-child(4) {
+    display: none;
+}
+
+.fwcs-findings.fwcs-findings--narrow .fwcs-fix-inline {
+    display: block;
+    margin: 2px 0;
+    font-size: 13px;
+    white-space: normal;
+}
+
+.fwcs-findings.fwcs-findings--narrow .fwcs-fix-inline:empty {
+    display: none;
 }

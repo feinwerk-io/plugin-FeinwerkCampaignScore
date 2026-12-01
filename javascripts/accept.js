@@ -145,6 +145,8 @@
         // 2026-12-01 W3): on the modal around the box, not on the box (its buttons are outside it)
         var modal = box.closest ? box.closest('.modal') : null;
         if (modal) {
+            // the plugin's own class: on phones the footer grows with its buttons (UI review 2026-12-01 F2)
+            modal.classList.add('fwcs-modal');
             modal.setAttribute('role', 'dialog');
             modal.setAttribute('aria-modal', 'true');
             modal.setAttribute('aria-labelledby', heading.id);
@@ -175,8 +177,9 @@
         opener = openerRow && document.activeElement && openerRow.contains(document.activeElement) ? document.activeElement : null;
         var shown = values.map(decode).join(', ');
         // the question as the heading, the explanation as a paragraph, like Matomo's own confirmations
+        // the buttons say what they do (UI review 2026-12-01 D1); the cancelling one keeps the focus
         dialog('fwcs-accept-confirm', translate('AcceptConfirm', [shown]),
-            [['yes', translateCore('General_Yes')], ['no', translateCore('General_No')]], {
+            [['yes', translate('AcceptRowAction')], ['no', translateCore('General_Cancel')]], {
                 yes: function () {
                     send('acceptValues', values, 'AcceptFailed');
                 }
@@ -218,7 +221,7 @@
             ? translate('AddMediumConfirmAs', [written, shown])
             : translate('AddMediumConfirm', [shown]);
         dialog('fwcs-medium-confirm', question,
-            [['yes', translateCore('General_Yes')], ['no', translateCore('General_No')]], {
+            [['yes', translate('AddMediumAction')], ['no', translateCore('General_Cancel')]], {
                 yes: function () {
                     send('addUsualMediums', values, 'AddMediumFailed');
                 }
@@ -295,6 +298,39 @@
         }
     }
 
+    // a number in Matomo's own format (window.NumberFormatter of Matomo 5.0 to 6.x), the browser's where it is missing
+    function number(value) {
+        var matomo = window.NumberFormatter;
+        if (matomo && typeof matomo.formatNumber === 'function') {
+            try {
+                return String(matomo.formatNumber(value));
+            } catch (e) {
+                // the browser's format below
+            }
+        }
+        try {
+            return new Intl.NumberFormat(document.documentElement.getAttribute('lang') || undefined).format(value);
+        } catch (e) {
+            return String(value);
+        }
+    }
+
+    // the campaign names that turn into findings (dry run "outside_pattern"): the three most visited as written, "+n"
+    // for the rest, with their visits; the general sentence where the dry run does not name them
+    function outsideNames(outside) {
+        if (!outside || !Array.isArray(outside.examples) || !outside.examples.length || !(outside.names > 0)) {
+            return translate('IdPatternConfirmNamesGeneric');
+        }
+        var shown = outside.examples.map(function (example) {
+            return decode(example.name);
+        }).join(', ');
+        if (outside.names > outside.examples.length) {
+            shown += ' +' + (outside.names - outside.examples.length);
+        }
+        return translate(outside.names === 1 ? 'IdPatternConfirmNamesOne' : 'IdPatternConfirmNames',
+            [shown, number(outside.visits), number(outside.campaign_visits)]);
+    }
+
     // teams that name campaigns by ID: first the dry run for the period on screen, so the confirmation can say what the
     // click does to the score (names with letters then count as outside the pattern), then the request itself
     function idPattern(button) {
@@ -328,11 +364,18 @@
             }
             // the score first. Where it falls (a website that mixes IDs with readable names), a warning of its own
             // that says so (UI review 2026-12-01 F2; Peter, 2026-12-01: "Knopf mit Vorschau (Empfohlen)")
-            var text = [translate('IdPatternConfirmText')];
-            if (typeof answer.score === 'number' && typeof answer.score_with_id_pattern === 'number') {
-                if (Math.round(answer.score_with_id_pattern) < Math.round(answer.score)) {
+            var scored = typeof answer.score === 'number' && typeof answer.score_with_id_pattern === 'number';
+            var falls = scored && Math.round(answer.score_with_id_pattern) < Math.round(answer.score);
+            // where the warning names this website's own names, the explanation leaves out its general examples (W3);
+            // only there: a rising score shows no names
+            var named = falls && !!answer.outside_pattern && answer.outside_pattern.names > 0;
+            var text = [translate(named ? 'IdPatternConfirmTextNamed' : 'IdPatternConfirmText')];
+            if (scored) {
+                if (falls) {
+                    // with this website's own names that turn into findings (UI review 2026-12-01 D1)
                     text.unshift({
-                        text: translate('IdPatternConfirmDrop', [percent(answer.score), percent(answer.score_with_id_pattern)]),
+                        text: translate('IdPatternConfirmDrop', [percent(answer.score), percent(answer.score_with_id_pattern)])
+                            + ' ' + outsideNames(answer.outside_pattern),
                         className: 'fwcs-dialog__warning'
                     });
                 } else {
@@ -340,7 +383,7 @@
                 }
             }
             dialog('fwcs-idpattern-confirm', translate('IdPatternConfirm'),
-                [['yes', translateCore('General_Yes')], ['no', translateCore('General_No')]], {
+                [['yes', translate('IdPatternButton')], ['no', translateCore('General_Cancel')]], {
                     yes: function () {
                         send('useIdPattern', [], 'IdPatternFailed');
                     }
