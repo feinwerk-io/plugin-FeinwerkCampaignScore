@@ -205,10 +205,11 @@ final class IdPatternUi
     }
 
     /**
-     * The hint of a "Number only" finding where the page offers a way for IDs (Peter, 2026-12-02: "4 bis 7 auch go", item
-     * 7): it names the offer's button instead of advising a readable name, for the findings the offer covers (the ID
-     * pattern: names of digits only; "mark all": a single spelling of digits only, idNames()). The button's name, not
-     * "above": on a dashboard the offer may sit in the other widget. Null: the usual hint. Pure.
+     * Whether the page's offer for IDs covers a "Number only" finding (Peter, 2026-12-02: item 7, D3, D1): the ID pattern
+     * covers findings whose values are all digits only; "mark all" a single spelling of digits only (idNames()). Such a
+     * row carries the offer's button where the score card carries the offer, and neither the advice to rename nor a
+     * loud button of its own elsewhere. Returns the offer ('pattern' or 'markAll'), or null where it does not cover the
+     * finding. Pure.
      *
      * @param list<string> $values the finding's values to accept, as getFindings lists them
      * @param string $offer idOffer()
@@ -219,7 +220,7 @@ final class IdPatternUi
             return null;
         }
         if ($offer === 'markAll') {
-            return count($values) === 1 && self::isId((string) $values[0]) ? 'FeinwerkCampaignScore_HintNumericMarkAll' : null;
+            return count($values) === 1 && self::isId((string) $values[0]) ? 'markAll' : null;
         }
         foreach ($values as $value) {
             if (!self::isId((string) $value)) {
@@ -227,26 +228,9 @@ final class IdPatternUi
             }
         }
 
-        return 'FeinwerkCampaignScore_HintNumericIdPattern';
+        return 'pattern';
     }
 
-    /**
-     * The hint of rowHintKey() as text: "mark all" with the number its button names ("Mark all 3 as correct"), so the
-     * hint quotes the button as it reads. Null: the usual hint. Pure.
-     *
-     * @param list<string> $values
-     * @param int $markAll how many names "mark all" marks (idNames())
-     * @param callable(string, array=): string $translate like Piwik::translate(string $key, array $args = [])
-     */
-    public static function rowHint(string $type, array $values, string $offer, int $markAll, callable $translate): ?string
-    {
-        $key = self::rowHintKey($type, $values, $offer);
-        if ($key === null) {
-            return null;
-        }
-
-        return $key === 'FeinwerkCampaignScore_HintNumericMarkAll' ? $translate($key, [$markAll]) : $translate($key);
-    }
 
     /**
      * The page's offer for IDs as the button of a row it covers (Peter, 2026-12-02: "go auch für d2 - d4", D3): the same
@@ -287,10 +271,9 @@ final class IdPatternUi
     }
 
     /**
-     * The widget's top findings (ScoreCard::variables() 'problems', in the order of $findings): where rowHint() applies
-     * and the problem shows a hint (no suggestion), the hint goes and 'offerHint' names the offer's button. The template
-     * shows it only where the widget's own line is hidden because a findings widget asks (D4: the widget names the button
-     * only where it sits in the other widget; otherwise the row reads "Number only (Campaign name)"). Pure.
+     * The widget's top findings (ScoreCard::variables() 'problems', in the order of $findings): where the offer covers a
+     * finding (rowHintKey()) and the problem shows a hint (no suggestion), the hint goes, so the row reads "Number only (Campaign name)"; the
+     * widget names the offer once (offerPointer(), Peter 2026-12-02: "4-6 go", D1). Pure.
      *
      * @param list<array<string, mixed>> $problems
      * @param list<array<string, mixed>> $findings getFindings rows, columns and metadata merged
@@ -300,15 +283,31 @@ final class IdPatternUi
     public static function problemHints(array $problems, array $findings, string $offer, int $markAll, callable $translate): array
     {
         foreach ($problems as $i => $problem) {
-            $hint = self::rowHint((string) ($findings[$i]['type'] ?? ''), array_map('strval', (array) ($findings[$i]['accept'] ?? [])),
-                $offer, $markAll, $translate);
-            if ($hint !== null && (string) ($problem['hint'] ?? '') !== '') {
+            $covered = self::rowHintKey((string) ($findings[$i]['type'] ?? ''), array_map('strval', (array) ($findings[$i]['accept'] ?? [])), $offer);
+            if ($covered !== null && (string) ($problem['hint'] ?? '') !== '') {
                 $problems[$i]['hint'] = '';
-                $problems[$i]['offerHint'] = $hint;
             }
         }
 
         return $problems;
+    }
+
+    /**
+     * The dashboard widget's one line under its top findings that names the offer's button, for where the button sits in
+     * the findings widget beside it (the stylesheet shows it only there, D1): "The 3 campaign names of digits only: "Mark
+     * all 3 as correct" in the findings." '' without an offer. Pure.
+     *
+     * @param string $offer idOffer()
+     * @param int $markAll how many names "mark all" marks
+     * @param callable(string, array=): string $translate
+     */
+    public static function offerPointer(string $offer, int $markAll, callable $translate): string
+    {
+        if ($offer === 'markAll') {
+            return $translate('FeinwerkCampaignScore_WidgetOfferPointer', [$markAll]);
+        }
+
+        return $offer === 'pattern' ? $translate('FeinwerkCampaignScore_WidgetOfferPointerIds') : '';
     }
 
     /**

@@ -89,6 +89,8 @@
     {% if asDashboardWidget and card.hasData %}
         <div class="fwcs-card__problems-title">{{ 'FeinwerkCampaignScore_TopFindings'|translate }}</div>
         {% if card.topPoints %}<div class="fwcs-card__meta fwcs-card__top-points">{{ card.topPoints }}</div>{% endif %}
+        {# the offer's button named once, shown by the stylesheet only where it sits in the findings widget beside (D1) #}
+        {% if offerPointer|default %}<div class="fwcs-card__meta fwcs-card__offerpointer"><span aria-hidden="true">&rarr;</span>&nbsp;{{ offerPointer }}</div>{% endif %}
         {% if card.problems is empty %}
             <div class="fwcs-card__meta">{{ 'FeinwerkCampaignScore_NoProblems'|translate }}</div>
         {% else %}
@@ -97,7 +99,7 @@
                     <li>
                         <span class="fwcs-card__value">{{ problem.value|rawSafeDecoded }}</span>
                         {% if problem.points %}<span class="fwcs-card__visits fwcs-card__points" title="{{ 'FeinwerkCampaignScore_ColumnScoreGain'|translate }}">{{ problem.points }}</span>{% else %}<span class="fwcs-card__visits" title="{{ 'General_ColumnNbVisits'|translate }}">{{ problem.visits }}</span>{% endif %}
-                        <span class="fwcs-card__problem">{{ problem.problem }} ({{ problem.field }}){% if problem.suggestion %} <span aria-hidden="true">&rarr;</span>&nbsp;<span class="fwcs-card__suggestion">{{ problem.suggestion|rawSafeDecoded }}</span>{% elseif problem.hint %} <span aria-hidden="true">&rarr;</span>&nbsp;<span class="fwcs-card__hint">{{ problem.hint }}</span>{% endif %}{% if problem.offerHint|default %}<span class="fwcs-card__offerhint"> <span aria-hidden="true">&rarr;</span>&nbsp;<span class="fwcs-card__hint">{{ problem.offerHint }}</span></span>{% endif %}</span>
+                        <span class="fwcs-card__problem">{{ problem.problem }} ({{ problem.field }}){% if problem.suggestion %} <span aria-hidden="true">&rarr;</span>&nbsp;<span class="fwcs-card__suggestion">{{ problem.suggestion|rawSafeDecoded }}</span>{% elseif problem.hint %} <span aria-hidden="true">&rarr;</span>&nbsp;<span class="fwcs-card__hint">{{ problem.hint }}</span>{% endif %}</span>
                     </li>
                 {% endfor %}
             </ul>

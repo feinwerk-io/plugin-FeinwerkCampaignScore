@@ -260,17 +260,33 @@ class GetFindings extends Report
                         // a row the page's offer for IDs covers: its button (D3), and this one value alone with a small
                         // button, also by keyboard (Matomo's row actions open on hover or tap only)
                         $covered = $offerButton !== '' && IdPatternUi::rowHintKey($type, array_map('strval', $accept), $idOffer) !== null;
-                        // "Only this value" beside "Mark all", "Mark as correct" beside the ID pattern (14:25 W2); its
-                        // name for screen readers and voice control starts with what it shows (14:25 F2)
-                        $only = $covered && $idOffer === 'markAll';
-                        $single = self::acceptButton(
-                            $medium ? $mediumLabel : ($only ? $onlyLabel : $acceptLabel),
+                        $plain = self::adminFix($type, (string) $row->getMetadata('field'), self::acceptButton(
+                            $medium ? $mediumLabel : $acceptLabel,
                             $medium ? $mediumTitle : $acceptTitle,
-                            Piwik::translate($medium ? 'FeinwerkCampaignScore_AddMediumActionFor'
-                                : ($only ? 'FeinwerkCampaignScore_AcceptOnlyThisFor' : 'FeinwerkCampaignScore_AcceptRowActionFor'), [$shown]),
+                            Piwik::translate($medium ? 'FeinwerkCampaignScore_AddMediumActionFor' : 'FeinwerkCampaignScore_AcceptRowActionFor', [$shown]),
                             $medium ? 'fwcs-medium-btn' : 'fwcs-accept-btn'
-                        );
-                        $inlineFix = $covered ? $offerButton . ' ' . $single : self::adminFix($type, (string) $row->getMetadata('field'), $single, $translate);
+                        ), $translate);
+                        $inlineFix = $plain;
+                        if ($covered) {
+                            // beside the offer a quiet text button, so each row has one main action (D2): "Only this
+                            // value" beside "Mark all", "Mark as correct" beside the ID pattern (14:25 W2); its name starts
+                            // with what it shows (14:25 F2). The stylesheet shows these only where the card carries the
+                            // offer, else the row keeps its own (D1)
+                            $only = $idOffer === 'markAll';
+                            $single = self::acceptButton(
+                                $only ? $onlyLabel : $acceptLabel,
+                                $acceptTitle,
+                                Piwik::translate($only ? 'FeinwerkCampaignScore_AcceptOnlyThisFor' : 'FeinwerkCampaignScore_AcceptRowActionFor', [$shown]),
+                                'fwcs-accept-btn fwcs-only-btn'
+                            );
+                            // where the line above the table carries the offer (a dashboard's findings widget): no advice
+                            // to rename what that line calls IDs, and "Mark as correct" quiet beside it (UI review
+                            // 2026-12-02 17:15 F1 and D2)
+                            $quiet = self::acceptButton($acceptLabel, $acceptTitle,
+                                Piwik::translate('FeinwerkCampaignScore_AcceptRowActionFor', [$shown]), 'fwcs-accept-btn fwcs-only-btn');
+                            $inlineFix = '<span class="fwcs-row-offer">' . $offerButton . ' ' . $single . '</span>'
+                                . '<span class="fwcs-row-single">' . $quiet . '</span>';
+                        }
                     } else {
                         $inlineFix = '<span class="fwcs-hint">'
                             . htmlspecialchars(FindingTexts::hint($type, (string) $row->getMetadata('field'), $translate), ENT_QUOTES) . '</span>';

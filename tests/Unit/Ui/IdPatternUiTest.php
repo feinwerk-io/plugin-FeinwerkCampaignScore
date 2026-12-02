@@ -224,10 +224,10 @@ class IdPatternUiTest extends TestCase
         $this->assertSame('', IdPatternUi::idOffer(['status', 'accepted']));
         $this->assertSame('', IdPatternUi::idOffer([null]));
         $cases = [
-            'the ID pattern clears a name of digits only' => ['FeinwerkCampaignScore_HintNumericIdPattern', 'numeric', ['987654'], 'pattern'],
-            'and several spellings of digits only' => ['FeinwerkCampaignScore_HintNumericIdPattern', 'numeric', ['0042', '42'], 'pattern'],
+            'the ID pattern clears a name of digits only' => ['pattern', 'numeric', ['987654'], 'pattern'],
+            'and several spellings of digits only' => ['pattern', 'numeric', ['0042', '42'], 'pattern'],
             'a date stays a finding under the ID pattern' => [null, 'numeric', ['2026-11', '202611'], 'pattern'],
-            'mark all takes a single spelling of digits only' => ['FeinwerkCampaignScore_HintNumericMarkAll', 'numeric', ['987654'], 'markAll'],
+            'mark all takes a single spelling of digits only' => ['markAll', 'numeric', ['987654'], 'markAll'],
             'mark all leaves spellings that share a finding' => [null, 'numeric', ['0042', '42'], 'markAll'],
             'no offer' => [null, 'numeric', ['987654'], ''],
             'another type' => [null, 'pattern', ['987654'], 'pattern'],
@@ -237,17 +237,16 @@ class IdPatternUiTest extends TestCase
             $this->assertSame($expected, IdPatternUi::rowHintKey($type, $values, $offer), $name);
         }
         // as text: "mark all" with the number its button names
-        $this->assertSame('[HintNumericMarkAll:3]', IdPatternUi::rowHint('numeric', ['987654'], 'markAll', 3, self::translate()));
-        $this->assertSame('[HintNumericIdPattern]', IdPatternUi::rowHint('numeric', ['987654'], 'pattern', 3, self::translate()));
-        $this->assertNull(IdPatternUi::rowHint('numeric', ['2026-11'], 'pattern', 3, self::translate()));
         // the widget's top findings, in the order of the findings; a problem with a suggestion keeps none
         $problems = [['hint' => 'readable'], ['hint' => 'readable'], ['hint' => '', 'suggestion' => 'x'], ['hint' => 'readable']];
         $findings = [['type' => 'numeric', 'accept' => ['987654']], ['type' => 'numeric', 'accept' => ['2026-11']],
             ['type' => 'numeric', 'accept' => ['555001']], ['type' => 'pattern', 'accept' => ['555002']]];
         $hinted = IdPatternUi::problemHints($problems, $findings, 'markAll', 2, self::translate());
-        $this->assertSame(['', 'readable', '', 'readable'], array_column($hinted, 'hint'), 'a covered row loses its usual hint (D4)');
-        $this->assertSame('[HintNumericMarkAll:2]', $hinted[0]['offerHint'], 'and names the offer where it sits in the other widget');
-        $this->assertArrayNotHasKey('offerHint', $hinted[1]);
+        $this->assertSame(['', 'readable', '', 'readable'], array_column($hinted, 'hint'), 'a covered row reads "Number only (...)"');
+        $this->assertSame([], array_filter(array_column($hinted, 'offerHint')), 'no hint per row: the widget names the offer once (D1)');
+        $this->assertSame('[WidgetOfferPointer:2]', IdPatternUi::offerPointer('markAll', 2, self::translate()));
+        $this->assertSame('[WidgetOfferPointerIds]', IdPatternUi::offerPointer('pattern', 2, self::translate()));
+        $this->assertSame('', IdPatternUi::offerPointer('', 2, self::translate()));
         $this->assertSame($problems, IdPatternUi::problemHints($problems, $findings, '', 2, self::translate()), 'no offer');
     }
 
@@ -471,19 +470,27 @@ class IdPatternUiTest extends TestCase
             IdPatternUi::offerButton('markAll', ['idNames' => ['987654', '555001']], self::translate(), self::percent(), ['period' => 'week'], false), 'a row: no list');
     }
 
-    /** D4: the widget's offer hint is rendered, the stylesheet shows it only where a findings widget asks. */
-    public function test_the_widget_names_the_offer_only_for_the_other_widget(): void
+    /** D1: one offer per view; the widget names it once, rows carry it only where the card does. */
+    public function test_one_offer_per_view(): void
     {
         $problem = ['points' => '+24.2', 'problem' => 'Number only', 'field' => 'Campaign name', 'value' => '987654', 'visits' => '40',
-            'suggestion' => '', 'hint' => '', 'offerHint' => 'An ID? Use "Mark all 3 as correct".'];
-        $html = self::card(true, ['card' => ['hasData' => true, 'score' => '55%', 'level' => 'poor', 'verdict' => 'Poor', 'basis' => 'b', 'delta' => null,
+            'suggestion' => '', 'hint' => ''];
+        $html = self::card(true, ['offerPointer' => 'The 3 campaign names of digits only: "Mark all 3 as correct" in the findings.',
+            'card' => ['hasData' => true, 'score' => '55%', 'level' => 'poor', 'verdict' => 'Poor', 'basis' => 'b', 'delta' => null,
             'fixed' => null, 'lostPoints' => [], 'lostTitle' => '', 'fields' => 'f', 'unchecked' => null, 'hint' => null,
             'topPoints' => null, 'noData' => '', 'noDataHint' => '', 'problems' => [$problem]]]);
-        $this->assertStringContainsString('Number only (Campaign name)<span class="fwcs-card__offerhint"> <span aria-hidden="true">&rarr;</span>&nbsp;'
-            . '<span class="fwcs-card__hint">An ID? Use &quot;Mark all 3 as correct&quot;.</span></span>', $html);
+        $this->assertStringContainsString('<div class="fwcs-card__meta fwcs-card__offerpointer"><span aria-hidden="true">&rarr;</span>&nbsp;'
+            . 'The 3 campaign names of digits only: &quot;Mark all 3 as correct&quot; in the findings.</div>', $html);
+        $this->assertStringContainsString('Number only (Campaign name)</span>', $html, 'the row reads plainly');
+        $this->assertLessThan(strpos($html, '<span class="fwcs-card__problem">'), strpos($html, 'fwcs-card__offerpointer'), 'under the title, above the rows');
+        $this->assertGreaterThan(strpos($html, 'fwcs-card__problems-title'), strpos($html, 'fwcs-card__offerpointer'));
         $css = (string) file_get_contents(__DIR__ . '/../../../stylesheets/campaignscore.css');
-        $this->assertStringContainsString(".fwcs-card__offerhint {\n    display: none;\n}", $css);
-        $this->assertStringContainsString("body:has(.widget:not(.hiddenContent) .fwcs-findings .fwcs-idpattern--numbers) .fwcs-card__offerhint {\n    display: inline;\n}", $css);
+        $this->assertStringContainsString(".fwcs-card__offerpointer {\n    display: none;\n}", $css);
+        $this->assertStringContainsString("body:has(.widget:not(.hiddenContent) .fwcs-findings .fwcs-idpattern--numbers) .fwcs-card__offerpointer {\n    display: block;\n}", $css);
+        $this->assertStringContainsString(".fwcs-findings .fwcs-row-offer {\n    display: none;\n}", $css);
+        $this->assertStringContainsString("body:has(.fwcs-card .fwcs-idpattern--card) .fwcs-findings .fwcs-row-offer {\n    display: inline;\n}", $css);
+        $this->assertStringContainsString("body:has(.fwcs-card .fwcs-idpattern--card) .fwcs-findings .fwcs-row-single {\n    display: none;\n}", $css);
+        $this->assertStringContainsString(".fwcs-findings .fwcs-row-btn.fwcs-only-btn {\n    border-color: transparent;", $css, 'D2'); 
         // D2: the counted rows tinted, calm without motion
         $this->assertStringContainsString(".fwcs-findings tr.fwcs-flash > td:first-child {\n    animation: fwcs-flash 2.4s ease-out;\n}", $css);
         $this->assertStringNotContainsString('background-color: var(--fwcs-flash', $css, 'no fill: the buttons keep their contrast');
@@ -492,12 +499,17 @@ class IdPatternUiTest extends TestCase
         $this->assertStringContainsString(".fwcs-findings td .fwcs-row-btn {\n    min-height: 24px;", $css);
         $this->assertStringContainsString("    .fwcs-findings .fwcs-row-btn,\n    .fwcs-findings td .fwcs-row-btn,\n    .fwcs-card .fwcs-idpattern .fwcs-row-btn {\n        min-height: 32px;", $css,
             'on phones 32px, also for the row buttons');
-        $this->assertStringContainsString("body:has(.widget:not(.hiddenContent) .fwcs-findings .fwcs-idpattern--question) .fwcs-card__offerhint,", $css);
+        $this->assertStringContainsString("body:has(.widget:not(.hiddenContent) .fwcs-findings .fwcs-idpattern--question) .fwcs-card__offerpointer,", $css);
         $this->assertStringContainsString(".fwcs-findings .fwcs-row-btn[disabled],", $css, 'the row buttons look busy too');
         $widget = (string) file_get_contents(__DIR__ . '/../../../Ui/ScoreWidget.php');
         $this->assertStringContainsString('$view->nextStepRows = min(ScoreCard::NEXT_STEP, count($findings));', $widget);
+        $this->assertStringContainsString("\$offerPointer = IdPatternUi::offerPointer(\$offer, (int) (\$idUi['markAll'] ?? 0), [Piwik::class, 'translate']);", $widget);
+        $this->assertStringContainsString('$view->offerPointer = $offerPointer;', $widget);
+        $this->assertStringContainsString("if (\$offer !== '') {\n            \$card['problems'] = IdPatternUi::problemHints(", $widget);
         $js = (string) file_get_contents(__DIR__ . '/../../../javascripts/findings.js');
-        $this->assertStringContainsString("var count = byPoints ? parseInt(button.getAttribute('data-rows') || '0', 10) : 0;", $js);
+        $this->assertStringContainsString("var count = narrowed ? 0 : parseInt(button.getAttribute('data-rows') || '0', 10);", $js);
+        $this->assertStringContainsString("dataTable.param.filter_sort_column = 'score_gain';", $js, 'D4: sorted by points first');
+        $this->assertStringContainsString('var narrowed = param.findingType || param.filter_pattern || param.filter_pattern_recursive;', $js, 'a search narrows like a chip');
     }
 
     /** The next step in the card: under the basis line, with the button to the findings (Peter, 2026-12-02, item 6). */

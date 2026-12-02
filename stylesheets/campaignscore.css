@@ -1056,13 +1056,36 @@ body:has(.widget:not(.hiddenContent) .fwcs-findings .fwcs-idpattern--accepted) .
     }
 }
 
-/* the widget's rows name the offer's button only where it sits in the other widget (D4): where a findings widget on the
-   dashboard asks, the widget's own line is hidden and its rows name the button; else they read "Number only (...)" */
-.fwcs-card__offerhint {
+/* one offer per view (UI review 2026-12-02 14:25 D1; Peter: "4-6 go"): a row carries the offer's button only where the
+   score card carries the offer and the line above the table is hidden (the report page); elsewhere (a dashboard's
+   findings widget, whose line shows) and without :has() the row keeps "Mark as correct" */
+.fwcs-findings .fwcs-row-offer {
     display: none;
 }
 
-body:has(.widget:not(.hiddenContent) .fwcs-findings .fwcs-idpattern--question) .fwcs-card__offerhint,
-body:has(.widget:not(.hiddenContent) .fwcs-findings .fwcs-idpattern--numbers) .fwcs-card__offerhint {
+body:has(.fwcs-card .fwcs-idpattern--card) .fwcs-findings .fwcs-row-offer {
     display: inline;
+}
+
+body:has(.fwcs-card .fwcs-idpattern--card) .fwcs-findings .fwcs-row-single {
+    display: none;
+}
+
+/* the single value's button beside the offer ("Only this value", or "Mark as correct" beside the ID pattern): a quiet
+   text button, so each row has one main action (D2) */
+.fwcs-findings .fwcs-row-btn.fwcs-only-btn {
+    border-color: transparent;
+    padding-left: 2px;
+    padding-right: 2px;
+    text-decoration: underline;
+}
+
+/* the score widget names the offer once, only where its button sits in the findings widget beside it (D1) */
+.fwcs-card__offerpointer {
+    display: none;
+}
+
+body:has(.widget:not(.hiddenContent) .fwcs-findings .fwcs-idpattern--question) .fwcs-card__offerpointer,
+body:has(.widget:not(.hiddenContent) .fwcs-findings .fwcs-idpattern--numbers) .fwcs-card__offerpointer {
+    display: block;
 }
