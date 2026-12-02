@@ -1,5 +1,14 @@
 # Changelog
 
+## 6.10.0
+
+- Where the pattern for IDs raises the score, Campaign Score says so the same way everywhere: "Your 3 campaign names are IDs" with the score the click reaches on the button, above the findings and in the dashboard widget above its findings too.
+- On a website that also uses readable campaign names, the score card offers to mark all campaign names of digits only as correct where numbers cause most of the missing points and marking them raises the score, with the score it reaches; the confirmation names the score before and after and lists the names with a lead-in. Under a readable pattern (the website's own or the one for all websites), the line above the findings offers the same.
+- After the click the score card shows the website's ID pattern with Remove, where you acted. The line above the findings names the values marked as correct and takes them all back in one go, after a confirmation with the score before and after (also the values marked one by one earlier).
+- Where the score card answers that the campaign names are IDs, the guide beside it no longer says that the missing points come from values against your convention.
+- The answer in the score card is easier to see: the sentence at the size of the card's text and a larger button.
+- API: `acceptValues` and `removeAcceptedValues` report the score of a period before and after (`period`, `date`, `segment`); the dry run of `useIdPattern` reports `id_names`, the campaign names the pattern makes clean.
+
 ## 6.9.0
 
 - On a website whose campaign names are IDs, the score card says so first ("Your 3 campaign names are IDs") and shows on its button the score the click reaches; the dashboard widget offers the same button and opens the confirmation right there. On a dashboard whose findings widget asks already, the widget's line stays away.

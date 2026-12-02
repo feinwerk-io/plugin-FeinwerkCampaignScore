@@ -24,9 +24,10 @@ final class IdPatternPreview
      * @param string|null $plan the pattern the click sets (MeasurableSettings::idPatternPlan), null when an ID pattern is
      *                          in force already: then nothing changes
      * @return array{score: float|null, score_with_id_pattern: float|null, outside_pattern: array{names: int, visits: int,
-     *         campaign_visits: int, examples: list<array{name: string, visits: int}>}|null} scores 0 to 100 with one
-     *         decimal, as getScore; campaign_visits: the checked campaign visits of the period (the base of visits);
-     *         outside_pattern null where nothing changes or there is no score
+     *         campaign_visits: int, examples: list<array{name: string, visits: int}>}|null, id_names: int|null} scores 0
+     *         to 100 with one decimal, as getScore; campaign_visits: the checked campaign visits of the period (the base
+     *         of visits); id_names: the campaign names the ID pattern makes clean; outside_pattern and id_names null where
+     *         nothing changes or there is no score
      */
     public static function scores(Result $now, CampaignData $data, Convention $convention, ?string $plan): array
     {
@@ -37,7 +38,29 @@ final class IdPatternPreview
             'score' => $now->score === null ? null : round($now->score * 100, 1),
             'score_with_id_pattern' => $afterScore === null ? null : round($afterScore * 100, 1),
             'outside_pattern' => $after === null ? null : self::outside($now, $after),
+            'id_names' => $after === null ? null : self::cleared($now, $after),
         ];
+    }
+
+    /**
+     * How many campaign names someone has to change now and nobody afterwards: the names the ID pattern makes clean. One
+     * number for the findings header, the score card and the dashboard widget (the widget sees only its top findings).
+     */
+    private static function cleared(Result $now, Result $after): int
+    {
+        $toFix = static function (Result $result): array {
+            $values = [];
+            foreach ($result->findings as $finding) {
+                if ($finding->field === 'name' && in_array($finding->type, Finding::SCORED, true)) {
+                    foreach ($finding->valuesToFix() as $value) {
+                        $values[$value] = true;
+                    }
+                }
+            }
+            return $values;
+        };
+
+        return count(array_diff_key($toFix($now), $toFix($after)));
     }
 
     /**

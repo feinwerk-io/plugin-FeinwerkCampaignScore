@@ -157,13 +157,16 @@ value of your choice.
 - *Recognise source aliases* and *Show possible typos*: both on by default.
 - *Report campaign names without letters*: on by default. Where the pattern for campaign names allows only IDs (no
   names such as summer-sale), the pattern decides instead, so a team that names campaigns by ID sets a pattern such as
-  `^[0-9]+$`, or switches the check off. Admins of a website can set `^[0-9]+$` in one click too. Where numbers cause
-  most of the missing points and the click raises the score, the score card says so first ("Your 3 campaign names
-  are IDs") with the score the click reaches, and the dashboard widget offers the same button; else Campaign Score asks
-  above the findings. On a website that also uses readable campaign names, where the pattern would lower the score, the
-  line above the findings offers to mark all campaign names of digits only (IDs) as correct instead (its
-  confirmation lists them). The confirmations of the pattern show the score of the period before and after. Where a pattern is in force,
-  the line above the findings names it; the website's own can be removed there in one click.
+  `^[0-9]+$`, or switches the check off. Admins of a website can set `^[0-9]+$` in one click too. Where the click
+  raises the score, Campaign Score says so first ("Your 3 campaign names are IDs") with the score the click reaches on
+  the button: in the score card where numbers cause most of the missing points, above the findings, and in the
+  dashboard widget above its findings; else it asks. On a website that also uses readable campaign names, where the
+  pattern would lower the score, or under a readable pattern, Campaign Score offers to mark all campaign
+  names of digits only (IDs) as correct instead, in the score card where that raises the score most, else above the
+  findings. These confirmations show the score of the period before and after. Afterwards the score card shows the
+  website's ID pattern with Remove, and the line above the findings names the pattern in force and the values marked as
+  correct, each of which can be taken back in one click (the values marked as correct all at once, also those marked
+  one by one earlier).
 
 **Settings per website** (admins of the website, **Administration → Websites → Manage**, edit the website; each
 description starts with "Feinwerk Campaign Score:"): *Campaign values marked as correct*, *Additional usual campaign
@@ -244,16 +247,17 @@ switch the aliases off.
   `accepted_values` of the website, and whether `source_aliases`, `typo_hints` and `numeric_names` (campaign names
   without letters are findings, unless the name pattern allows only IDs) are on.
 - `FeinwerkCampaignScore.acceptValues`: accepts values for a website (`idSite`, `values`, one per line); admins of the
-  website only.
+  website only. With `period`, `date` and optional `segment` it also reports `score` and `score_after` of that period.
 - `FeinwerkCampaignScore.removeAcceptedValues`: takes accepted values back (`idSite`, `values`, one per line); admins of
-  the website only.
+  the website only. With `period`, `date` and optional `segment` it also reports `score` and `score_after`.
 - `FeinwerkCampaignScore.addUsualMediums` and `removeUsualMediums`: add mediums to a website's usual mediums or take
   them back (`idSite`, `values`; stored in the clean spelling, Facebook Ads becomes facebook-ads); admins of the website
   only.
 - `FeinwerkCampaignScore.useIdPattern`: sets the website's pattern for campaign names to `^[0-9]+$`, for teams that
   name every campaign by ID (`idSite`; with `dryRun=1`, `period`, `date` and optional `segment` it only reports
-  `score`, `score_with_id_pattern` (0 to 100) and `outside_pattern`, the campaign names that would turn into
-  findings: their number, visits and the three most visited); admins of the website only. A pattern of the team's
+  `score`, `score_with_id_pattern` (0 to 100), `id_names`, how many campaign names the pattern makes clean, and
+  `outside_pattern`, the campaign names that would turn into findings: their number, visits and the three most
+  visited); admins of the website only. A pattern of the team's
   own in force (the website's or the one for all websites) is never replaced: HTTP 400 naming it.
 - `FeinwerkCampaignScore.removeNamePattern`: removes the website's own pattern for campaign names, the way back from
   `useIdPattern` (`idSite`; with `dryRun=1`, `period`, `date` and optional `segment` it only reports `score` and
@@ -288,7 +292,7 @@ the request body. With
 `dryRun=1` (or `true`) they save nothing and only report what would change; `dryRun` takes only `1`, `0`, `true` or
 `false`. They answer with the number of accepted values of the
 website afterwards (`accepted`) and the values that changed: `added` and `already` (accepted before), or `removed` and
-`not_found` (not accepted).
+`not_found` (not accepted), and with a period `score` and `score_after` (0 to 100).
 
 ## Privacy features
 

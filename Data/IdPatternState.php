@@ -35,6 +35,23 @@ final class IdPatternState
     }
 
     /**
+     * The score of the period now and with another convention (the score card's preview of marking names as correct),
+     * from the request's analysis, else one read. Null without one.
+     *
+     * @param callable(): (array|null) $read
+     * @return array{score: float|null, score_after: float|null}|null
+     */
+    public static function compare(string $key, callable $read, \Piwik\Plugins\FeinwerkCampaignScore\Check\Convention $after): ?array
+    {
+        $entry = AnalysisRegistry::get($key);
+        if ($entry === null) {
+            $entry = $read();
+        }
+
+        return is_array($entry) ? IdPatternPreview::compare($entry['result'], $entry['data'], $after) : null;
+    }
+
+    /**
      * The preview of one analysis; null where a pattern of the team's own is in force (the click never replaces it).
      * Pure.
      *
