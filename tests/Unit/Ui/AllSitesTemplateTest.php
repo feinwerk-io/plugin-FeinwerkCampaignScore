@@ -122,8 +122,17 @@ class AllSitesTemplateTest extends TestCase
         $lines = file((string) $method->getFileName());
         $body = implode('', array_slice($lines, $method->getStartLine() - 1, $method->getEndLine() - $method->getStartLine() + 1));
 
-        $this->assertStringContainsString("), \$translate, IdPatternUi::rowHint(\$type, array_map('strval', \$accept), \$idOffer, \$markAll, \$translate));", $body);
-        $this->assertStringContainsString('$markAll = count($idNames);', $body);
+        $this->assertStringContainsString("self::adminFix(\$type, (string) \$row->getMetadata('field'), \$single, \$translate);", $body);
+        // a row the page's offer covers carries its button (D3)
+        $this->assertStringContainsString("\$covered = \$offerButton !== '' && IdPatternUi::rowHintKey(\$type, array_map('strval', \$accept), \$idOffer) !== null;", $body);
+        $this->assertStringContainsString('$inlineFix = $covered ? $offerButton . \' \' . $single : self::adminFix(', $body);
+        $this->assertStringContainsString('$medium ? $mediumLabel : ($only ? $onlyLabel : $acceptLabel),', $body, 'the single value by keyboard too');
+        $this->assertStringContainsString("\$only = \$covered && \$idOffer === 'markAll';", $body, '"Only this value" only beside "Mark all"');
+        $this->assertStringContainsString("(\$only ? 'FeinwerkCampaignScore_AcceptOnlyThisFor' : 'FeinwerkCampaignScore_AcceptRowActionFor')", $body, 'its name starts with its label');
+        // the row's "mark all" without the list (the page would carry it in every row and its metadata)
+        $this->assertStringContainsString('$offerButton = IdPatternUi::offerButton($idOffer, $state, [Piwik::class, \'translate\'], $formatPercent, $pageQuery, false);', $body);
+        // after the header's preview, so the row's label names the same score
+        $this->assertGreaterThan(strpos($body, "\$state['acceptScores'] = IdPatternState::markAll("), strpos($body, '$offerButton = IdPatternUi::offerButton('));
         $this->assertStringContainsString('$idOffer = IdPatternUi::idOffer($kinds);', $body);
         $this->assertDoesNotMatchRegularExpression('/\$translate, \$settingsUrl\)/', $body);
         $this->assertStringContainsString("count(\$values) > 1 ? null : (string) \$row->getMetadata('field')", $body);

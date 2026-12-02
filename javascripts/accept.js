@@ -231,7 +231,8 @@
     // the visible button in rows without a suggestion (Reports/GetFindings.php): the same confirmation and request.
     // Capture phase: the click stops here, before Matomo's row handler, which on touch devices opens the row actions.
     document.addEventListener('click', function (event) {
-        // the buttons of Ui/IdPatternUi, in the header, the score card or the dashboard widget, not in a row
+        // the buttons of Ui/IdPatternUi: in the header, the score card, the dashboard widget and, as the page's offer, in
+        // the rows it covers (Reports/GetFindings)
         var idButton = event.target && event.target.closest ? event.target.closest('.fwcs-idpattern-btn') : null;
         if (idButton) {
             event.preventDefault();
@@ -415,11 +416,25 @@
             + (values.length > LISTED ? ' +' + (values.length - LISTED) : '');
     }
 
+    // a row's copy of "mark all" (Reports/GetFindings) carries no list: the names of the line above the findings, which
+    // stays in the page where the stylesheet hides it
+    function offerValues(button) {
+        var values = valuesOf(button);
+        if (values.length) {
+            return values;
+        }
+        // the report's div (the table inside it is a .dataTable too), as findings.js finds it
+        var table = button.closest ? button.closest('div.dataTable') : null;
+        var source = (table && table.querySelector('.fwcs-idpattern--numbers .fwcs-accept-all-btn[data-values]'))
+            || document.querySelector('.fwcs-accept-all-btn[data-values]');
+        return source ? valuesOf(source) : [];
+    }
+
     function acceptAll(button) {
         if (busy) {
             return;
         }
-        var values = valuesOf(button);
+        var values = offerValues(button);
         if (!values.length) {
             return;
         }

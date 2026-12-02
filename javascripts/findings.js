@@ -111,6 +111,8 @@
 (function () {
     'use strict';
 
+    var FLASH_MS = 2400;
+
     document.addEventListener('click', function (event) {
         var button = event.target && event.target.closest ? event.target.closest('.fwcs-show-findings') : null;
         if (!button) {
@@ -141,5 +143,27 @@
             }
         }
         target.focus({ preventScroll: true });
+        // the rows the sentence counts, tinted for a moment (Peter, 2026-12-02: "go auch für d2 - d4", D2): only while the
+        // table shows them first (sorted by points, first page, no filter); else nothing rather than other rows
+        var dataTable = window.jQuery ? window.jQuery(findings).data('uiControlObject') : null;
+        var param = dataTable && dataTable.param ? dataTable.param : {};
+        var byPoints = (!param.filter_sort_column || param.filter_sort_column === 'score_gain')
+            && (!param.filter_sort_order || param.filter_sort_order === 'desc')
+            && !(parseInt(param.filter_offset || '0', 10) > 0)
+            && !param.findingType;
+        var count = byPoints ? parseInt(button.getAttribute('data-rows') || '0', 10) : 0;
+        var rows = Array.prototype.filter.call(findings.querySelectorAll('tbody tr'), function (tr) {
+            return !tr.classList.contains('subDataTableContainer');
+        }).slice(0, count > 0 ? count : 0);
+        rows.forEach(function (tr) {
+            tr.classList.remove('fwcs-flash');
+            void tr.offsetWidth;
+            tr.classList.add('fwcs-flash');
+        });
+        window.setTimeout(function () {
+            rows.forEach(function (tr) {
+                tr.classList.remove('fwcs-flash');
+            });
+        }, FLASH_MS);
     });
 })();

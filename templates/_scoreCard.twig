@@ -38,7 +38,7 @@
                    and a button that scrolls to them (javascripts/findings.js; Peter, 2026-12-02, item 6) #}
                 {% if nextStep|default %}
                     <p class="fwcs-idpattern fwcs-idpattern--next"><span class="fwcs-idpattern__answer">{{ nextStep }}</span>
-                        <button type="button" class="fwcs-show-findings fwcs-row-btn" data-label="{{ 'FeinwerkCampaignScore_FindingsReport'|translate }}">{{ 'FeinwerkCampaignScore_CardNextStepShow'|translate }}</button></p>
+                        <button type="button" class="fwcs-show-findings fwcs-row-btn" data-label="{{ 'FeinwerkCampaignScore_FindingsReport'|translate }}" data-rows="{{ nextStepRows|default(3) }}">{{ 'FeinwerkCampaignScore_CardNextStepShow'|translate }}</button></p>
                 {% endif %}
                 {% if card.delta %}<div class="fwcs-card__delta fwcs-card__delta--{{ card.deltaDirection }}">{{ card.delta }}</div>{% endif %}
                 {% if card.fixed %}<div class="fwcs-card__fixed"><span aria-hidden="true">&#10003;</span> {{ card.fixed }}</div>{% endif %}
@@ -97,7 +97,7 @@
                     <li>
                         <span class="fwcs-card__value">{{ problem.value|rawSafeDecoded }}</span>
                         {% if problem.points %}<span class="fwcs-card__visits fwcs-card__points" title="{{ 'FeinwerkCampaignScore_ColumnScoreGain'|translate }}">{{ problem.points }}</span>{% else %}<span class="fwcs-card__visits" title="{{ 'General_ColumnNbVisits'|translate }}">{{ problem.visits }}</span>{% endif %}
-                        <span class="fwcs-card__problem">{{ problem.problem }} ({{ problem.field }}){% if problem.suggestion %} <span aria-hidden="true">&rarr;</span>&nbsp;<span class="fwcs-card__suggestion">{{ problem.suggestion|rawSafeDecoded }}</span>{% elseif problem.hint %} <span aria-hidden="true">&rarr;</span>&nbsp;<span class="fwcs-card__hint">{{ problem.hint }}</span>{% endif %}</span>
+                        <span class="fwcs-card__problem">{{ problem.problem }} ({{ problem.field }}){% if problem.suggestion %} <span aria-hidden="true">&rarr;</span>&nbsp;<span class="fwcs-card__suggestion">{{ problem.suggestion|rawSafeDecoded }}</span>{% elseif problem.hint %} <span aria-hidden="true">&rarr;</span>&nbsp;<span class="fwcs-card__hint">{{ problem.hint }}</span>{% endif %}{% if problem.offerHint|default %}<span class="fwcs-card__offerhint"> <span aria-hidden="true">&rarr;</span>&nbsp;<span class="fwcs-card__hint">{{ problem.offerHint }}</span></span>{% endif %}</span>
                     </li>
                 {% endfor %}
             </ul>

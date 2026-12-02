@@ -249,8 +249,48 @@ final class IdPatternUi
     }
 
     /**
-     * The widget's top findings (ScoreCard::variables() 'problems', in the order of $findings) with the hint of rowHint()
-     * where one applies and the problem shows a hint (no suggestion). Pure.
+     * The page's offer for IDs as the button of a row it covers (Peter, 2026-12-02: "go auch für d2 - d4", D3): the same
+     * button, label and confirmation as above the findings ("Mark all 3 as correct: 82%", "Count IDs as intended:
+     * 100%"); a single value stays markable by the row action. '' without an offer. Pure.
+     *
+     * @param string $offer idOffer()
+     * @param array{idNames?: list<string>, acceptScores?: array|null, scores?: array|null} $s as for headerLine()
+     * @param callable(string, array=): string $translate
+     * @param callable(float): string $formatPercent
+     * @param array{period?: string, date?: string, segment?: string} $pageQuery
+     * @param bool $withValues false for a row: its "mark all" takes the names of the line above the findings
+     *     (javascripts/accept.js), so a page of rows does not carry the list in every row and its metadata
+     */
+    public static function offerButton(string $offer, array $s, callable $translate, callable $formatPercent, array $pageQuery = [], bool $withValues = true): string
+    {
+        if ($offer === 'markAll') {
+            $names = array_values((array) ($s['idNames'] ?? []));
+            $accept = $s['acceptScores'] ?? null;
+            $label = self::rises($accept['score'] ?? null, $accept['score_after'] ?? null)
+                ? $translate('FeinwerkCampaignScore_AcceptAllCardButton', [count($names), $formatPercent((float) $accept['score_after'])])
+                : $translate('FeinwerkCampaignScore_AcceptAllButton', [count($names)]);
+
+            return '<button type="button" class="fwcs-accept-all-btn fwcs-row-btn"' . ($withValues ? self::valuesAttribute($names) : '')
+                . self::dataAttributes($pageQuery) . '>' . htmlspecialchars($label, ENT_QUOTES) . '</button>';
+        }
+        if ($offer === 'pattern') {
+            $scores = $s['scores'] ?? null;
+            $label = self::previewRises($scores) && (int) ($scores['id_names'] ?? 0) > 0
+                ? $translate('FeinwerkCampaignScore_IdPatternCardButton', [$formatPercent((float) $scores['score_with_id_pattern'])])
+                : $translate('FeinwerkCampaignScore_IdPatternButton');
+
+            return '<button type="button" class="fwcs-idpattern-btn fwcs-row-btn"' . self::dataAttributes($pageQuery) . '>'
+                . htmlspecialchars($label, ENT_QUOTES) . '</button>';
+        }
+
+        return '';
+    }
+
+    /**
+     * The widget's top findings (ScoreCard::variables() 'problems', in the order of $findings): where rowHint() applies
+     * and the problem shows a hint (no suggestion), the hint goes and 'offerHint' names the offer's button. The template
+     * shows it only where the widget's own line is hidden because a findings widget asks (D4: the widget names the button
+     * only where it sits in the other widget; otherwise the row reads "Number only (Campaign name)"). Pure.
      *
      * @param list<array<string, mixed>> $problems
      * @param list<array<string, mixed>> $findings getFindings rows, columns and metadata merged
@@ -263,7 +303,8 @@ final class IdPatternUi
             $hint = self::rowHint((string) ($findings[$i]['type'] ?? ''), array_map('strval', (array) ($findings[$i]['accept'] ?? [])),
                 $offer, $markAll, $translate);
             if ($hint !== null && (string) ($problem['hint'] ?? '') !== '') {
-                $problems[$i]['hint'] = $hint;
+                $problems[$i]['hint'] = '';
+                $problems[$i]['offerHint'] = $hint;
             }
         }
 
