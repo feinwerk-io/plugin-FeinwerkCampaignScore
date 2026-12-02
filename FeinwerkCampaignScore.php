@@ -182,7 +182,7 @@ class FeinwerkCampaignScore extends \Piwik\Plugin
             'AcceptAllConfirm', 'AcceptAllConfirmText', 'AcceptAllConfirmButton', 'PatternRemoveConfirm', 'PatternRemoveConfirmText',
             'PatternRemoveConfirmTextAll', 'PatternRemoveButton', 'PatternRemoveFailed',
             // the list of the mark-all confirmation; taking back the values marked as correct (UI review 2026-12-01 22:28)
-            'AcceptAllConfirmList', 'AcceptedUndoConfirm', 'AcceptedUndoConfirmOne', 'AcceptedUndoConfirmText', 'AcceptedUndoConfirmTextOne', 'AcceptedUndo', 'AcceptedUndoList', 'AcceptedUndoButton',
+            'AcceptAllConfirmList', 'AcceptedUndoConfirm', 'AcceptedUndoConfirmOne', 'AcceptedUndoConfirmText', 'AcceptedUndoConfirmTextOne', 'AcceptedUndo', 'AcceptedUndoListOne', 'AcceptedUndoList', 'AcceptedUndoButton',
             'AcceptedUndoFailed'] as $key) {
             $translationKeys[] = 'FeinwerkCampaignScore_' . $key;
         }

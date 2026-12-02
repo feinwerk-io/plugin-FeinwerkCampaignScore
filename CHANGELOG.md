@@ -1,5 +1,15 @@
 # Changelog
 
+## 5.16.0
+
+- One way back on the report page, in the score card: where the website's own ID pattern is in force, the card shows it with Remove; where no pattern is in force and two or more values are marked as correct, all of them IDs, the card shows them with Take back. The line above the findings then keeps only its sentence and the link to the website settings.
+- The dashboard widget also offers to mark all campaign names of digits only as correct on a website that also uses readable campaign names, with the score the click reaches; where a findings widget on the same dashboard asks already, it stays quiet.
+- The "Mark all" button above the findings shows the score the click reaches, as in the score card.
+- In the score card and in the dashboard widget the answer stands directly under the number of clean campaign visits.
+- The confirmation of "Mark as correct" in a row names the way back: Take back in the Campaign Score report, or the website settings.
+- "Mark all" leaves out spellings that share a finding with another spelling (such as 202611 beside 2026-11): the finding keeps its own button.
+- French: the list in the confirmation for a single value marked as correct reads in the singular.
+
 ## 5.15.0
 
 - Where the pattern for IDs raises the score, Campaign Score says so the same way everywhere: "Your 3 campaign names are IDs" with the score the click reaches on the button, above the findings and in the dashboard widget above its findings too.

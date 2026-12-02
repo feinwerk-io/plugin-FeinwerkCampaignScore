@@ -22,7 +22,13 @@ use Piwik\Plugins\FeinwerkCampaignScore\Check\Finding;
  * - answer: "Your 3 campaign names are IDs" with the score the click reaches (API useIdPattern), where it rises;
  * - question: the same click where the preview is unknown or equal;
  * - accepted: the values marked as correct, all taken back in one go (API removeAcceptedValues);
- * - trace (score card): after the click, the ID pattern of the website with Remove.
+ * - trace (score card): the website's own ID pattern with Remove;
+ * - accepted card (score card): without a pattern, the values marked as correct with Take back where there are two at
+ *   least and all of them are IDs (what "mark all" marks; a single one marked in its row keeps its way back there).
+ * One way back on the report page (UI review 2026-12-02 02:29, proposal 1; Peter: "go für 1,2,3,4,5,6"), decided by the
+ * state, not by where the click was: where the card shows the trace or the values marked as correct, the line above
+ * the findings keeps its sentence and the link to the website settings without a second button (stylesheets/
+ * campaignscore.css, only on the page that has both, so a card without data or an error leaves the header's button).
  * Only for admins of the website, never in embedded widgets (the callers check). Pure.
  */
 final class IdPatternUi
@@ -39,8 +45,8 @@ final class IdPatternUi
      *
      * @param array{canAccept: bool, rule: array|null, numbers: int, idNames: list<string>, acceptRoom: int|null,
      *     scores: array|null, accepted: int, hasForm: bool} $s numbers: "Number only" findings; idNames: their names of
-     *     digits only; acceptRoom: how many more values can be marked as correct (null: unknown); scores: the preview of
-     *     the ID pattern (null: unknown); accepted: values marked as correct; hasForm: a website form to link to
+     *     digits only (idNames()); acceptRoom: how many more values can be marked as correct (null: unknown); scores: the
+     *     preview of the ID pattern (null: unknown); accepted: values marked as correct; hasForm: a website form to link to
      * @return list<string>
      */
     public static function headerKinds(array $s): array
@@ -82,20 +88,54 @@ final class IdPatternUi
     /**
      * What the score card on the report page shows: the trace of the website's own ID pattern; else, where numbers cause
      * most of the missing points and no pattern is in force, the answer where the ID pattern raises the score, or the
-     * names to mark as correct where that raises it (a mixed website, UI review 22:28 D2); else null.
+     * names to mark as correct where that raises it (a mixed website, UI review 22:28 D2); else, without a pattern, the
+     * values marked as correct with Take back where there are ACCEPT_ALL_MIN at least and all of them are IDs (what the
+     * card's "mark all" marks, UI review 2026-12-02 proposal 1 and W2); else null.
      *
      * @param array{ownIdPattern: bool, noPattern: bool, inCard: bool, scores: array|null, idNames: list<string>,
-     *     acceptRoom: int|null, acceptScores: array|null} $s acceptScores: score and score_after of marking idNames
+     *     acceptRoom: int|null, acceptScores: array|null, accepted?: int, acceptedIds?: bool} $s acceptScores: score and
+     *     score_after of marking idNames; accepted: values marked as correct; acceptedIds: all of them digits only
      */
     public static function cardKind(array $s): ?string
     {
         if (!empty($s['ownIdPattern'])) {
             return 'trace';
         }
-        if (empty($s['noPattern']) || empty($s['inCard'])) {
+        if (empty($s['noPattern'])) {
             return null;
         }
         $scores = $s['scores'] ?? null;
+        if (!empty($s['inCard']) && self::previewRises($scores) && (int) ($scores['id_names'] ?? 0) > 0) {
+            return 'answer';
+        }
+        $accept = $s['acceptScores'] ?? null;
+        if (!empty($s['inCard']) && $scores !== null && !self::previewHelps($scores) && self::markAllFits($s['idNames'] ?? [], $s['acceptRoom'] ?? null)
+            && self::rises($accept['score'] ?? null, $accept['score_after'] ?? null)
+        ) {
+            return 'numbers';
+        }
+        if ((int) ($s['accepted'] ?? 0) >= self::ACCEPT_ALL_MIN && !empty($s['acceptedIds'])) {
+            return 'accepted';
+        }
+
+        return null;
+    }
+
+    /**
+     * What the dashboard widget shows above its findings where a number is among them and no pattern is in force: the
+     * answer where the ID pattern raises the score (UI review 22:28 D3: the same words as the card), or on a mixed
+     * website the names of digits only to mark as correct where that raises it (UI review 2026-12-02 proposal 2; the
+     * names from all findings, not the widget's top ones); else null.
+     *
+     * @param array{noPattern: bool, hasNumbers: bool, scores: array|null, idNames?: list<string>, acceptRoom?: int|null,
+     *     acceptScores?: array|null} $s
+     */
+    public static function widgetKind(array $s): ?string
+    {
+        $scores = $s['scores'] ?? null;
+        if (empty($s['noPattern']) || empty($s['hasNumbers'])) {
+            return null;
+        }
         if (self::previewRises($scores) && (int) ($scores['id_names'] ?? 0) > 0) {
             return 'answer';
         }
@@ -110,25 +150,44 @@ final class IdPatternUi
     }
 
     /**
-     * What the dashboard widget shows above its findings: the answer where a number is among them, no pattern is in force
-     * and the ID pattern raises the score (UI review 22:28 D3: the same words as the card); else null.
+     * The line of the score card ($modifier "card") or of the dashboard widget ("hint") for a kind of cardKind() or
+     * widgetKind(), as HTML; '' for null. The modifier decides what the stylesheet hides: the findings header hides its
+     * own line where the card carries one (--card), the widget's line goes where a findings widget asks (--hint).
      *
-     * @param array{noPattern: bool, hasNumbers: bool, scores: array|null} $s
+     * @param string|null $kind 'trace', 'answer', 'numbers' or 'accepted' (cardKind(), widgetKind()), null for nothing
+     * @param array{scores?: array|null, idNames?: list<string>, acceptScores?: array|null, pattern?: string,
+     *     acceptedValues?: list<string>} $s as for cardKind() and widgetKind(), plus the pattern in force and getRules'
+     *     accepted_values
+     * @param string $modifier "card" (score card) or "hint" (dashboard widget), the line's class for the stylesheet
+     * @param callable(string, array=): string $translate
+     * @param callable(float): string $formatPercent a whole percent, as the score card shows it
+     * @param array{period?: string, date?: string, segment?: string} $pageQuery
      */
-    public static function widgetKind(array $s): ?string
+    public static function cardLine(?string $kind, array $s, string $modifier, callable $translate, callable $formatPercent, array $pageQuery = []): string
     {
-        $scores = $s['scores'] ?? null;
+        $scores = (array) ($s['scores'] ?? []);
+        switch ($kind) {
+            case 'trace':
+                return self::trace((string) ($s['pattern'] ?? ''), $translate, $pageQuery);
+            case 'answer':
+                return self::answer((int) ($scores['id_names'] ?? 0), $formatPercent((float) ($scores['score_with_id_pattern'] ?? 0)),
+                    round((float) ($scores['score_with_id_pattern'] ?? 0)) >= 100, $modifier, $translate, $pageQuery);
+            case 'numbers':
+                return self::numbersCard((array) ($s['idNames'] ?? []), $formatPercent((float) ($s['acceptScores']['score_after'] ?? 0)),
+                    $modifier, $translate, $pageQuery);
+            case 'accepted':
+                return self::acceptedCard((array) ($s['acceptedValues'] ?? []), $translate, $pageQuery);
+        }
 
-        return !empty($s['noPattern']) && !empty($s['hasNumbers']) && self::previewRises($scores) && (int) ($scores['id_names'] ?? 0) > 0
-            ? 'answer'
-            : null;
+        return '';
     }
 
     /**
      * The lines above the findings (headerKinds()), as HTML.
      *
      * @param array{canAccept: bool, rule: array|null, numbers: int, idNames: list<string>, acceptRoom: int|null,
-     *     scores: array|null, accepted: int, hasForm: bool} $s as headerKinds(), plus acceptedValues (list<string>)
+     *     scores: array|null, accepted: int, hasForm: bool} $s as headerKinds(), plus acceptedValues (list<string>) and
+     *     acceptScores (score and score_after of marking idNames as correct, null: unknown)
      * @param callable(string, array=): string $translate
      * @param callable(float): string $formatPercent a whole percent, as the score card shows it
      * @param array{period?: string, date?: string, segment?: string} $pageQuery the period the dialogs' previews read
@@ -145,7 +204,10 @@ final class IdPatternUi
                     $html .= self::statusLine(self::patternOf($rule), (string) ($rule['source'] ?? ''), $settingsUrl, $translate, $pageQuery);
                     break;
                 case 'numbers':
-                    $html .= self::acceptAllLine($s['idNames'], $translate, $pageQuery);
+                    // the score the click reaches on the button, where marking them raises it (UI review 2026-12-02 3)
+                    $accept = $s['acceptScores'] ?? null;
+                    $html .= self::acceptAllLine($s['idNames'], $translate, $pageQuery,
+                        self::rises($accept['score'] ?? null, $accept['score_after'] ?? null) ? $formatPercent((float) $accept['score_after']) : null);
                     break;
                 case 'answer':
                     // the modifier "question": where the score card of the page answers, the stylesheet hides this one
@@ -269,17 +331,18 @@ final class IdPatternUi
     }
 
     /**
-     * The score card of a mixed website (UI review 22:28 D2): the names of digits only and the score marking them all as
-     * correct reaches, on the button of the confirmation that lists them.
+     * The score card ($modifier "card") or the dashboard widget ("hint") of a mixed website (UI review 22:28 D2,
+     * 2026-12-02 proposal 2): the names of digits only and the score marking them all as correct reaches, on the button
+     * of the confirmation that lists them.
      *
      * @param list<string> $names
      * @param array{period?: string, date?: string, segment?: string} $pageQuery
      */
-    public static function numbersCard(array $names, string $scoreAfter, callable $translate, array $pageQuery = []): string
+    public static function numbersCard(array $names, string $scoreAfter, string $modifier, callable $translate, array $pageQuery = []): string
     {
         $count = count($names);
 
-        return '<p class="fwcs-idpattern fwcs-idpattern--card"><span class="fwcs-idpattern__answer">'
+        return '<p class="fwcs-idpattern fwcs-idpattern--' . htmlspecialchars($modifier, ENT_QUOTES) . '"><span class="fwcs-idpattern__answer">'
             . htmlspecialchars($translate('FeinwerkCampaignScore_NumbersLine', [$count]), ENT_QUOTES) . '</span>'
             . ' <button type="button" class="fwcs-accept-all-btn fwcs-row-btn"' . self::valuesAttribute($names) . self::dataAttributes($pageQuery) . '>'
             . htmlspecialchars($translate('FeinwerkCampaignScore_AcceptAllCardButton', [$count, $scoreAfter]), ENT_QUOTES) . '</button></p>';
@@ -287,19 +350,24 @@ final class IdPatternUi
 
     /**
      * The names of digits only and one button that marks them all as correct after a confirmation listing them (API
-     * acceptValues); the values as Matomo stores them, as JSON, escaped.
+     * acceptValues); the values as Matomo stores them, as JSON, escaped. With $scoreAfter the button names the score the
+     * click reaches, as in the card.
      *
      * @param list<string> $names
      * @param array{period?: string, date?: string, segment?: string} $pageQuery
+     * @param string|null $scoreAfter the score after marking them, formatted; null: unknown or no rise
      */
-    public static function acceptAllLine(array $names, callable $translate, array $pageQuery = []): string
+    public static function acceptAllLine(array $names, callable $translate, array $pageQuery = [], ?string $scoreAfter = null): string
     {
         $count = count($names);
+        $label = $scoreAfter !== null
+            ? $translate('FeinwerkCampaignScore_AcceptAllCardButton', [$count, $scoreAfter])
+            : $translate('FeinwerkCampaignScore_AcceptAllButton', [$count]);
 
         return '<p class="fwcs-idpattern fwcs-idpattern--numbers">'
             . htmlspecialchars($translate('FeinwerkCampaignScore_NumbersLine', [$count]), ENT_QUOTES)
             . ' <button type="button" class="fwcs-accept-all-btn fwcs-row-btn"' . self::valuesAttribute($names) . self::dataAttributes($pageQuery) . '>'
-            . htmlspecialchars($translate('FeinwerkCampaignScore_AcceptAllButton', [$count]), ENT_QUOTES) . '</button></p>';
+            . htmlspecialchars($label, ENT_QUOTES) . '</button></p>';
     }
 
     /**
@@ -319,6 +387,24 @@ final class IdPatternUi
             . htmlspecialchars($translate('FeinwerkCampaignScore_AcceptedUndo'), ENT_QUOTES) . '</button>'
             . ' <a class="fwcs-idpattern__link" href="' . htmlspecialchars($settingsUrl, ENT_QUOTES) . '">'
             . htmlspecialchars($translate('FeinwerkCampaignScore_PatternChange'), ENT_QUOTES) . '</a></p>';
+    }
+
+    /**
+     * The score card where no pattern is in force and the values marked as correct are IDs, as after "mark all" (UI review
+     * 2026-12-02 proposal 1): their number and Take back. The line above the findings keeps their sentence and the link
+     * to the website settings (without its button there).
+     *
+     * @param list<string> $values getRules' accepted_values (all of them: Take back takes them all back)
+     * @param array{period?: string, date?: string, segment?: string} $pageQuery
+     */
+    public static function acceptedCard(array $values, callable $translate, array $pageQuery = []): string
+    {
+        $count = count($values);
+
+        return '<p class="fwcs-idpattern fwcs-idpattern--accepted-card">'
+            . htmlspecialchars($count === 1 ? $translate('FeinwerkCampaignScore_AcceptedLineOne') : $translate('FeinwerkCampaignScore_AcceptedLine', [$count]), ENT_QUOTES)
+            . ' <button type="button" class="fwcs-accepted-undo-btn fwcs-row-btn"' . self::valuesAttribute($values) . self::dataAttributes($pageQuery) . '>'
+            . htmlspecialchars($translate('FeinwerkCampaignScore_AcceptedUndo'), ENT_QUOTES) . '</button></p>';
     }
 
     /** @param list<string> $values */
@@ -416,17 +502,46 @@ final class IdPatternUi
     }
 
     /**
-     * The campaign names of the "Number only" findings that the ID pattern makes clean (digits only): "2026-11" or "24/7"
-     * stay findings, so they are not counted as IDs.
+     * The campaign names that "mark all" marks as correct: of the "Number only" findings with one spelling, those of
+     * digits only. "2026-11" or "24/7" stay findings, so they are not counted as IDs; a finding with several spellings
+     * ("2026-11" and "202611") keeps its own button, so no spelling of it is marked as correct on the side (Peter,
+     * 2026-12-02: "go für 1,2,3,4,5,6", item 5).
      *
      * @param list<array<string, mixed>> $findings
      * @return list<string>
      */
     public static function idNames(array $findings): array
     {
-        $ids = Convention::defaults()->withNamePattern(Convention::ID_PATTERN);
+        $single = array_values(array_filter($findings, static function ($finding): bool {
+            return is_array($finding['accept'] ?? null) && count($finding['accept']) === 1;
+        }));
 
-        return array_values(array_filter(self::numberNames($findings), [$ids, 'matchesNamePattern']));
+        return array_values(array_filter(self::numberNames($single), [self::class, 'isId']));
+    }
+
+    /** @var Convention|null the convention of the ID pattern, built once (it validates the pattern and builds lists) */
+    private static $idConvention = null;
+
+    /** Whether a value consists of digits only (Convention::ID_PATTERN). Pure. */
+    public static function isId(string $value): bool
+    {
+        if (self::$idConvention === null) {
+            self::$idConvention = Convention::defaults()->withNamePattern(Convention::ID_PATTERN);
+        }
+
+        return self::$idConvention->matchesNamePattern($value);
+    }
+
+    /** Whether values marked as correct are all IDs (what "mark all" marks); false for none. Pure. @param list<string> $values */
+    public static function allIds(array $values): bool
+    {
+        foreach ($values as $value) {
+            if (!self::isId((string) $value)) {
+                return false;
+            }
+        }
+
+        return $values !== [];
     }
 
     /** Whether getRules' rules have no pattern for campaign names in force. Pure. */

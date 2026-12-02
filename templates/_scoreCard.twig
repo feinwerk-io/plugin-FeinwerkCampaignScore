@@ -23,6 +23,17 @@
             {% endif %}
             <div class="fwcs-card__text">
                 <div class="fwcs-card__basis">{{ card.basis }}</div>
+                {# teams that name campaigns by ID, where numbers cause most of the missing points and a click raises the
+                   score: the answer, or the names to mark as correct; after the click the website's ID pattern with Remove,
+                   or the values marked as correct with Take back. Directly under the basis line, the reason for the score
+                   and the way to change it read as one (UI review 2026-12-02 proposal 4). Built and escaped by
+                   Ui/IdPatternUi::cardLine() #}
+                {% if idQuestion|default %}{{ idQuestion|raw }}{% endif %}
+                {# the dashboard widget: a number among its top findings and no pattern: the answer where the ID pattern raises
+                   the score, or on a mixed website the names of digits only to mark as correct, under the basis line as in
+                   the card on the report page (UI review 2026-12-01 D3, 2026-12-02 proposal 2 and 09:26 W3); built and
+                   escaped by Ui/IdPatternUi::cardLine() #}
+                {% if idHint|default %}<div class="fwcs-card__idhint">{{ idHint|raw }}</div>{% endif %}
                 {% if card.delta %}<div class="fwcs-card__delta fwcs-card__delta--{{ card.deltaDirection }}">{{ card.delta }}</div>{% endif %}
                 {% if card.fixed %}<div class="fwcs-card__fixed"><span aria-hidden="true">&#10003;</span> {{ card.fixed }}</div>{% endif %}
                 {% if card.lostPoints is not empty and not asDashboardWidget %}
@@ -40,10 +51,6 @@
                     </div>
                 {% endif %}
                 <div class="fwcs-card__meta">{{ card.fields }}{% if card.unchecked %} {{ card.unchecked }}{% endif %}</div>
-                {# teams that name campaigns by ID, where numbers cause most of the missing points and a click raises the
-                   score: the answer first, or the names to mark as correct; after the click the website's ID pattern with
-                   Remove. Built and escaped by Ui/IdPatternUi (answer(), numbersCard(), trace()) #}
-                {% if idQuestion|default %}{{ idQuestion|raw }}{% endif %}
                 {% if split|default and downloads is not empty %}
                     {# beside the guide: the correction list under this text; the convention export is a step of the
                        guide and shows here only while the guide is not there (stylesheets/guide.css) #}
@@ -74,9 +81,6 @@
     {% endif %}
 
     {% if asDashboardWidget and card.hasData %}
-        {# a number among the top findings, no pattern, and the click raises the score: the answer above the findings,
-           as in the card on the report page, built and escaped by Ui/IdPatternUi::answer() (UI review 2026-12-01 D3) #}
-        {% if idHint|default %}<div class="fwcs-card__idhint">{{ idHint|raw }}</div>{% endif %}
         <div class="fwcs-card__problems-title">{{ 'FeinwerkCampaignScore_TopFindings'|translate }}</div>
         {% if card.topPoints %}<div class="fwcs-card__meta fwcs-card__top-points">{{ card.topPoints }}</div>{% endif %}
         {% if card.problems is empty %}

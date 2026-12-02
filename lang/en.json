@@ -1,7 +1,7 @@
 {
     "FeinwerkCampaignScore": {
         "AcceptConfirm": "Mark \"%s\" as correct for this website?",
-        "AcceptConfirmText": "It then counts as clean and no longer appears here. You can undo this in the website settings under \"Campaign values marked as correct\".",
+        "AcceptConfirmText": "It then counts as clean and no longer appears here. You can take this back in the Campaign Score report with \"Take back\" or in the website settings under \"Campaign values marked as correct\".",
         "AcceptFailed": "The value could not be marked as correct. Please try again.",
         "AcceptRowAction": "Mark as correct",
         "AcceptRowActionFor": "Mark as correct: %s",
@@ -142,7 +142,7 @@
         "AcceptAllCardButton": "Mark all %1$s as correct: %2$s",
         "AcceptAllConfirm": "Mark these %s campaign names as correct for this website?",
         "AcceptAllConfirmList": "These campaign names consist of digits only: %s",
-        "AcceptAllConfirmText": "They then count as clean and no longer appear here. New campaign IDs show up as findings again. You can take this back above the findings with \"Take back\".",
+        "AcceptAllConfirmText": "They then count as clean and no longer appear here. New campaign IDs show up as findings again. You can take this back in the Campaign Score report with \"Take back\".",
         "AcceptAllConfirmButton": "Mark all as correct",
         "AcceptedLine": "%s campaign values are marked as correct for this website.",
         "AcceptedLineOne": "One campaign value is marked as correct for this website.",
@@ -150,6 +150,7 @@
         "AcceptedUndoConfirm": "Take back all %s values marked as correct for this website?",
         "AcceptedUndoConfirmOne": "Take back the one value marked as correct for this website?",
         "AcceptedUndoList": "Marked as correct: %s",
+        "AcceptedUndoListOne": "Marked as correct: %s",
         "AcceptedUndoConfirmText": "This takes back every value marked as correct for this website, also those marked one by one earlier. They are checked again and appear here where they do not fit the rules. You can mark single values again with \"Mark as correct\".",
         "AcceptedUndoConfirmTextOne": "The value is then checked again and appears here where it does not fit the rules.",
         "AcceptedUndoButton": "Take back all",
