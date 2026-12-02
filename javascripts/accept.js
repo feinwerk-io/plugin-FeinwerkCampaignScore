@@ -231,12 +231,26 @@
     // the visible button in rows without a suggestion (Reports/GetFindings.php): the same confirmation and request.
     // Capture phase: the click stops here, before Matomo's row handler, which on touch devices opens the row actions.
     document.addEventListener('click', function (event) {
-        // the question above the table (Reports/GetFindings.php idPatternLine): in the header, not in a row
+        // the buttons of Ui/IdPatternUi, in the header, the score card or the dashboard widget, not in a row
         var idButton = event.target && event.target.closest ? event.target.closest('.fwcs-idpattern-btn') : null;
         if (idButton) {
             event.preventDefault();
             event.stopPropagation();
             idPattern(idButton);
+            return;
+        }
+        var allButton = event.target && event.target.closest ? event.target.closest('.fwcs-accept-all-btn') : null;
+        if (allButton) {
+            event.preventDefault();
+            event.stopPropagation();
+            acceptAll(allButton);
+            return;
+        }
+        var removeButton = event.target && event.target.closest ? event.target.closest('.fwcs-pattern-remove-btn') : null;
+        if (removeButton) {
+            event.preventDefault();
+            event.stopPropagation();
+            removePattern(removeButton);
             return;
         }
         var button = event.target && event.target.closest ? event.target.closest('.fwcs-accept-btn, .fwcs-medium-btn') : null;
@@ -333,21 +347,23 @@
 
     // teams that name campaigns by ID: first the dry run for the period on screen, so the confirmation can say what the
     // click does to the score (names with letters then count as outside the pattern), then the request itself
-    function idPattern(button) {
-        if (busy) {
-            return;
-        }
+    // a dry run reads the period's reports: the button says it is busy until the answer (UI review 2026-12-01 W2);
+    // returns the function that makes it ready again
+    function waiting(button) {
         busy = true;
         openerRow = null;
         opener = button;
-        // the dry run reads the period's reports: the button says it is busy (UI review 2026-12-01 W2)
-        function ready() {
+        button.disabled = true;
+        button.setAttribute('aria-busy', 'true');
+        return function () {
             busy = false;
             button.disabled = false;
             button.removeAttribute('aria-busy');
-        }
-        button.disabled = true;
-        button.setAttribute('aria-busy', 'true');
+        };
+    }
+
+    // the dry run of the period on screen (the button's data attributes, Ui/IdPatternUi)
+    function dryRunOf(button) {
         var extra = {dryRun: 1};
         ['period', 'date', 'segment'].forEach(function (key) {
             var value = button.getAttribute('data-' + key);
@@ -355,7 +371,100 @@
                 extra[key] = value;
             }
         });
-        post('useIdPattern', [], extra).then(function (answer) {
+        return extra;
+    }
+
+    // the score sentence of a confirmation: a warning paragraph of its own where it falls
+    function scoreSentence(now, after, warningSuffix) {
+        if (typeof now !== 'number' || typeof after !== 'number') {
+            return null;
+        }
+        if (Math.round(after) < Math.round(now)) {
+            return {
+                text: translate('IdPatternConfirmDrop', [percent(now), percent(after)]) + (warningSuffix ? ' ' + warningSuffix : ''),
+                className: 'fwcs-dialog__warning'
+            };
+        }
+        return translate('IdPatternConfirmScore', [percent(after), percent(now)]);
+    }
+
+    // a mixed website (proposal 2): all campaign names without letters as correct. The dry run first: the list of
+    // values marked as correct has a limit, and nobody should confirm into it
+    var LISTED = 10;
+
+    function acceptAll(button) {
+        if (busy) {
+            return;
+        }
+        var values;
+        try {
+            values = JSON.parse(button.getAttribute('data-values') || '[]');
+        } catch (e) {
+            values = [];
+        }
+        if (!Array.isArray(values) || !values.length) {
+            return;
+        }
+        var ready = waiting(button);
+        post('acceptValues', values, {dryRun: 1}).then(function (answer) {
+            ready();
+            if (!answer || answer.result === 'error') {
+                showError(answer && answer.message ? decode(answer.message) : '', 'AcceptFailed');
+                return;
+            }
+            var shown = values.slice(0, LISTED).map(decode).join(', ')
+                + (values.length > LISTED ? ' +' + (values.length - LISTED) : '');
+            dialog('fwcs-accept-all-confirm', translate('AcceptAllConfirm', [values.length]),
+                [['yes', translate('AcceptAllConfirmButton')], ['no', translateCore('General_Cancel')]], {
+                    yes: function () {
+                        send('acceptValues', values, 'AcceptFailed');
+                    }
+                }, [shown, translate('AcceptAllConfirmText')]);
+        }).catch(function () {
+            ready();
+            showError('', 'AcceptFailed');
+        });
+    }
+
+    // the way back from the ID pattern (proposal 4): the website's own pattern, with the score before and after and
+    // what applies then (the pattern for all websites, or none)
+    function removePattern(button) {
+        if (busy) {
+            return;
+        }
+        var ready = waiting(button);
+        post('removeNamePattern', [], dryRunOf(button)).then(function (answer) {
+            ready();
+            if (!answer || answer.result === 'error') {
+                showError(answer && answer.message ? decode(answer.message) : '', 'PatternRemoveFailed');
+                return;
+            }
+            var text = [answer.name_pattern
+                ? translate('PatternRemoveConfirmTextAll', [decode(answer.name_pattern)])
+                : translate('PatternRemoveConfirmText')];
+            var score = scoreSentence(answer.score, answer.score_without_pattern, '');
+            if (score) {
+                text.unshift(score);
+            }
+            // the heading names the pattern in full: it is the only record of a pattern typed by hand
+            dialog('fwcs-remove-confirm', translate('PatternRemoveConfirm', [decode(answer.removed || '')]),
+                [['yes', translate('PatternRemoveButton')], ['no', translateCore('General_Cancel')]], {
+                    yes: function () {
+                        send('removeNamePattern', [], 'PatternRemoveFailed');
+                    }
+                }, text);
+        }).catch(function () {
+            ready();
+            showError('', 'PatternRemoveFailed');
+        });
+    }
+
+    function idPattern(button) {
+        if (busy) {
+            return;
+        }
+        var ready = waiting(button);
+        post('useIdPattern', [], dryRunOf(button)).then(function (answer) {
             ready();
             if (!answer || answer.result === 'error') {
                 // Matomo sends the message HTML-escaped; shown as plain text, as written

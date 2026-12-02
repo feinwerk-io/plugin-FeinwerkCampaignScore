@@ -17,13 +17,11 @@ use Piwik\NumberFormatter;
 use Piwik\Piwik;
 use Piwik\Plugin\Manager as PluginManager;
 use Piwik\Plugins\FeinwerkCampaignScore\Categories\CampaignScoreSubcategory;
-use Piwik\Plugins\FeinwerkCampaignScore\Check\Analyzer;
-use Piwik\Plugins\FeinwerkCampaignScore\Check\IdPatternPreview;
 use Piwik\Plugins\FeinwerkCampaignScore\Data\CampaignReader;
+use Piwik\Plugins\FeinwerkCampaignScore\Data\AnalysisRegistry;
 use Piwik\Plugins\FeinwerkCampaignScore\Data\ConventionFactory;
-use Piwik\Plugins\FeinwerkCampaignScore\Data\PeriodGroups;
+use Piwik\Plugins\FeinwerkCampaignScore\Data\IdPatternState;
 use Piwik\Plugins\FeinwerkCampaignScore\Feedback\FeedbackBar;
-use Piwik\Plugins\FeinwerkCampaignScore\MeasurableSettings;
 use Piwik\Plugins\FeinwerkCampaignScore\Promo\GuideBanner;
 use Piwik\Plugins\FeinwerkCampaignScore\Promo\PremiumPromo;
 use Piwik\Plugins\FeinwerkCampaignScore\Promo\PromoCard;
@@ -130,27 +128,35 @@ final class ScoreWidget
         // report page the question in the card where numbers cause most of the missing points (the findings header then
         // hides its own, stylesheets/campaignscore.css), in the dashboard widget a line to the report. Admins only, never
         // embedded; the settings are read only where it may show
+        $preview = null;
         $place = IdPatternUi::widgetPlacement(
             $asDashboardWidget,
             $embedded,
             $idSite,
             $findings,
-            $view->reportUrl !== '',
             static function () use ($idSite): bool {
                 return Piwik::isUserHasAdminAccess($idSite);
             },
             static function () use ($idSite): bool {
                 return self::withoutNamePattern($idSite);
             },
-            static function () use ($idSite, $period, $date, $params): bool {
-                return self::idPatternHelps($idSite, $period, $date, $params['segment']);
+            static function () use ($idSite, $period, $date, $params, &$preview): bool {
+                $preview = self::idPatternPreview($idSite, $period, $date, $params['segment']);
+                return IdPatternUi::previewRises($preview);
             }
         );
-        $view->idHint = $place === 'hint'
-            ? ['url' => $view->reportUrl, 'text' => Piwik::translate('FeinwerkCampaignScore_IdPatternWidgetHint')]
-            : null;
-        $view->idQuestion = $place === 'card'
-            ? IdPatternUi::question('card', [Piwik::class, 'translate'], ['period' => $period, 'date' => $date, 'segment' => $params['segment']])
+        $pageQuery = ['period' => $period, 'date' => $date, 'segment' => $params['segment']];
+        // the dashboard widget: a button that opens the confirmation on the dashboard (proposal 3)
+        $view->idHint = $place === 'hint' ? IdPatternUi::widgetButton([Piwik::class, 'translate'], $pageQuery) : '';
+        // the report page: the answer first, with the score the click reaches on its button (proposal 1)
+        $view->idQuestion = $place === 'card' && is_array($preview)
+            ? IdPatternUi::cardAnswer(
+                count(IdPatternUi::idNames($findings)),
+                (string) $formatter->formatPercent((int) round((float) $preview['score_with_id_pattern']), 0),
+                [Piwik::class, 'translate'],
+                $pageQuery,
+                round((float) $preview['score_with_id_pattern']) >= 100
+            )
             : '';
         // no campaign visits: one click to a score (UI review 2026-11-25 D6). The latest of the periods before that has
         // a score, else the month (only when it has campaign visits) or the year of the same date
@@ -189,27 +195,20 @@ final class ScoreWidget
     }
 
     /**
-     * Whether setting the ID pattern would not lower the score of the period: the preview of API useIdPattern from a
-     * read of the period's reports (only for admins where the score widget may show the question). False for several
-     * periods and on any error (nothing shows).
+     * The preview of the ID pattern for the period on screen (only for admins where the score widget may show it): from
+     * the analysis getScore and getFindings made in this request, else one read. Null on any error (nothing shows).
      */
-    private static function idPatternHelps(int $idSite, string $period, string $date, string $segment): bool
+    private static function idPatternPreview(int $idSite, string $period, string $date, string $segment): ?array
     {
         try {
-            if (PeriodGroups::isSeveral($period, $date)) {
-                return false;
-            }
-            $entries = CampaignReader::create()->read($idSite, $period, $date, $segment);
-            if (count($entries) !== 1) {
-                return false;
-            }
-            $entry = reset($entries);
-            $convention = ConventionFactory::forSite($idSite);
-            $plan = MeasurableSettings::idPatternPlan((string) $convention->namePattern);
-
-            return IdPatternUi::previewHelps(IdPatternPreview::scores(Analyzer::analyze($entry['data'], $convention), $entry['data'], $convention, $plan));
+            return IdPatternState::preview(
+                AnalysisRegistry::key($idSite, $period, $date, $segment),
+                static function () use ($idSite, $period, $date, $segment): ?array {
+                    return IdPatternState::read($idSite, $period, $date, $segment);
+                }
+            );
         } catch (\Throwable $e) {
-            return false;
+            return null;
         }
     }
 

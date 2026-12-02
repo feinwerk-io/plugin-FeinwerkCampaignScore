@@ -1,5 +1,12 @@
 # Changelog
 
+## 6.9.0
+
+- On a website whose campaign names are IDs, the score card says so first ("Your 3 campaign names are IDs") and shows on its button the score the click reaches; the dashboard widget offers the same button and opens the confirmation right there. On a dashboard whose findings widget asks already, the widget's line stays away.
+- On a website that also uses readable campaign names, where the pattern for IDs would lower the score, the line above the findings offers to mark all campaign names of digits only (IDs) as correct in one go instead (one confirmation listing them; new IDs show up as findings again). Names such as 2026-11 or 24/7 keep their own buttons.
+- The pattern of a website can be removed in one click from the line above the findings, with the score before and after; the pattern for all websites then applies, if there is one.
+- API: `removeNamePattern` removes a website's own pattern for campaign names, with a dry run that reports the score before and after.
+
 ## 6.8.0
 
 - Where a pattern for campaign names is in force, admins see it above the findings, with the way to change or remove it (for the pattern of all websites: to set one for this website); right after the one click for campaign IDs, too.

@@ -27,6 +27,7 @@ use Piwik\Plugins\FeinwerkCampaignScore\Check\MediumList;
 use Piwik\Plugins\FeinwerkCampaignScore\Check\Result;
 use Piwik\Plugins\FeinwerkCampaignScore\Check\ValueRules;
 use Piwik\Plugins\FeinwerkCampaignScore\Data\AllSites;
+use Piwik\Plugins\FeinwerkCampaignScore\Data\AnalysisRegistry;
 use Piwik\Plugins\FeinwerkCampaignScore\Data\CampaignReader;
 use Piwik\Plugins\FeinwerkCampaignScore\Data\ConventionExport;
 use Piwik\Plugins\FeinwerkCampaignScore\Data\ConventionFactory;
@@ -406,7 +407,7 @@ class API extends \Piwik\Plugin\API
         }
         $dryRun = self::dryRun($dryRun);
 
-        $this->analyses = [];
+        $this->resetAnalyses();
         try {
             return (new MeasurableSettings($idSite))->accept($list, $dryRun) + ['dry_run' => $dryRun];
         } catch (\LengthException $e) {
@@ -444,7 +445,7 @@ class API extends \Piwik\Plugin\API
         }
         $dryRun = self::dryRun($dryRun);
 
-        $this->analyses = [];
+        $this->resetAnalyses();
 
         return (new MeasurableSettings($idSite))->removeAccepted($list, $dryRun) + ['dry_run' => $dryRun];
     }
@@ -481,7 +482,7 @@ class API extends \Piwik\Plugin\API
         $dryRun = self::dryRun($dryRun);
         $convention = ConventionFactory::forSite($idSite);
 
-        $this->analyses = [];
+        $this->resetAnalyses();
         try {
             return (new MeasurableSettings($idSite))->addMediums(
                 self::cleanMediums($list, $convention->separator),
@@ -522,7 +523,7 @@ class API extends \Piwik\Plugin\API
         }
         $dryRun = self::dryRun($dryRun);
 
-        $this->analyses = [];
+        $this->resetAnalyses();
         $settings = new MeasurableSettings($idSite);
 
         return $settings->removeMediums(
@@ -581,9 +582,69 @@ class API extends \Piwik\Plugin\API
         $preview = $this->idPatternPreview($idSite, $convention, $plan, $period, $date, $segment);
 
         $answer = (new MeasurableSettings($idSite))->useIdPattern((string) $convention->namePattern, $dryRun);
-        $this->analyses = [];
+        $this->resetAnalyses();
 
         return $answer + ['dry_run' => $dryRun] + $preview;
+    }
+
+    /**
+     * Removes the website's own pattern for campaign names, the way back from useIdPattern: the website's names are then
+     * checked without a pattern, or with the pattern for all websites where there is one. Use the dry run with a period
+     * first to see the score before and after (it falls where numbers count as findings again).
+     *
+     * Admins of the website only; POST only. A website without a pattern of its own answers with HTTP 400 naming idSite
+     * (a pattern for all websites is changed in the general settings of Campaign Score); bad input answers with HTTP 400
+     * too.
+     *
+     * @param int $idSite the website: one website ID (admin access needed)
+     * @param int|bool|string $dryRun 1 or true: only report what would change, save nothing; 0 or false: save; default 0.
+     *                              Any other value answers with HTTP 400
+     * @param string|false $period for the preview: day, week, month, year or range, as in getScore; default false (no
+     *                             preview). Any other value answers with HTTP 400
+     * @param string|false $date for the preview: the date of the period, as in getScore (YYYY-MM-DD, today, yesterday,
+     *                           or for a range YYYY-MM-DD,YYYY-MM-DD; lastN or previousN give no preview); default false
+     *                           (no preview). A date Matomo cannot read answers with HTTP 400
+     * @param string|false $segment for the preview: a Matomo segment definition (URL-encoded), as in getScore; default
+     *                              false (all visits)
+     * @return array{name_pattern: string|null, removed: string, changed: bool, dry_run: bool, score: float|null,
+     *         score_without_pattern: float|null}
+     *         name_pattern: the pattern in force afterwards (the one for all websites, or null); removed: the website's
+     *         pattern that was (or would be, with dryRun) removed; changed: true; dry_run: whether nothing was saved;
+     *         score: the Campaign Score of the period now (0 to 100), score_without_pattern: without the website's
+     *         pattern; both null without a period and date, for several periods, or without a score
+     */
+    public function removeNamePattern($idSite, $dryRun = 0, $period = false, $date = false, $segment = false)
+    {
+        $idSite = $this->oneSite($idSite);
+        Piwik::checkUserHasAdminAccess($idSite);
+        if (!PluginFeedback::isAllowedMethod((string) ($_SERVER['REQUEST_METHOD'] ?? ''))) {
+            throw new InvalidInputException('FeinwerkCampaignScore.removeNamePattern only accepts POST requests.');
+        }
+        $dryRun = self::dryRun($dryRun);
+        $settings = new MeasurableSettings($idSite);
+        try {
+            $own = MeasurableSettings::removePlan((string) $settings->namePattern->getValue());
+        } catch (\DomainException $e) {
+            throw new InvalidInputException(Piwik::translate('FeinwerkCampaignScore_ErrorNoOwnPattern', [$idSite]));
+        }
+        // the convention afterwards: the website without its own pattern (the one for all websites then applies)
+        $after = ConventionFactory::forSite($idSite, ['namePattern' => '']);
+        $entry = $this->previewEntry($idSite, $period, $date, $segment);
+        $preview = $entry === null
+            ? ['score' => null, 'score_after' => null]
+            : IdPatternPreview::compare($entry['result'], $entry['data'], $after);
+
+        $settings->removeOwnPattern($dryRun);
+        $this->resetAnalyses();
+
+        return [
+            'name_pattern' => $after->namePattern,
+            'removed' => $own,
+            'changed' => true,
+            'dry_run' => $dryRun,
+            'score' => $preview['score'],
+            'score_without_pattern' => $preview['score_after'],
+        ];
     }
 
     /** the periods the preview of useIdPattern reads (getScore's) */
@@ -600,9 +661,26 @@ class API extends \Piwik\Plugin\API
      */
     private function idPatternPreview(int $idSite, Convention $convention, ?string $plan, $period, $date, $segment): array
     {
-        $none = ['score' => null, 'score_with_id_pattern' => null, 'outside_pattern' => null];
+        $entry = $this->previewEntry($idSite, $period, $date, $segment);
+
+        return $entry === null
+            ? ['score' => null, 'score_with_id_pattern' => null, 'outside_pattern' => null]
+            : IdPatternPreview::scores($entry['result'], $entry['data'], $convention, $plan);
+    }
+
+    /**
+     * The analysis of the single period a preview reads (analyze(), so no second read); null without a period and date
+     * and for several periods. A period or date Matomo cannot read answers with HTTP 400 naming the parameter.
+     *
+     * @param mixed $period
+     * @param mixed $date
+     * @param mixed $segment
+     * @return array{data: CampaignData, result: Result}|null
+     */
+    private function previewEntry(int $idSite, $period, $date, $segment): ?array
+    {
         if ($period === false || $period === null || $period === '' || $date === false || $date === null || $date === '') {
-            return $none;
+            return null;
         }
         $period = (string) $period;
         $date = (string) $date;
@@ -610,7 +688,7 @@ class API extends \Piwik\Plugin\API
             throw new InvalidInputException(ApiErrors::badValue('period', $period, implode(', ', self::PREVIEW_PERIODS), [Piwik::class, 'translate']));
         }
         if (PeriodGroups::isSeveral($period, $date)) {
-            return $none;
+            return null;
         }
         try {
             \Piwik\Period\Factory::build($period, $date);
@@ -618,12 +696,8 @@ class API extends \Piwik\Plugin\API
             throw new InvalidInputException(ApiErrors::badValue('date', $date, 'YYYY-MM-DD, today, yesterday; for period=range YYYY-MM-DD,YYYY-MM-DD', [Piwik::class, 'translate']));
         }
         $periods = $this->analyze($idSite, $period, $date, $segment);
-        if (count($periods) !== 1) {
-            return $none;
-        }
-        $entry = reset($periods);
 
-        return IdPatternPreview::scores($entry['result'], $entry['data'], $convention, $plan);
+        return count($periods) === 1 ? reset($periods) : null;
     }
 
     /**
@@ -877,7 +951,7 @@ class API extends \Piwik\Plugin\API
         $period = (string) $period;
         $date = (string) $date;
         $segment = $segment === false || $segment === null ? '' : (string) $segment;
-        $key = implode("\n", [$idSite, $period, $date, $segment, (int) $scoreOnly]);
+        $key = AnalysisRegistry::key($idSite, $period, $date, $segment, $scoreOnly);
         if (isset($this->analyses[$key])) {
             return $this->analyses[$key];
         }
@@ -907,7 +981,20 @@ class API extends \Piwik\Plugin\API
                 'result' => Analyzer::analyze($entry['data'], $convention, $previous),
             ];
         }
+        // a single period for the previews of the findings header and the score widget in this request
+        if (count($periods) === 1) {
+            $only = reset($periods);
+            AnalysisRegistry::put($key, ['data' => $only['data'], 'result' => $only['result'], 'convention' => $convention]);
+        }
+
         return $this->analyses[$key] = $periods;
+    }
+
+    /** Forgets the analyses of this request, also those kept for the previews (after a setting changed). */
+    private function resetAnalyses(): void
+    {
+        $this->analyses = [];
+        AnalysisRegistry::clear();
     }
 
     /**

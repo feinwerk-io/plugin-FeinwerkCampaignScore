@@ -41,6 +41,22 @@ final class IdPatternPreview
     }
 
     /**
+     * The score of one period now and with another convention (removeNamePattern: the website without its own pattern),
+     * 0 to 100 with one decimal, as getScore. Pure.
+     *
+     * @return array{score: float|null, score_after: float|null}
+     */
+    public static function compare(Result $now, CampaignData $data, Convention $after): array
+    {
+        $then = $now->score === null ? null : Analyzer::analyze($data, $after)->score;
+
+        return [
+            'score' => $now->score === null ? null : round($now->score * 100, 1),
+            'score_after' => $then === null ? null : round($then * 100, 1),
+        ];
+    }
+
+    /**
      * The campaign names that nobody has to change now and that are outside the pattern afterwards, most visited first
      * (names to change already lower the score either way; the clean spelling of a group of variants is not one of
      * them, Finding::valuesToFix()), as Matomo stores them (HTML-encoded, as getFindings returns them).

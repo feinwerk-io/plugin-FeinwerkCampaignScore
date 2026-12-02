@@ -244,7 +244,17 @@ class IdPatternTest extends TestCase
         // never in embedded widgets, which link nowhere into Matomo
         $this->assertStringContainsString("if (\$canAccept && !FeedbackBar::isEmbedded(Piwik::getModule(), Common::getRequestVar('disableLink', 0, 'int')))", $body);
         // the real admin flag reaches the line (view users never see the button)
-        $this->assertMatchesRegularExpression('/IdPatternUi::headerLine\(\s*\(int\) \(\$counts\[Finding::NUMERIC\] \?\? 0\),\s*\$canAccept,/', $body);
+        $this->assertStringContainsString('$numbers = (int) ($counts[Finding::NUMERIC] ?? 0);', $body);
+        $this->assertMatchesRegularExpression('/IdPatternUi::headerLine\(\s*\$numbers,\s*\$canAccept,/', $body);
+        // the names for "mark all", and the preview from this request's analysis, only where the question may show
+        // "mark all" takes the names of digits only (IDs), not 2026-11 or 24/7
+        $this->assertStringContainsString('$counts = self::typeCounts($idNames);', $body);
+        $this->assertStringContainsString('$idNames = IdPatternUi::idNames($rows);', (string) file_get_contents(__DIR__ . '/../../Reports/GetFindings.php'));
+        $this->assertStringContainsString('$scores = $rule !== false && $numbers > 0 && IdPatternUi::noPattern([\'name_pattern\' => $rule])', $body);
+        $this->assertStringContainsString('AnalysisRegistry::key($idSite, $period, $date, $segment)', $body);
+        // the room left in the values marked as correct reaches the line (no "mark all" that could only fail)
+        $this->assertStringContainsString("\$acceptRoom = MeasurableSettings::MAX_ACCEPTED - count((array) (\$rules['accepted_values'] ?? []));", $body);
+        $this->assertMatchesRegularExpression('/\$idNames,\s*\$acceptRoom\s*\);/', $body);
 
         $script = (string) file_get_contents(__DIR__ . '/../../javascripts/accept.js');
         $this->assertStringContainsString("closest('.fwcs-idpattern-btn')", $script);

@@ -89,16 +89,32 @@ final class ConventionFactory
     }
 
     /** The convention of one website, with Matomo's settings. */
-    public static function forSite(int $idSite): Convention
+    /**
+     * @param array<string, mixed> $siteOverride website settings to use instead of the stored ones (removeNamePattern's
+     *                                           preview: the website without its own pattern)
+     */
+    public static function forSite(int $idSite, array $siteOverride = []): Convention
     {
         $site = new MeasurableSettings($idSite);
-        return self::build(self::systemValues(), [
+        return self::build(self::systemValues(), self::withOverride([
             'mediums' => $site->mediums->getValue(),
             'extraMediums' => $site->extraMediums->getValue(),
             'accepted' => $site->accepted->getValue(),
             'separator' => $site->separator->getValue(),
             'namePattern' => $site->namePattern->getValue(),
-        ]);
+        ], $siteOverride));
+    }
+
+    /**
+     * The website's stored settings with the given ones instead (the override wins). Pure.
+     *
+     * @param array<string, mixed> $stored
+     * @param array<string, mixed> $override
+     * @return array<string, mixed>
+     */
+    public static function withOverride(array $stored, array $override): array
+    {
+        return array_replace($stored, $override);
     }
 
     /**
