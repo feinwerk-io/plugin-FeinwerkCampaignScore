@@ -176,18 +176,52 @@ class PatternActionsTest extends TestCase
         }
     }
 
+    /**
+     * D2 and D4 of the UI review 2026-12-01 22:28: marking values as correct and taking them back report the score of the
+     * period before and after, from the text that would be saved, before anything is saved.
+     */
+    public function test_the_marking_methods_preview_from_the_saved_text(): void
+    {
+        $accept = self::body(API::class, 'acceptValues');
+        $this->assertStringContainsString('$merged = MeasurableSettings::mergeAccepted((string) $settings->accepted->getValue(), $list);', $accept);
+        $this->assertLessThan(strpos($accept, '$settings->accept($list, $dryRun)'), strpos($accept, '$this->valuesPreview($idSite, $merged, $period, $date, $segment)'));
+        $remove = self::body(API::class, 'removeAcceptedValues');
+        $this->assertStringContainsString('[$remaining] = MeasurableSettings::withoutAccepted((string) $settings->accepted->getValue(), $list);', $remove);
+        $this->assertLessThan(strpos($remove, '$settings->removeAccepted($list, $dryRun)'), strpos($remove, '$this->valuesPreview($idSite, $remaining, $period, $date, $segment)'));
+        $this->assertStringContainsString("ConventionFactory::forSite(\$idSite, ['accepted' => \$acceptedText])", self::body(API::class, 'valuesPreview'));
+        foreach (['acceptValues', 'removeAcceptedValues'] as $method) {
+            $doc = (string) (new \ReflectionMethod(API::class, $method))->getDocComment();
+            foreach (['@param string|false $period', '@param string|false $date', '@param string|false $segment', 'score_after'] as $part) {
+                $this->assertStringContainsString($part, $doc, $method . ' ' . $part);
+            }
+        }
+        // a value with "&" counts as clean afterwards, as typed and as stored (the convention reads the merged text)
+        $convention = ConventionFactory::build([], ['accepted' => MeasurableSettings::mergeAccepted('', ['Shoes &amp; More'])]);
+        $this->assertTrue($convention->isAccepted('Shoes &amp; More'));
+        $this->assertTrue($convention->isAccepted('Shoes & More'));
+    }
+
+    /** Without a period the dry run still answers in its documented shape: every preview key, as null. */
+    public function test_the_id_pattern_answer_has_all_keys_without_a_period(): void
+    {
+        $this->assertStringContainsString("? ['score' => null, 'score_with_id_pattern' => null, 'outside_pattern' => null, 'id_names' => null]",
+            self::body(API::class, 'idPatternPreview'));
+        $this->assertStringContainsString("? ['score' => null, 'score_after' => null]", self::body(API::class, 'valuesPreview'));
+    }
+
     public function test_the_new_dialogs_have_their_texts(): void
     {
         $plugin = (new \ReflectionClass(FeinwerkCampaignScore::class))->newInstanceWithoutConstructor();
         $keys = [];
         $plugin->getClientSideTranslationKeys($keys);
         foreach (['AcceptAllConfirm', 'AcceptAllConfirmText', 'AcceptAllConfirmButton', 'PatternRemoveConfirm', 'PatternRemoveConfirmText',
-            'PatternRemoveConfirmTextAll', 'PatternRemoveButton', 'PatternRemoveFailed'] as $key) {
+            'PatternRemoveConfirmTextAll', 'PatternRemoveButton', 'PatternRemoveFailed', 'AcceptAllConfirmList', 'AcceptedUndoConfirm', 'AcceptedUndoConfirmOne', 'AcceptedUndoConfirmTextOne', 'AcceptedUndo',
+            'AcceptedUndoConfirmText', 'AcceptedUndoList', 'AcceptedUndoButton', 'AcceptedUndoFailed'] as $key) {
             $this->assertContains('FeinwerkCampaignScore_' . $key, $keys);
         }
         $script = (string) file_get_contents(__DIR__ . '/../../javascripts/accept.js');
         // the dry run of acceptValues before the confirmation: nobody confirms into the limit of 500
-        $this->assertStringContainsString("post('acceptValues', values, {dryRun: 1})", $script);
+        $this->assertStringContainsString("post('acceptValues', values, dryRunOf(button))", $script);
         $this->assertStringContainsString("send('acceptValues', values, 'AcceptFailed')", $script);
         $this->assertStringContainsString("post('removeNamePattern', [], dryRunOf(button))", $script);
         $this->assertStringContainsString("send('removeNamePattern', [], 'PatternRemoveFailed')", $script);

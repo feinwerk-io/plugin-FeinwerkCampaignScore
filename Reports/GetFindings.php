@@ -151,12 +151,14 @@ class GetFindings extends Report
             $period = Common::getRequestVar('period', 'day', 'string');
             $date = Common::getRequestVar('date', 'yesterday', 'string');
             $acceptRoom = null;
+            $acceptedValues = [];
             try {
                 // value null without a pattern (an invalid one is none: the check ignores it)
                 $rules = ConventionFactory::rulesForSite($idSite);
                 $rule = $rules['name_pattern'] ?? null;
-                // the room left in the values marked as correct, for "mark all"
-                $acceptRoom = MeasurableSettings::MAX_ACCEPTED - count((array) ($rules['accepted_values'] ?? []));
+                // the values marked as correct: their line, and the room left for "mark all"
+                $acceptedValues = array_values(array_map('strval', (array) ($rules['accepted_values'] ?? [])));
+                $acceptRoom = MeasurableSettings::MAX_ACCEPTED - count($acceptedValues);
             } catch (\Throwable $e) {
                 // unknown: no line, never a button that could replace a pattern
                 $rule = false;
@@ -173,15 +175,22 @@ class GetFindings extends Report
                 )
                 : null;
             $view->config->show_header_message .= $rule === false ? '' : IdPatternUi::headerLine(
-                $numbers,
-                $canAccept,
-                is_array($rule) ? $rule : null,
+                [
+                    'canAccept' => $canAccept,
+                    'rule' => is_array($rule) ? $rule : null,
+                    'numbers' => $numbers,
+                    'idNames' => $idNames,
+                    'acceptRoom' => $acceptRoom,
+                    'scores' => $scores,
+                    'accepted' => count($acceptedValues),
+                    'acceptedValues' => $acceptedValues,
+                ],
                 self::settingsUrl($idSite, $period, $date),
                 [Piwik::class, 'translate'],
-                ['period' => $period, 'date' => $date, 'segment' => $segment],
-                $scores,
-                $idNames,
-                $acceptRoom
+                static function (float $percent): string {
+                    return (string) NumberFormatter::getInstance()->formatPercent((int) round($percent), 0);
+                },
+                ['period' => $period, 'date' => $date, 'segment' => $segment]
             );
         }
 

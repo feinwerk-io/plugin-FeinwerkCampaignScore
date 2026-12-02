@@ -770,11 +770,26 @@
 
 /* one place either way (D4): where the score card of the page carries the question, the findings header hides its own;
    a findings table on its own (a dashboard) keeps it, and a browser without :has() shows both, never none */
-body:has(.fwcs-card .fwcs-idpattern--card) .fwcs-findings .fwcs-idpattern--question {
+body:has(.fwcs-card .fwcs-idpattern--card) .fwcs-findings .fwcs-idpattern--question,
+body:has(.fwcs-card .fwcs-idpattern--card) .fwcs-findings .fwcs-idpattern--numbers {
     display: none;
 }
 
+/* the card's answer with weight: the sentence at the size of the basis line, a larger button (UI review 22:28 D4); the
+   guide banner keeps the one filled button */
+.fwcs-card .fwcs-idpattern--card .fwcs-idpattern__answer {
+    font-size: 14px;
+    color: var(--theme-color-text, #212121);
+}
+
+.fwcs-card .fwcs-idpattern--card .fwcs-row-btn {
+    padding: 4px 12px;
+    font-size: 13px;
+}
+
+
 /* the question in the score card, the button as the one above the findings */
+/* also the widget's answer above its findings (D3): 8px from the text above, the findings title keeps its own 12px */
 .fwcs-card .fwcs-idpattern {
     margin: 8px 0 0;
     font-size: 13px;
@@ -814,30 +829,6 @@ body:has(.fwcs-card .fwcs-idpattern--card) .fwcs-findings .fwcs-idpattern--quest
     text-align: center;
 }
 
-/* the dashboard widget's line (proposal 3): a quiet text button that opens the confirmation on the dashboard */
-.fwcs-card .fwcs-card__idhint-btn {
-    padding: 0;
-    border: 0;
-    background: none;
-    color: var(--theme-color-link, #1976d2);
-    font: inherit;
-    text-align: left;
-    text-decoration: underline;
-    cursor: pointer;
-}
-
-.fwcs-card .fwcs-card__idhint-btn:focus-visible {
-    outline: 2px solid var(--theme-color-focus-ring, var(--theme-color-link, #1976d2));
-    outline-offset: 2px;
-}
-
-/* easier to hit with a finger, as the buttons in the rows (UI review 2026-12-01 22:28 W1) */
-@media (max-width: 600px) {
-    .fwcs-card .fwcs-card__idhint-btn {
-        min-height: 32px;
-    }
-}
-
 /* one prompt on a dashboard: where a findings widget that is not minimised asks already, the score widget's line goes
    (minimised widgets: .widget.hiddenContent, Matomo 5.0 to 6.x) */
 body:has(.widget:not(.hiddenContent) .fwcs-findings .fwcs-idpattern--question) .fwcs-card__idhint {
@@ -845,18 +836,23 @@ body:has(.widget:not(.hiddenContent) .fwcs-findings .fwcs-idpattern--question) .
 }
 
 /* the ID question's buttons while their dry run reads the reports (W2 of the 18:11 review: no busy look) */
-.fwcs-card .fwcs-card__idhint-btn[disabled],
 .fwcs-findings .fwcs-idpattern .fwcs-row-btn[disabled],
 .fwcs-card .fwcs-idpattern .fwcs-row-btn[disabled] {
     opacity: .6;
     cursor: progress;
 }
 
-/* the pattern in the status line as code (W2); in the text colour, as Matomo's own code colour is nearly white in light
-   mode (UI review 2026-12-01 22:28 F1) */
+/* the pattern in the status line and in the card's trace as code (W2); in the text colour, as Matomo's own code colour
+   is nearly white in light mode (UI review 2026-12-01 22:28 F1) */
+.fwcs-idpattern--trace code,
 .fwcs-idpattern--status code {
     color: inherit;
-    padding: 0 3px;
+    /* one box: on the next line as a whole where it does not fit, broken inside only where it is wider than the line
+       (it broke inside ^[0-9]+$ on phones) */
+    display: inline-block;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    padding: 0 2px;
     border-radius: 3px;
     background: var(--theme-color-background-tinyContrast, rgba(0, 0, 0, .05));
     font-size: 12px;

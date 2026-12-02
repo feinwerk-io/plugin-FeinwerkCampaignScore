@@ -101,7 +101,7 @@ class IdPatternTest extends TestCase
     {
         $convention = Convention::defaults();
         $ids = self::names(['120212345678901234' => 40, '987654' => 25, '555001' => 10]);
-        $this->assertSame(['score' => 0.0, 'score_with_id_pattern' => 100.0, 'outside_pattern' => ['names' => 0, 'visits' => 0, 'campaign_visits' => 75, 'examples' => []]],
+        $this->assertSame(['score' => 0.0, 'score_with_id_pattern' => 100.0, 'outside_pattern' => ['names' => 0, 'visits' => 0, 'campaign_visits' => 75, 'examples' => []], 'id_names' => 3],
             IdPatternPreview::scores(Analyzer::analyze($ids, $convention), $ids, $convention, Convention::ID_PATTERN));
 
         $mixed = self::names(['120212345678901234' => 40, '987654' => 25, '555001' => 10, 'summer-sale' => 60, 'black-friday' => 30]);
@@ -111,10 +111,10 @@ class IdPatternTest extends TestCase
         $this->assertSame(54.5, $preview['score'], '90 of 165 visits clean');
         $this->assertSame(45.5, $preview['score_with_id_pattern'], 'the 75 ID visits clean, the 90 with letters outside the pattern');
 
-        $this->assertSame(['score' => 54.5, 'score_with_id_pattern' => 54.5, 'outside_pattern' => null],
+        $this->assertSame(['score' => 54.5, 'score_with_id_pattern' => 54.5, 'outside_pattern' => null, 'id_names' => null],
             IdPatternPreview::scores($now, $mixed, $convention, null), 'nothing to set');
         $empty = self::names([]);
-        $this->assertSame(['score' => null, 'score_with_id_pattern' => null, 'outside_pattern' => null],
+        $this->assertSame(['score' => null, 'score_with_id_pattern' => null, 'outside_pattern' => null, 'id_names' => null],
             IdPatternPreview::scores(Analyzer::analyze($empty, $convention), $empty, $convention, null));
     }
 
@@ -134,6 +134,7 @@ class IdPatternTest extends TestCase
         $this->assertSame(4, $preview['outside_pattern']['names'], 'summer-sale, black-friday, winter-sale, x-mas; not the findings of today');
         $this->assertSame(60 + 30 + 2 + 1, $preview['outside_pattern']['visits']);
         $this->assertSame(147, $preview['outside_pattern']['campaign_visits'], 'the base: all checked campaign visits');
+        $this->assertSame(1, $preview['id_names'], 'one name the ID pattern makes clean: the one ID');
         $this->assertSame([
             ['name' => 'summer-sale', 'visits' => 60],
             ['name' => 'black-friday', 'visits' => 30],
@@ -207,7 +208,7 @@ class IdPatternTest extends TestCase
 
         $doc = (string) $method->getDocComment();
         foreach (['@param int $idSite', '@param int|bool|string $dryRun', '@param string|false $period', '@param string|false $date',
-            '@param string|false $segment', '@return', 'score_with_id_pattern', 'outside_pattern', 'HTTP 400', '^[0-9]+$', 'Outside the pattern'] as $part) {
+            '@param string|false $segment', '@return', 'score_with_id_pattern', 'outside_pattern', 'id_names', 'HTTP 400', '^[0-9]+$', 'Outside the pattern'] as $part) {
             $this->assertStringContainsString($part, $doc);
         }
     }
@@ -245,7 +246,10 @@ class IdPatternTest extends TestCase
         $this->assertStringContainsString("if (\$canAccept && !FeedbackBar::isEmbedded(Piwik::getModule(), Common::getRequestVar('disableLink', 0, 'int')))", $body);
         // the real admin flag reaches the line (view users never see the button)
         $this->assertStringContainsString('$numbers = (int) ($counts[Finding::NUMERIC] ?? 0);', $body);
-        $this->assertMatchesRegularExpression('/IdPatternUi::headerLine\(\s*\$numbers,\s*\$canAccept,/', $body);
+        // one decision for every line above the findings (Ui/IdPatternUi::headerKinds), with the real admin flag
+        $this->assertStringContainsString("'canAccept' => \$canAccept,", $body);
+        $this->assertStringContainsString("'numbers' => \$numbers,", $body);
+        $this->assertStringContainsString("'accepted' => count(\$acceptedValues),", $body);
         // the names for "mark all", and the preview from this request's analysis, only where the question may show
         // "mark all" takes the names of digits only (IDs), not 2026-11 or 24/7
         $this->assertStringContainsString('$counts = self::typeCounts($idNames);', $body);
@@ -253,8 +257,9 @@ class IdPatternTest extends TestCase
         $this->assertStringContainsString('$scores = $rule !== false && $numbers > 0 && IdPatternUi::noPattern([\'name_pattern\' => $rule])', $body);
         $this->assertStringContainsString('AnalysisRegistry::key($idSite, $period, $date, $segment)', $body);
         // the room left in the values marked as correct reaches the line (no "mark all" that could only fail)
-        $this->assertStringContainsString("\$acceptRoom = MeasurableSettings::MAX_ACCEPTED - count((array) (\$rules['accepted_values'] ?? []));", $body);
-        $this->assertMatchesRegularExpression('/\$idNames,\s*\$acceptRoom\s*\);/', $body);
+        $this->assertStringContainsString('$acceptRoom = MeasurableSettings::MAX_ACCEPTED - count($acceptedValues);', $body);
+        $this->assertStringContainsString("'idNames' => \$idNames,", $body);
+        $this->assertStringContainsString("'acceptRoom' => \$acceptRoom,", $body);
 
         $script = (string) file_get_contents(__DIR__ . '/../../javascripts/accept.js');
         $this->assertStringContainsString("closest('.fwcs-idpattern-btn')", $script);

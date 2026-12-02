@@ -22,6 +22,7 @@ use Piwik\Plugins\FeinwerkCampaignScore\Data\AnalysisRegistry;
 use Piwik\Plugins\FeinwerkCampaignScore\Data\ConventionFactory;
 use Piwik\Plugins\FeinwerkCampaignScore\Data\IdPatternState;
 use Piwik\Plugins\FeinwerkCampaignScore\Feedback\FeedbackBar;
+use Piwik\Plugins\FeinwerkCampaignScore\MeasurableSettings;
 use Piwik\Plugins\FeinwerkCampaignScore\Promo\GuideBanner;
 use Piwik\Plugins\FeinwerkCampaignScore\Promo\PremiumPromo;
 use Piwik\Plugins\FeinwerkCampaignScore\Promo\PromoCard;
@@ -84,6 +85,10 @@ final class ScoreWidget
             },
             $asDashboardWidget ? self::TOP_PROBLEMS : 0
         );
+        // teams that name campaigns by ID and the values marked as correct (the UI reviews of 2026-12-01): one decision
+        // for the card on the report page and the dashboard widget (Ui/IdPatternUi)
+        $idUi = self::idPatternUi($asDashboardWidget, $embedded, $idSite, $findings, $formatter,
+            ['period' => $period, 'date' => $date, 'segment' => $params['segment']]);
         // nothing to download without campaign visits
         $downloads = $asDashboardWidget || empty($card['hasData'])
             ? []
@@ -91,7 +96,9 @@ final class ScoreWidget
         // the report page with promotions: the guide to Feinwerk Campaigns beside the score card, then the paid plugins
         $guide = null;
         if (!$asDashboardWidget) {
-            $score = $scoreRow && !empty($card['hasData']) && is_numeric($scoreRow->getColumn('score'))
+            // where the card answers "Your 3 campaign names are IDs", the guide does not say that the missing points come
+            // from values against the convention: its sentence without the gap (UI review 2026-12-01 22:28 W3)
+            $score = $scoreRow && !empty($card['hasData']) && is_numeric($scoreRow->getColumn('score')) && $idUi['kind'] !== 'answer'
                 ? (float) $scoreRow->getColumn('score')
                 : null;
             $guide = GuideBanner::variables(PromoLine::shownToCurrentUser(), $embedded, $score,
@@ -124,40 +131,9 @@ final class ScoreWidget
         $view->sparklineHeight = ScoreCard::SPARK_HEIGHT;
         // an embedded widget (Widgetize, disableLink=1) links nowhere into Matomo
         $view->reportUrl = $embedded ? '' : self::reportUrl($idSite, $period, $date, $params['segment']);
-        // teams that name campaigns by ID (UI review 2026-12-01 D4 and D3; Peter, 2026-12-01, all four chosen): on the
-        // report page the question in the card where numbers cause most of the missing points (the findings header then
-        // hides its own, stylesheets/campaignscore.css), in the dashboard widget a line to the report. Admins only, never
-        // embedded; the settings are read only where it may show
-        $preview = null;
-        $place = IdPatternUi::widgetPlacement(
-            $asDashboardWidget,
-            $embedded,
-            $idSite,
-            $findings,
-            static function () use ($idSite): bool {
-                return Piwik::isUserHasAdminAccess($idSite);
-            },
-            static function () use ($idSite): bool {
-                return self::withoutNamePattern($idSite);
-            },
-            static function () use ($idSite, $period, $date, $params, &$preview): bool {
-                $preview = self::idPatternPreview($idSite, $period, $date, $params['segment']);
-                return IdPatternUi::previewRises($preview);
-            }
-        );
-        $pageQuery = ['period' => $period, 'date' => $date, 'segment' => $params['segment']];
-        // the dashboard widget: a button that opens the confirmation on the dashboard (proposal 3)
-        $view->idHint = $place === 'hint' ? IdPatternUi::widgetButton([Piwik::class, 'translate'], $pageQuery) : '';
-        // the report page: the answer first, with the score the click reaches on its button (proposal 1)
-        $view->idQuestion = $place === 'card' && is_array($preview)
-            ? IdPatternUi::cardAnswer(
-                count(IdPatternUi::idNames($findings)),
-                (string) $formatter->formatPercent((int) round((float) $preview['score_with_id_pattern']), 0),
-                [Piwik::class, 'translate'],
-                $pageQuery,
-                round((float) $preview['score_with_id_pattern']) >= 100
-            )
-            : '';
+        // teams that name campaigns by ID and the values marked as correct: computed before the guide (W3)
+        $view->idHint = $idUi['hint'];
+        $view->idQuestion = $idUi['card'];
         // no campaign visits: one click to a score (UI review 2026-11-25 D6). The latest of the periods before that has
         // a score, else the month (only when it has campaign visits) or the year of the same date
         $view->longerPeriodUrl = '';
@@ -195,31 +171,83 @@ final class ScoreWidget
     }
 
     /**
-     * The preview of the ID pattern for the period on screen (only for admins where the score widget may show it): from
-     * the analysis getScore and getFindings made in this request, else one read. Null on any error (nothing shows).
+     * What the score card (report page) and the dashboard widget show for teams that name campaigns by ID: the answer,
+     * the names to mark as correct, or the trace of the website's ID pattern (Ui/IdPatternUi::cardKind(), widgetKind()).
+     * Only for admins, never embedded; the settings and the preview (from the analysis of this request) only where it
+     * may show. Nothing on any error.
+     *
+     * @param list<array<string, mixed>> $findings the findings the card shows (all on the report page, the top ones in
+     *                                            the widget)
+     * @param array{period: string, date: string, segment: string} $pageQuery
+     * @return array{kind: string|null, card: string, hint: string}
      */
-    private static function idPatternPreview(int $idSite, string $period, string $date, string $segment): ?array
+    private static function idPatternUi(bool $asDashboardWidget, bool $embedded, int $idSite, array $findings, NumberFormatter $formatter, array $pageQuery): array
     {
-        try {
-            return IdPatternState::preview(
-                AnalysisRegistry::key($idSite, $period, $date, $segment),
-                static function () use ($idSite, $period, $date, $segment): ?array {
-                    return IdPatternState::read($idSite, $period, $date, $segment);
-                }
-            );
-        } catch (\Throwable $e) {
-            return null;
+        $none = ['kind' => null, 'card' => '', 'hint' => ''];
+        if ($embedded || $idSite <= 0 || ($asDashboardWidget && !IdPatternUi::hasNumbers($findings))) {
+            return $none;
         }
-    }
+        try {
+            if (!Piwik::isUserHasAdminAccess($idSite)) {
+                return $none;
+            }
+            $rules = ConventionFactory::rulesForSite($idSite);
+            $translate = [Piwik::class, 'translate'];
+            $percent = static function ($value) use ($formatter): string {
+                return (string) $formatter->formatPercent((int) round((float) $value), 0);
+            };
+            $key = AnalysisRegistry::key($idSite, $pageQuery['period'], $pageQuery['date'], $pageQuery['segment']);
+            $read = static function () use ($idSite, $pageQuery): ?array {
+                return IdPatternState::read($idSite, $pageQuery['period'], $pageQuery['date'], $pageQuery['segment']);
+            };
+            $noPattern = IdPatternUi::noPattern($rules);
+            $pattern = trim((string) ($rules['name_pattern']['value'] ?? ''));
+            // the preview only where it may show: in the widget a number among its findings, on the report page where
+            // numbers cause most of the missing points
+            $inCard = !$asDashboardWidget && IdPatternUi::inCard(IdPatternUi::gainByType($findings));
+            $scores = $noPattern && IdPatternUi::hasNumbers($findings) && ($asDashboardWidget || $inCard)
+                ? IdPatternState::preview($key, $read)
+                : null;
 
-    /** Whether no pattern for campaign names is in force for the website; false when that cannot be read (nothing shows). */
-    private static function withoutNamePattern(int $idSite): bool
-    {
-        try {
-            return IdPatternUi::noPattern(ConventionFactory::rulesForSite($idSite));
+            if ($asDashboardWidget) {
+                if (IdPatternUi::widgetKind(['noPattern' => $noPattern, 'hasNumbers' => true, 'scores' => $scores]) !== 'answer') {
+                    return $none;
+                }
+                return ['kind' => 'answer', 'card' => '', 'hint' => IdPatternUi::answer((int) $scores['id_names'], $percent($scores['score_with_id_pattern']),
+                    round((float) $scores['score_with_id_pattern']) >= 100, 'hint', $translate, $pageQuery)];
+            }
+
+            $idNames = IdPatternUi::idNames($findings);
+            $acceptRoom = MeasurableSettings::MAX_ACCEPTED - count((array) ($rules['accepted_values'] ?? []));
+            $acceptScores = null;
+            if ($noPattern && $inCard && $scores !== null && !IdPatternUi::previewHelps($scores) && IdPatternUi::markAllFits($idNames, $acceptRoom)) {
+                // marking them all as correct, from the text that would be saved
+                $merged = MeasurableSettings::mergeAccepted((string) (new MeasurableSettings($idSite))->accepted->getValue(), $idNames);
+                $acceptScores = IdPatternState::compare($key, $read, ConventionFactory::forSite($idSite, ['accepted' => $merged]));
+            }
+            $kind = IdPatternUi::cardKind([
+                'ownIdPattern' => ($rules['name_pattern']['source'] ?? '') === 'website' && IdPatternUi::isIdPattern($pattern),
+                'noPattern' => $noPattern,
+                'inCard' => $inCard,
+                'scores' => $scores,
+                'idNames' => $idNames,
+                'acceptRoom' => $acceptRoom,
+                'acceptScores' => $acceptScores,
+            ]);
+            switch ($kind) {
+                case 'trace':
+                    return ['kind' => $kind, 'card' => IdPatternUi::trace($pattern, $translate, $pageQuery), 'hint' => ''];
+                case 'answer':
+                    return ['kind' => $kind, 'card' => IdPatternUi::answer((int) $scores['id_names'], $percent($scores['score_with_id_pattern']),
+                        round((float) $scores['score_with_id_pattern']) >= 100, 'card', $translate, $pageQuery), 'hint' => ''];
+                case 'numbers':
+                    return ['kind' => $kind, 'card' => IdPatternUi::numbersCard($idNames, $percent($acceptScores['score_after']), $translate, $pageQuery), 'hint' => ''];
+            }
         } catch (\Throwable $e) {
-            return false;
+            // nothing rather than a broken card
         }
+
+        return $none;
     }
 
     /**

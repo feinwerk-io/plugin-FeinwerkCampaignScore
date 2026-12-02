@@ -246,6 +246,13 @@
             acceptAll(allButton);
             return;
         }
+        var undoButton = event.target && event.target.closest ? event.target.closest('.fwcs-accepted-undo-btn') : null;
+        if (undoButton) {
+            event.preventDefault();
+            event.stopPropagation();
+            takeBackAll(undoButton);
+            return;
+        }
         var removeButton = event.target && event.target.closest ? event.target.closest('.fwcs-pattern-remove-btn') : null;
         if (removeButton) {
             event.preventDefault();
@@ -392,37 +399,89 @@
     // values marked as correct has a limit, and nobody should confirm into it
     var LISTED = 10;
 
+    function valuesOf(button) {
+        try {
+            var values = JSON.parse(button.getAttribute('data-values') || '[]');
+            return Array.isArray(values) ? values : [];
+        } catch (e) {
+            return [];
+        }
+    }
+
+    // the first LISTED values as written, the rest as "+n"; tracked values are stored HTML-encoded (decoded here), the
+    // values marked as correct come as typed ($plain: shown as they are)
+    function listed(values, plain) {
+        return values.slice(0, LISTED).map(plain ? String : decode).join(', ')
+            + (values.length > LISTED ? ' +' + (values.length - LISTED) : '');
+    }
+
     function acceptAll(button) {
         if (busy) {
             return;
         }
-        var values;
-        try {
-            values = JSON.parse(button.getAttribute('data-values') || '[]');
-        } catch (e) {
-            values = [];
-        }
-        if (!Array.isArray(values) || !values.length) {
+        var values = valuesOf(button);
+        if (!values.length) {
             return;
         }
         var ready = waiting(button);
-        post('acceptValues', values, {dryRun: 1}).then(function (answer) {
+        post('acceptValues', values, dryRunOf(button)).then(function (answer) {
             ready();
             if (!answer || answer.result === 'error') {
                 showError(answer && answer.message ? decode(answer.message) : '', 'AcceptFailed');
                 return;
             }
-            var shown = values.slice(0, LISTED).map(decode).join(', ')
-                + (values.length > LISTED ? ' +' + (values.length - LISTED) : '');
+            // the score before and after, then the names with a lead-in (UI review 2026-12-01 22:28 D2 and W5)
+            var text = [translate('AcceptAllConfirmList', [listed(values)]), translate('AcceptAllConfirmText')];
+            var score = scoreSentence(answer.score, answer.score_after, '');
+            if (score) {
+                text.unshift(score);
+            }
             dialog('fwcs-accept-all-confirm', translate('AcceptAllConfirm', [values.length]),
                 [['yes', translate('AcceptAllConfirmButton')], ['no', translateCore('General_Cancel')]], {
                     yes: function () {
                         send('acceptValues', values, 'AcceptFailed');
                     }
-                }, [shown, translate('AcceptAllConfirmText')]);
+                }, text);
         }).catch(function () {
             ready();
             showError('', 'AcceptFailed');
+        });
+    }
+
+    // the values marked as correct, all taken back (UI review 2026-12-01 22:28 D4): also those marked one by one
+    // earlier, which the confirmation says
+    function takeBackAll(button) {
+        if (busy) {
+            return;
+        }
+        var values = valuesOf(button);
+        if (!values.length) {
+            return;
+        }
+        var ready = waiting(button);
+        post('removeAcceptedValues', values, dryRunOf(button)).then(function (answer) {
+            ready();
+            if (!answer || answer.result === 'error') {
+                showError(answer && answer.message ? decode(answer.message) : '', 'AcceptedUndoFailed');
+                return;
+            }
+            // one value: its own words and button ("Take back", not "Take back all"); a dialog keeps the labels of its class
+            var one = values.length === 1;
+            var text = [translate('AcceptedUndoList', [listed(values, true)]), translate(one ? 'AcceptedUndoConfirmTextOne' : 'AcceptedUndoConfirmText')];
+            var score = scoreSentence(answer.score, answer.score_after, '');
+            if (score) {
+                text.unshift(score);
+            }
+            dialog(one ? 'fwcs-accepted-undo-one-confirm' : 'fwcs-accepted-undo-confirm',
+                one ? translate('AcceptedUndoConfirmOne') : translate('AcceptedUndoConfirm', [values.length]),
+                [['yes', translate(one ? 'AcceptedUndo' : 'AcceptedUndoButton')], ['no', translateCore('General_Cancel')]], {
+                    yes: function () {
+                        send('removeAcceptedValues', values, 'AcceptedUndoFailed');
+                    }
+                }, text);
+        }).catch(function () {
+            ready();
+            showError('', 'AcceptedUndoFailed');
         });
     }
 

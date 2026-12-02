@@ -390,11 +390,18 @@ class API extends \Piwik\Plugin\API
      *                                line breaks, or an array
      * @param int|bool|string $dryRun 1 or true: only report what would change, save nothing; 0 or false: save; default 0.
      *                              Any other value answers with HTTP 400
-     * @return array{accepted: int, added: list<string>, already: list<string>, dry_run: bool} accepted: the number of
-     *         accepted values of the website afterwards; added: the values that are new; already: the values that were
-     *         accepted before; dry_run: whether nothing was saved
+     * @param string|false $period for the preview of the score: day, week, month, year or range, as in getScore; default
+     *                             false (no preview). Any other value answers with HTTP 400
+     * @param string|false $date for the preview: the date of the period, as in getScore; default false (no preview). A
+     *                           date Matomo cannot read answers with HTTP 400
+     * @param string|false $segment for the preview: a Matomo segment definition (URL-encoded); default false (all visits)
+     * @return array{accepted: int, added: list<string>, already: list<string>, dry_run: bool, score: float|null,
+     *         score_after: float|null} accepted: the number of accepted values of the website afterwards; added: the
+     *         values that are new; already: the values that were accepted before; dry_run: whether nothing was saved;
+     *         score: the Campaign Score of the period now (0 to 100), score_after: with these values marked as correct;
+     *         both null without a period and date, for several periods, or without a score
      */
-    public function acceptValues($idSite, $values, $dryRun = 0)
+    public function acceptValues($idSite, $values, $dryRun = 0, $period = false, $date = false, $segment = false)
     {
         $idSite = $this->oneSite($idSite);
         Piwik::checkUserHasAdminAccess($idSite);
@@ -407,13 +414,37 @@ class API extends \Piwik\Plugin\API
         }
         $dryRun = self::dryRun($dryRun);
 
-        $this->resetAnalyses();
+        $settings = new MeasurableSettings($idSite);
         try {
-            return (new MeasurableSettings($idSite))->accept($list, $dryRun) + ['dry_run' => $dryRun];
+            // the score afterwards from the text that would be saved (values as stored and as typed compare alike there)
+            $merged = MeasurableSettings::mergeAccepted((string) $settings->accepted->getValue(), $list);
+            $preview = $this->valuesPreview($idSite, $merged, $period, $date, $segment);
+            $answer = $settings->accept($list, $dryRun);
         } catch (\LengthException $e) {
             // more accepted values than a website can keep: the translated limit
-            throw new InvalidInputException($e->getMessage());
+            throw new InvalidInputException(Piwik::translate('FeinwerkCampaignScore_ErrorTooManyAccepted', [MeasurableSettings::MAX_ACCEPTED]));
         }
+        $this->resetAnalyses();
+
+        return $answer + ['dry_run' => $dryRun] + $preview;
+    }
+
+    /**
+     * The score of one period now and with the given text of values marked as correct, from the same report data
+     * (acceptValues, removeAcceptedValues). Nulls without a period and date, for several periods, or without a score.
+     *
+     * @param mixed $period
+     * @param mixed $date
+     * @param mixed $segment
+     * @return array{score: float|null, score_after: float|null}
+     */
+    private function valuesPreview(int $idSite, string $acceptedText, $period, $date, $segment): array
+    {
+        $entry = $this->previewEntry($idSite, $period, $date, $segment);
+
+        return $entry === null
+            ? ['score' => null, 'score_after' => null]
+            : IdPatternPreview::compare($entry['result'], $entry['data'], ConventionFactory::forSite($idSite, ['accepted' => $acceptedText]));
     }
 
     /**
@@ -428,11 +459,18 @@ class API extends \Piwik\Plugin\API
      *                                array (as getRules lists them in accepted_values)
      * @param int|bool|string $dryRun 1 or true: only report what would change, save nothing; 0 or false: save; default 0.
      *                              Any other value answers with HTTP 400
-     * @return array{accepted: int, removed: list<string>, not_found: list<string>, dry_run: bool} accepted: the number of
-     *         accepted values afterwards; removed: the values taken back; not_found: values that were not accepted;
-     *         dry_run: whether nothing was saved
+     * @param string|false $period for the preview of the score: day, week, month, year or range, as in getScore; default
+     *                             false (no preview). Any other value answers with HTTP 400
+     * @param string|false $date for the preview: the date of the period, as in getScore; default false (no preview). A
+     *                           date Matomo cannot read answers with HTTP 400
+     * @param string|false $segment for the preview: a Matomo segment definition (URL-encoded); default false (all visits)
+     * @return array{accepted: int, removed: list<string>, not_found: list<string>, dry_run: bool, score: float|null,
+     *         score_after: float|null} accepted: the number of accepted values afterwards; removed: the values taken
+     *         back; not_found: values that were not accepted; dry_run: whether nothing was saved; score: the Campaign
+     *         Score of the period now (0 to 100), score_after: with these values taken back; both null without a period
+     *         and date, for several periods, or without a score
      */
-    public function removeAcceptedValues($idSite, $values, $dryRun = 0)
+    public function removeAcceptedValues($idSite, $values, $dryRun = 0, $period = false, $date = false, $segment = false)
     {
         $idSite = $this->oneSite($idSite);
         Piwik::checkUserHasAdminAccess($idSite);
@@ -445,9 +483,13 @@ class API extends \Piwik\Plugin\API
         }
         $dryRun = self::dryRun($dryRun);
 
+        $settings = new MeasurableSettings($idSite);
+        [$remaining] = MeasurableSettings::withoutAccepted((string) $settings->accepted->getValue(), $list);
+        $preview = $this->valuesPreview($idSite, $remaining, $period, $date, $segment);
+        $answer = $settings->removeAccepted($list, $dryRun);
         $this->resetAnalyses();
 
-        return (new MeasurableSettings($idSite))->removeAccepted($list, $dryRun) + ['dry_run' => $dryRun];
+        return $answer + ['dry_run' => $dryRun] + $preview;
     }
 
     /**
@@ -555,14 +597,16 @@ class API extends \Piwik\Plugin\API
      * @param string|false $segment for the preview: a Matomo segment definition (URL-encoded), as in getScore; default
      *                              false (all visits)
      * @return array{name_pattern: string, changed: bool, dry_run: bool, score: float|null, score_with_id_pattern: float|null,
-     *         outside_pattern: array{names: int, visits: int, campaign_visits: int, examples: list<array{name: string, visits: int}>}|null}
+     *         outside_pattern: array{names: int, visits: int, campaign_visits: int, examples: list<array{name: string, visits: int}>}|null,
+     *         id_names: int|null}
      *         name_pattern: the pattern in force afterwards; changed: whether the website's pattern was set (or would be,
      *         with dryRun); dry_run: whether nothing was saved; score: the Campaign Score of the period now (0 to 100),
      *         score_with_id_pattern: with the ID pattern; outside_pattern: the campaign names that are clean now and would
      *         be "Outside the pattern" (their number, their visits in the period, the checked campaign visits of the
      *         period as the base, and the three most visited, on equal visits by name, as Matomo stores them,
-     *         HTML-encoded); all three null without a period and date, for several periods, for a period
-     *         without campaign visits that can be checked, and (outside_pattern) where an ID pattern is in force
+     *         HTML-encoded); id_names: how many campaign names the ID pattern makes clean; all null without a
+     *         period and date, for several periods, for a period without campaign visits that can be checked, and
+     *         (outside_pattern, id_names) where an ID pattern is in force
      */
     public function useIdPattern($idSite, $dryRun = 0, $period = false, $date = false, $segment = false)
     {
@@ -657,14 +701,14 @@ class API extends \Piwik\Plugin\API
      * @param mixed $period
      * @param mixed $date
      * @param mixed $segment
-     * @return array{score: float|null, score_with_id_pattern: float|null, outside_pattern: array<string, mixed>|null}
+     * @return array{score: float|null, score_with_id_pattern: float|null, outside_pattern: array<string, mixed>|null, id_names: int|null}
      */
     private function idPatternPreview(int $idSite, Convention $convention, ?string $plan, $period, $date, $segment): array
     {
         $entry = $this->previewEntry($idSite, $period, $date, $segment);
 
         return $entry === null
-            ? ['score' => null, 'score_with_id_pattern' => null, 'outside_pattern' => null]
+            ? ['score' => null, 'score_with_id_pattern' => null, 'outside_pattern' => null, 'id_names' => null]
             : IdPatternPreview::scores($entry['result'], $entry['data'], $convention, $plan);
     }
 
