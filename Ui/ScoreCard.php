@@ -19,6 +19,9 @@ final class ScoreCard
     public const SPARK_WIDTH = 120;
     public const SPARK_HEIGHT = 28;
 
+    /** how many of the largest findings the card's next step counts */
+    public const NEXT_STEP = 3;
+
     /** from this score on the card shows "good", below OK_FROM "poor" */
     public const GOOD_FROM = 90.0;
     public const OK_FROM = 70.0;
@@ -233,5 +236,29 @@ final class ScoreCard
     private static function number(float $value): string
     {
         return rtrim(rtrim(number_format($value, 1, '.', ''), '0'), '.');
+    }
+
+    /**
+     * The next step in the score card on the report page (Peter, 2026-12-02, item 6): what fixing the NEXT_STEP largest
+     * findings brings, in the widget's unit; null without findings or points. The findings in getFindings' order (by
+     * points). Pure.
+     *
+     * @param list<array<string, mixed>> $findings
+     * @param callable(string, mixed...): string $translate
+     */
+    public static function nextStep(array $findings, callable $translate, callable $formatNumber, callable $formatOneDecimal): ?string
+    {
+        $top = array_slice($findings, 0, self::NEXT_STEP);
+        $points = 0.0;
+        foreach ($top as $finding) {
+            $points += (float) ($finding['score_gain'] ?? 0);
+        }
+        if ($top === [] || round($points, 1) <= 0) {
+            return null;
+        }
+
+        return count($top) === 1
+            ? $translate('FeinwerkCampaignScore_CardNextStepOne', FindingTexts::points($points, $formatOneDecimal, ''))
+            : $translate('FeinwerkCampaignScore_CardNextStep', $formatNumber(count($top)), FindingTexts::points($points, $formatOneDecimal, ''));
     }
 }

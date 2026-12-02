@@ -784,19 +784,21 @@ body:has(.fwcs-card .fwcs-idpattern--card) .fwcs-findings .fwcs-idpattern--numbe
 /* one way back on the report page (UI review 2026-12-02 proposal 1): where the card shows the website's ID pattern with
    Remove or the values marked as correct with Take back, the line above the findings keeps its sentence and the link to
    the website settings without a second button */
-body:has(.fwcs-card .fwcs-idpattern--trace) .fwcs-findings .fwcs-idpattern--status .fwcs-pattern-remove-btn,
-body:has(.fwcs-card .fwcs-idpattern--accepted-card) .fwcs-findings .fwcs-idpattern--accepted .fwcs-accepted-undo-btn {
+body:has(.fwcs-card:not(.fwcs-card--widget) .fwcs-idpattern--trace) .fwcs-findings .fwcs-idpattern--status .fwcs-pattern-remove-btn,
+body:has(.fwcs-card:not(.fwcs-card--widget) .fwcs-idpattern--accepted-card) .fwcs-findings .fwcs-idpattern--accepted .fwcs-accepted-undo-btn {
     display: none;
 }
 
 /* the card's answer with weight: the sentence at the size of the basis line, a larger button (UI review 22:28 D4); the
    guide banner keeps the one filled button */
-.fwcs-card .fwcs-idpattern--card .fwcs-idpattern__answer {
+.fwcs-card .fwcs-idpattern--card .fwcs-idpattern__answer,
+.fwcs-card .fwcs-idpattern--next .fwcs-idpattern__answer {
     font-size: 14px;
     color: var(--theme-color-text, #212121);
 }
 
-.fwcs-card .fwcs-idpattern--card .fwcs-row-btn {
+.fwcs-card .fwcs-idpattern--card .fwcs-row-btn,
+.fwcs-card .fwcs-idpattern--next .fwcs-row-btn {
     padding: 4px 12px;
     font-size: 13px;
 }
@@ -852,7 +854,9 @@ body:has(.fwcs-card .fwcs-idpattern--accepted-card) .fwcs-findings .fwcs-idpatte
 /* one prompt on a dashboard: where a findings widget that is not minimised asks already, the score widget's line goes
    (minimised widgets: .widget.hiddenContent, Matomo 5.0 to 6.x) */
 body:has(.widget:not(.hiddenContent) .fwcs-findings .fwcs-idpattern--question) .fwcs-card__idhint,
-body:has(.widget:not(.hiddenContent) .fwcs-findings .fwcs-idpattern--numbers) .fwcs-card__idhint {
+body:has(.widget:not(.hiddenContent) .fwcs-findings .fwcs-idpattern--numbers) .fwcs-card__idhint,
+body:has(.widget:not(.hiddenContent) .fwcs-findings .fwcs-idpattern--status) .fwcs-card__idhint,
+body:has(.widget:not(.hiddenContent) .fwcs-findings .fwcs-idpattern--accepted) .fwcs-card__idhint {
     display: none;
 }
 
@@ -865,6 +869,20 @@ body:has(.widget:not(.hiddenContent) .fwcs-findings .fwcs-idpattern--numbers) .f
 
 /* the pattern in the status line and in the card's trace as code (W2); in the text colour, as Matomo's own code colour
    is nearly white in light mode (UI review 2026-12-01 22:28 F1) */
+/* the pattern with the characters around it on one line ("(^[0-9]+$)."), the pattern itself may still break */
+.fwcs-nowrap {
+    white-space: nowrap;
+}
+
+.fwcs-nowrap code {
+    white-space: normal;
+}
+
+/* the heading the card's next step leads to: focused for screen readers, no frame (it is no control) */
+.fwcs-focus-target:focus {
+    outline: none;
+}
+
 .fwcs-idpattern--trace code,
 .fwcs-idpattern--status code {
     color: inherit;

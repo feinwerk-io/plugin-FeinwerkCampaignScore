@@ -81,7 +81,8 @@ final class ScoreWidget
                 return (string) $formatter->formatPercent($percent, 0);
             },
             static function ($number) use ($formatter): string {
-                return (string) $formatter->formatNumber($number, 1, 1);
+                // one decimal where there is one: "+100 points", not "+100.0" (UI review 2026-12-02 11:24 W4)
+                return (string) $formatter->formatNumber($number, 1, 0);
             },
             $asDashboardWidget ? self::TOP_PROBLEMS : 0
         );
@@ -89,6 +90,11 @@ final class ScoreWidget
         // for the card on the report page and the dashboard widget (Ui/IdPatternUi)
         $idUi = self::idPatternUi($asDashboardWidget, $embedded, $idSite, $findings, $formatter,
             ['period' => $period, 'date' => $date, 'segment' => $params['segment']]);
+        // the widget's top findings name the offer's button where it offers one for IDs (Peter, 2026-12-02, item 7)
+        $offer = $asDashboardWidget ? IdPatternUi::idOffer([$idUi['kind']]) : '';
+        if ($offer !== '') {
+            $card['problems'] = IdPatternUi::problemHints($card['problems'], $findings, $offer, (int) ($idUi['markAll'] ?? 0), [Piwik::class, 'translate']);
+        }
         // nothing to download without campaign visits
         $downloads = $asDashboardWidget || empty($card['hasData'])
             ? []
@@ -134,6 +140,19 @@ final class ScoreWidget
         // teams that name campaigns by ID and the values marked as correct: computed before the guide (W3)
         $view->idHint = $idUi['hint'];
         $view->idQuestion = $idUi['card'];
+        // the next step on the report page where the card has nothing else to offer and no field bars (without Marketing
+        // Campaigns Reporting): what the largest findings bring, and a button to them (Peter, 2026-12-02, item 6)
+        $view->nextStep = !$asDashboardWidget && !$embedded && $idUi['kind'] === null && !empty($card['hasData'])
+            && empty($card['lostPoints'])
+            // ScoreCard's texts take their values one by one (as for variables()), Piwik::translate() takes an array
+            ? ScoreCard::nextStep($findings, static function (string $key, ...$args): string {
+                return Piwik::translate($key, $args);
+            }, static function ($number) use ($formatter): string {
+                return (string) $formatter->formatNumber($number);
+            }, static function ($number) use ($formatter): string {
+                return (string) $formatter->formatNumber($number, 1, 0);
+            })
+            : null;
         // no campaign visits: one click to a score (UI review 2026-11-25 D6). The latest of the periods before that has
         // a score, else the month (only when it has campaign visits) or the year of the same date
         $view->longerPeriodUrl = '';
@@ -180,12 +199,12 @@ final class ScoreWidget
      * @param list<array<string, mixed>> $findings the findings the card shows (all on the report page, the top ones in
      *                                            the widget)
      * @param array{period: string, date: string, segment: string} $pageQuery
-     * @return array{kind: string|null, card: string, hint: string}
+     * @return array{kind: string|null, card: string, hint: string, markAll?: int} markAll: the names "mark all" marks in the widget
      */
     private static function idPatternUi(bool $asDashboardWidget, bool $embedded, int $idSite, array $findings, NumberFormatter $formatter, array $pageQuery): array
     {
         $none = ['kind' => null, 'card' => '', 'hint' => ''];
-        if ($embedded || $idSite <= 0 || ($asDashboardWidget && !IdPatternUi::hasNumbers($findings))) {
+        if ($embedded || $idSite <= 0) {
             return $none;
         }
         try {
@@ -212,34 +231,44 @@ final class ScoreWidget
 
             $acceptedValues = array_values(array_map('strval', (array) ($rules['accepted_values'] ?? [])));
             $acceptRoom = MeasurableSettings::MAX_ACCEPTED - count($acceptedValues);
+            $ownIdPattern = ($rules['name_pattern']['source'] ?? '') === 'website' && IdPatternUi::isIdPattern($pattern);
+            // under a readable pattern "mark all" as above the findings (UI review 2026-12-02 11:24 F1, D1)
+            $readable = IdPatternUi::readablePattern($pattern);
 
             if ($asDashboardWidget) {
                 // a mixed website: the names of digits only from all findings (the widget shows its top ones), read only
                 // where the ID pattern would lower the score (the same analysis of this request)
                 $idNames = [];
                 $acceptScores = null;
-                if ($scores !== null && !IdPatternUi::previewHelps($scores)) {
+                if (($scores !== null && !IdPatternUi::previewHelps($scores)) || ($readable && IdPatternUi::hasNumbers($findings))) {
                     $idNames = IdPatternUi::idNames(self::allFindings($idSite, $pageQuery));
                     if (IdPatternUi::markAllFits($idNames, $acceptRoom)) {
                         $acceptScores = IdPatternState::markAll($idSite, $key, $read, $idNames);
                     }
                 }
-                $state = ['noPattern' => $noPattern, 'hasNumbers' => true, 'scores' => $scores, 'idNames' => $idNames,
-                    'acceptRoom' => $acceptRoom, 'acceptScores' => $acceptScores];
+                // after its own click the way back, as in the card (Peter, 2026-12-02: "4 bis 7 auch go", item 4)
+                $state = ['noPattern' => $noPattern, 'hasNumbers' => IdPatternUi::hasNumbers($findings), 'scores' => $scores,
+                    'idNames' => $idNames, 'acceptRoom' => $acceptRoom, 'acceptScores' => $acceptScores,
+                    'ownIdPattern' => $ownIdPattern, 'readablePattern' => $readable, 'pattern' => $pattern, 'accepted' => count($acceptedValues),
+                    'acceptedIds' => IdPatternUi::allIds($acceptedValues), 'acceptedValues' => $acceptedValues];
                 $kind = IdPatternUi::widgetKind($state);
 
-                return ['kind' => $kind, 'card' => '', 'hint' => IdPatternUi::cardLine($kind, $state, 'hint', $translate, $percent, $pageQuery)];
+                return ['kind' => $kind, 'card' => '', 'hint' => IdPatternUi::cardLine($kind, $state, 'hint', $translate, $percent, $pageQuery),
+                    'markAll' => count($idNames)];
             }
 
             $idNames = IdPatternUi::idNames($findings);
             $acceptScores = null;
-            if ($noPattern && $inCard && $scores !== null && !IdPatternUi::previewHelps($scores) && IdPatternUi::markAllFits($idNames, $acceptRoom)) {
+            if ((($noPattern && $scores !== null && !IdPatternUi::previewHelps($scores)) || $readable) && $inCard
+                && IdPatternUi::markAllFits($idNames, $acceptRoom)
+            ) {
                 // marking them all as correct, from the text that would be saved
                 $acceptScores = IdPatternState::markAll($idSite, $key, $read, $idNames);
             }
             $state = [
                 'pattern' => $pattern,
-                'ownIdPattern' => ($rules['name_pattern']['source'] ?? '') === 'website' && IdPatternUi::isIdPattern($pattern),
+                'ownIdPattern' => $ownIdPattern,
+                'readablePattern' => $readable,
                 'noPattern' => $noPattern,
                 'inCard' => $inCard,
                 'scores' => $scores,

@@ -63,6 +63,65 @@ class ScoreCardTest extends TestCase
         $this->assertNull($card['hint']);
     }
 
+    /** The card's next step (Peter, 2026-12-02, item 6): what the top findings bring, in the widget's unit. */
+    public function test_nextStep_namesWhatTheTopFindingsBring(): void
+    {
+        $translate = static function (string $key, ...$args): string {
+            return '[' . $key . ($args === [] ? '' : ':' . implode('|', $args)) . ']';
+        };
+        $number = static function ($n): string {
+            return 'n' . $n;
+        };
+        $oneDecimal = static function ($n): string {
+            return number_format((float) $n, 1);
+        };
+        $findings = [['score_gain' => 24.2], ['score_gain' => 15.2], ['score_gain' => 6.1], ['score_gain' => 3.0]];
+        $this->assertSame('[FeinwerkCampaignScore_CardNextStep:n3|45.5]', ScoreCard::nextStep($findings, $translate, $number, $oneDecimal), 'the top three');
+        $this->assertSame('[FeinwerkCampaignScore_CardNextStepOne:12.0]', ScoreCard::nextStep([['score_gain' => 12.0]], $translate, $number, $oneDecimal));
+        $this->assertSame('[FeinwerkCampaignScore_CardNextStep:n2|5.0]', ScoreCard::nextStep([['score_gain' => 3.0], ['score_gain' => 2.0]], $translate, $number, $oneDecimal));
+        $this->assertNull(ScoreCard::nextStep([], $translate, $number, $oneDecimal), 'no findings');
+        $this->assertNull(ScoreCard::nextStep([['score_gain' => 0.01]], $translate, $number, $oneDecimal), 'too little to name');
+    }
+
+    /**
+     * ScoreWidget hands nextStep() a translator with ScoreCard's signature (values one by one), wrapping Matomo's
+     * Piwik::translate($key, array $args): Matomo's own as the callback threw a TypeError and broke the card on every
+     * website with a next step (regression of the first build of item 6).
+     */
+    public function test_nextStep_getsATranslatorThatTakesItsValuesOneByOne(): void
+    {
+        // Matomo's Piwik::translate(): a string as $args is wrapped, a second value lands in $language, and vsprintf()
+        // then lacks a value for the second placeholder
+        $matomo = static function (string $key, $args = [], $language = null): string {
+            if (!is_array($args)) {
+                $args = [$args];
+            }
+            $texts = ['FeinwerkCampaignScore_CardNextStep' => 'top %1$s: +%2$s', 'FeinwerkCampaignScore_CardNextStepOne' => 'top: +%s'];
+            return vsprintf($texts[$key] ?? $key, $args);
+        };
+        $wrapped = static function (string $key, ...$args) use ($matomo): string {
+            return $matomo($key, $args);
+        };
+        $number = static function ($n): string {
+            return (string) $n;
+        };
+        $oneDecimal = static function ($n): string {
+            return number_format((float) $n, 1);
+        };
+        $two = [['score_gain' => 12.0], ['score_gain' => 3.5]];
+        $this->assertSame('top 2: +15.5', ScoreCard::nextStep($two, $wrapped, $number, $oneDecimal));
+        try {
+            ScoreCard::nextStep($two, $matomo, $number, $oneDecimal);
+            $this->fail('Matomo\'s translate directly must not be enough');
+        } catch (\ValueError | \ArgumentCountError $e) {
+            $this->addToAssertionCount(1);
+        }
+        $source = (string) file_get_contents(__DIR__ . '/../../../Ui/ScoreWidget.php');
+        $this->assertStringContainsString("? ScoreCard::nextStep(\$findings, static function (string \$key, ...\$args): string {\n"
+            . "                return Piwik::translate(\$key, \$args);", $source);
+        $this->assertStringNotContainsString("ScoreCard::nextStep(\$findings, [Piwik::class, 'translate']", $source);
+    }
+
     public function test_delta_toThePreviousPeriodInWholePoints(): void
     {
         $up = self::card(self::score(['score' => 81.3, 'previous_score' => 75.0]));

@@ -92,14 +92,22 @@ final class IdPatternUi
      * values marked as correct with Take back where there are ACCEPT_ALL_MIN at least and all of them are IDs (what the
      * card's "mark all" marks, UI review 2026-12-02 proposal 1 and W2); else null.
      *
+     * Under a readable pattern (not an ID pattern; the website's own or the one for all websites) the names of digits
+     * only stay "Number only" findings: there the card offers to mark them as correct as the findings header does
+     * (UI review 2026-12-02 11:24 F1 and D1), where numbers cause most of the missing points and marking raises the score.
+     *
      * @param array{ownIdPattern: bool, noPattern: bool, inCard: bool, scores: array|null, idNames: list<string>,
-     *     acceptRoom: int|null, acceptScores: array|null, accepted?: int, acceptedIds?: bool} $s acceptScores: score and
-     *     score_after of marking idNames; accepted: values marked as correct; acceptedIds: all of them digits only
+     *     acceptRoom: int|null, acceptScores: array|null, accepted?: int, acceptedIds?: bool, readablePattern?: bool} $s
+     *     acceptScores: score and score_after of marking idNames; accepted: values marked as correct; acceptedIds: all of
+     *     them digits only; readablePattern: a pattern in force that is not an ID pattern
      */
     public static function cardKind(array $s): ?string
     {
         if (!empty($s['ownIdPattern'])) {
             return 'trace';
+        }
+        if (!empty($s['readablePattern'])) {
+            return !empty($s['inCard']) && self::markAllRises($s) ? 'numbers' : null;
         }
         if (empty($s['noPattern'])) {
             return null;
@@ -122,31 +130,144 @@ final class IdPatternUi
     }
 
     /**
-     * What the dashboard widget shows above its findings where a number is among them and no pattern is in force: the
-     * answer where the ID pattern raises the score (UI review 22:28 D3: the same words as the card), or on a mixed
-     * website the names of digits only to mark as correct where that raises it (UI review 2026-12-02 proposal 2; the
-     * names from all findings, not the widget's top ones); else null.
+     * What the dashboard widget shows under its basis line, as the score card on the report page: the trace of the
+     * website's own ID pattern with Remove; else without a pattern, where a number is among its findings, the answer where
+     * the ID pattern raises the score (UI review 22:28 D3) or on a mixed website the names of digits only to mark as
+     * correct where that raises it (UI review 2026-12-02 proposal 2; the names from all findings, not the widget's top
+     * ones); else the values marked as correct with Take back where there are ACCEPT_ALL_MIN at least, all IDs (the way
+     * back after its own click, Peter 2026-12-02: "4 bis 7 auch go", item 4); else null. The stylesheet hides the line
+     * where a findings widget on the dashboard shows its own.
+     *
+     * Under a readable pattern it offers "mark all" as the findings header does, where a number is among its findings
+     * (UI review 2026-12-02 11:24 F1: the two widgets of a dashboard never advise differently).
      *
      * @param array{noPattern: bool, hasNumbers: bool, scores: array|null, idNames?: list<string>, acceptRoom?: int|null,
-     *     acceptScores?: array|null} $s
+     *     acceptScores?: array|null, ownIdPattern?: bool, accepted?: int, acceptedIds?: bool, readablePattern?: bool} $s
      */
     public static function widgetKind(array $s): ?string
     {
-        $scores = $s['scores'] ?? null;
-        if (empty($s['noPattern']) || empty($s['hasNumbers'])) {
+        if (!empty($s['ownIdPattern'])) {
+            return 'trace';
+        }
+        if (!empty($s['readablePattern'])) {
+            return !empty($s['hasNumbers']) && self::markAllRises($s) ? 'numbers' : null;
+        }
+        if (empty($s['noPattern'])) {
             return null;
         }
-        if (self::previewRises($scores) && (int) ($scores['id_names'] ?? 0) > 0) {
-            return 'answer';
+        $scores = $s['scores'] ?? null;
+        if (!empty($s['hasNumbers'])) {
+            if (self::previewRises($scores) && (int) ($scores['id_names'] ?? 0) > 0) {
+                return 'answer';
+            }
+            $accept = $s['acceptScores'] ?? null;
+            if ($scores !== null && !self::previewHelps($scores) && self::markAllFits($s['idNames'] ?? [], $s['acceptRoom'] ?? null)
+                && self::rises($accept['score'] ?? null, $accept['score_after'] ?? null)
+            ) {
+                return 'numbers';
+            }
         }
-        $accept = $s['acceptScores'] ?? null;
-        if ($scores !== null && !self::previewHelps($scores) && self::markAllFits($s['idNames'] ?? [], $s['acceptRoom'] ?? null)
-            && self::rises($accept['score'] ?? null, $accept['score_after'] ?? null)
-        ) {
-            return 'numbers';
+        if ((int) ($s['accepted'] ?? 0) >= self::ACCEPT_ALL_MIN && !empty($s['acceptedIds'])) {
+            return 'accepted';
         }
 
         return null;
+    }
+
+    /** Whether "mark all" fits (two names at least, room) and raises the score in whole percent. Pure. */
+    private static function markAllRises(array $s): bool
+    {
+        $accept = $s['acceptScores'] ?? null;
+
+        return self::markAllFits($s['idNames'] ?? [], $s['acceptRoom'] ?? null)
+            && self::rises($accept['score'] ?? null, $accept['score_after'] ?? null);
+    }
+
+    /** Whether a pattern is in force that allows more than IDs (the names of digits only stay findings there). Pure. */
+    public static function readablePattern(string $pattern): bool
+    {
+        return $pattern !== '' && !self::isIdPattern($pattern);
+    }
+
+    /**
+     * The offer for IDs on the page as a row's concern: "pattern" where the answer or the question offers the ID pattern,
+     * "markAll" where "mark all" is offered, else '' (from the kinds of headerKinds() or widgetKind()). Pure.
+     *
+     * @param list<string|null> $kinds
+     */
+    public static function idOffer(array $kinds): string
+    {
+        if (array_intersect(['answer', 'question'], $kinds) !== []) {
+            return 'pattern';
+        }
+
+        return in_array('numbers', $kinds, true) ? 'markAll' : '';
+    }
+
+    /**
+     * The hint of a "Number only" finding where the page offers a way for IDs (Peter, 2026-12-02: "4 bis 7 auch go", item
+     * 7): it names the offer's button instead of advising a readable name, for the findings the offer covers (the ID
+     * pattern: names of digits only; "mark all": a single spelling of digits only, idNames()). The button's name, not
+     * "above": on a dashboard the offer may sit in the other widget. Null: the usual hint. Pure.
+     *
+     * @param list<string> $values the finding's values to accept, as getFindings lists them
+     * @param string $offer idOffer()
+     */
+    public static function rowHintKey(string $type, array $values, string $offer): ?string
+    {
+        if ($type !== Finding::NUMERIC || $offer === '' || $values === []) {
+            return null;
+        }
+        if ($offer === 'markAll') {
+            return count($values) === 1 && self::isId((string) $values[0]) ? 'FeinwerkCampaignScore_HintNumericMarkAll' : null;
+        }
+        foreach ($values as $value) {
+            if (!self::isId((string) $value)) {
+                return null;
+            }
+        }
+
+        return 'FeinwerkCampaignScore_HintNumericIdPattern';
+    }
+
+    /**
+     * The hint of rowHintKey() as text: "mark all" with the number its button names ("Mark all 3 as correct"), so the
+     * hint quotes the button as it reads. Null: the usual hint. Pure.
+     *
+     * @param list<string> $values
+     * @param int $markAll how many names "mark all" marks (idNames())
+     * @param callable(string, array=): string $translate like Piwik::translate(string $key, array $args = [])
+     */
+    public static function rowHint(string $type, array $values, string $offer, int $markAll, callable $translate): ?string
+    {
+        $key = self::rowHintKey($type, $values, $offer);
+        if ($key === null) {
+            return null;
+        }
+
+        return $key === 'FeinwerkCampaignScore_HintNumericMarkAll' ? $translate($key, [$markAll]) : $translate($key);
+    }
+
+    /**
+     * The widget's top findings (ScoreCard::variables() 'problems', in the order of $findings) with the hint of rowHint()
+     * where one applies and the problem shows a hint (no suggestion). Pure.
+     *
+     * @param list<array<string, mixed>> $problems
+     * @param list<array<string, mixed>> $findings getFindings rows, columns and metadata merged
+     * @param callable(string, array=): string $translate
+     * @return list<array<string, mixed>>
+     */
+    public static function problemHints(array $problems, array $findings, string $offer, int $markAll, callable $translate): array
+    {
+        foreach ($problems as $i => $problem) {
+            $hint = self::rowHint((string) ($findings[$i]['type'] ?? ''), array_map('strval', (array) ($findings[$i]['accept'] ?? [])),
+                $offer, $markAll, $translate);
+            if ($hint !== null && (string) ($problem['hint'] ?? '') !== '') {
+                $problems[$i]['hint'] = $hint;
+            }
+        }
+
+        return $problems;
     }
 
     /**
@@ -282,10 +403,17 @@ final class IdPatternUi
             . htmlspecialchars($translate('FeinwerkCampaignScore_PatternRemove'), ENT_QUOTES) . '</button></p>';
     }
 
-    /** A translated text with the pattern as code where the marker \x01 stands (a full stop after it reads apart). */
+    /**
+     * A translated text with the pattern as code where the marker \x01 stands; the characters right before and after it
+     * ("(", ").") stay on its line (UI review 2026-12-02 11:24 W2: a lone ")." in French).
+     */
     private static function withCode(string $text, string $pattern): string
     {
-        return str_replace("\x01", '<code>' . htmlspecialchars($pattern, ENT_QUOTES) . '</code>', htmlspecialchars($text, ENT_QUOTES));
+        $code = '<code>' . htmlspecialchars($pattern, ENT_QUOTES) . '</code>';
+
+        return (string) preg_replace_callback('/(\S*)\x01(\S*)/u', static function (array $m) use ($code): string {
+            return '<span class="fwcs-nowrap">' . $m[1] . $code . $m[2] . '</span>';
+        }, htmlspecialchars($text, ENT_QUOTES));
     }
 
     /**

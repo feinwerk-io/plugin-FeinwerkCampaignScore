@@ -147,6 +147,9 @@ class GetFindings extends Report
         // website, where the ID pattern would lower the score, one button for all names without letters (proposal 2;
         // Peter, 2026-12-01: "go den empfehlungen folgen"). The pattern in force decides: the website's, else the one for
         // all websites. Not in embedded widgets (Widgetize, disableLink=1): they link nowhere into Matomo
+        // the offer for IDs above the findings, for the hint of their "Number only" rows (Peter, 2026-12-02, item 7)
+        $idOffer = '';
+        $markAll = 0;
         if ($canAccept && !FeedbackBar::isEmbedded(Piwik::getModule(), Common::getRequestVar('disableLink', 0, 'int'))) {
             $period = Common::getRequestVar('period', 'day', 'string');
             $date = Common::getRequestVar('date', 'yesterday', 'string');
@@ -185,9 +188,12 @@ class GetFindings extends Report
                 'hasForm' => true,
             ];
             // the score "mark all" reaches, on its button: only where the line shows (UI review 2026-12-02 proposal 3)
-            if ($rule !== false && in_array('numbers', IdPatternUi::headerKinds($state), true)) {
+            $kinds = $rule !== false ? IdPatternUi::headerKinds($state) : [];
+            if (in_array('numbers', $kinds, true)) {
                 $state['acceptScores'] = IdPatternState::markAll($idSite, $key, $read, $idNames);
             }
+            $idOffer = IdPatternUi::idOffer($kinds);
+            $markAll = count($idNames);
             $view->config->show_header_message .= $rule === false ? '' : IdPatternUi::headerLine(
                 $state,
                 self::settingsUrl($idSite, $period, $date),
@@ -200,7 +206,7 @@ class GetFindings extends Report
         }
 
         // readable texts only in the HTML table (as columns there); the API keeps the codes as metadata and the plain label
-        $view->config->filters[] = static function (DataTable $table) use ($canAccept, $acceptLabel, $acceptTitle, $mediumLabel, $mediumTitle, $separator) {
+        $view->config->filters[] = static function (DataTable $table) use ($canAccept, $acceptLabel, $acceptTitle, $mediumLabel, $mediumTitle, $separator, $idOffer, $markAll) {
             $formatter = NumberFormatter::getInstance();
             $formatNumber = static function ($number) use ($formatter): string {
                 return (string) $formatter->formatNumber($number);
@@ -251,7 +257,7 @@ class GetFindings extends Report
                             $medium ? $mediumTitle : $acceptTitle,
                             Piwik::translate($medium ? 'FeinwerkCampaignScore_AddMediumActionFor' : 'FeinwerkCampaignScore_AcceptRowActionFor', [$shown]),
                             $medium ? 'fwcs-medium-btn' : 'fwcs-accept-btn'
-                        ), $translate);
+                        ), $translate, IdPatternUi::rowHint($type, array_map('strval', $accept), $idOffer, $markAll, $translate));
                     } else {
                         $inlineFix = '<span class="fwcs-hint">'
                             . htmlspecialchars(FindingTexts::hint($type, (string) $row->getMetadata('field'), $translate), ENT_QUOTES) . '</span>';
@@ -318,17 +324,18 @@ class GetFindings extends Report
      * hint escaped, the button as acceptButton() built it. Pure.
      *
      * The way out for teams that name campaigns by ID is the line above the table (Ui/IdPatternUi), not a link in every
-     * row (UI review 2026-12-01 D1).
+     * row (UI review 2026-12-01 D1); where that line offers it, the hint names its button (Ui/IdPatternUi::rowHint()).
      *
      * @param callable(string): string $translate
+     * @param string|null $hint the hint where the page offers a way for IDs, as text; null: the usual one
      */
-    public static function adminFix(string $type, string $field, string $button, callable $translate): string
+    public static function adminFix(string $type, string $field, string $button, callable $translate, ?string $hint = null): string
     {
         if ($type !== Finding::NUMERIC) {
             return $button;
         }
         return '<span class="fwcs-hint fwcs-hint--before">'
-            . htmlspecialchars(FindingTexts::hint($type, $field, $translate), ENT_QUOTES) . '</span>' . $button;
+            . htmlspecialchars($hint ?? FindingTexts::hint($type, $field, $translate), ENT_QUOTES) . '</span>' . $button;
     }
 
     /** The edit form of the website in Matomo's website management; '' without a website. Pure. */

@@ -1,5 +1,14 @@
 # Changelog
 
+## 5.17.0
+
+- The dashboard widget shows the way back after its own click, as the score card does: the website's ID pattern with Remove, or the values marked as correct (two or more, all of them IDs) with Take back. Where a findings widget on the same dashboard shows its own line, it stays quiet.
+- On the report page the findings follow the score card directly; Campaign Score over time comes below them.
+- Without the bars per field (without Marketing Campaigns Reporting), the score card names the next step: what fixing the top 3 findings brings, with a button that leads to the findings.
+- Where the page offers a way for IDs, the "Number only" rows it covers name that button ("Count IDs as intended" or "Mark all 3 as correct") instead of advising a readable campaign name.
+- Under a readable pattern for campaign names the score card and the dashboard widget also offer to mark all campaign names of digits only as correct, as the line above the findings does, so the widgets of a dashboard never advise differently.
+- The dashboard widget shows whole points without a decimal ("+100 points").
+
 ## 5.16.0
 
 - One way back on the report page, in the score card: where the website's own ID pattern is in force, the card shows it with Remove; where no pattern is in force and two or more values are marked as correct, all of them IDs, the card shows them with Take back. The line above the findings then keeps only its sentence and the link to the website settings.

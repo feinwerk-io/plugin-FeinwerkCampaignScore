@@ -103,3 +103,43 @@
     }
     schedule();
 })();
+
+/*
+ * The card's next step (Ui/ScoreCard::nextStep): its button scrolls to the findings table of the page and puts the
+ * keyboard focus there (Peter, 2026-12-02, item 6). Without a findings table on the page (an embedded card) nothing happens.
+ */
+(function () {
+    'use strict';
+
+    document.addEventListener('click', function (event) {
+        var button = event.target && event.target.closest ? event.target.closest('.fwcs-show-findings') : null;
+        if (!button) {
+            return;
+        }
+        var findings = document.querySelector('.fwcs-findings');
+        if (!findings) {
+            return;
+        }
+        event.preventDefault();
+        var calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        // the report's card with its heading in view, the focus on the heading (it reads the report's name); without a
+        // card or heading the table itself, named for screen readers (UI review 2026-12-02 11:24 F2)
+        var card = findings.closest('.card') || findings.closest('.widget') || findings;
+        var heading = card !== findings ? card.querySelector('.card-title, h2, .widgetName') : null;
+        var target = heading || findings;
+        card.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
+        if (!target.hasAttribute('tabindex')) {
+            target.setAttribute('tabindex', '-1');
+        }
+        target.classList.add('fwcs-focus-target');
+        if (!heading) {
+            if (!findings.hasAttribute('role')) {
+                findings.setAttribute('role', 'region');
+            }
+            if (!findings.hasAttribute('aria-label') && button.getAttribute('data-label')) {
+                findings.setAttribute('aria-label', button.getAttribute('data-label'));
+            }
+        }
+        target.focus({ preventScroll: true });
+    });
+})();

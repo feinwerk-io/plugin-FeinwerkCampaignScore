@@ -79,7 +79,9 @@ Next to the score you see a verdict (good, needs work, poor), how it changed com
 points compared to the previous period"), a small line with the score of the last eight periods and, with Marketing
 Campaigns Reporting, a bar for campaign name, source and medium that shows where the points are lost. The card also
 counts the findings fixed since the previous period: those whose values have no visits any more while the clean
-spelling is in use. Below the score card, **Campaign Score over time** shows the score as a graph. *Send me the
+spelling is in use. Without the bars per field, the card names the next step: what fixing the top 3 findings brings,
+with a button that leads to them. The findings follow the score card; below them, **Campaign Score over time** shows
+the score as a graph. *Send me the
 Campaign Score every week by email* creates a Matomo email report with the score and the findings; when the score fell
 by 5 points or more, the email opens with that news and marks the new findings.
 
@@ -167,10 +169,12 @@ value of your choice.
   finding with another spelling (202611 beside 2026-11) are left out: that finding keeps its own button. These
   confirmations show the score of the period before and after. Where the website's own ID pattern is in force, the
   score card shows it with Remove; where no pattern is in force and two or more values are marked as correct, all of
-  them IDs, the score card shows them with Take back. Otherwise the line above the findings offers these buttons. It
-  names the pattern in force and the values marked as correct, each of which can be taken back in one click (the
-  values marked as correct all at once, also those marked one by one earlier), and always links to the website
-  settings.
+  them IDs, the score card shows them with Take back; the dashboard widget does the same where no findings widget on
+  the dashboard shows these lines. Otherwise the line above the findings offers these buttons. It names the pattern
+  in force and the values marked as correct, each of which can be taken back in one click (the values marked as
+  correct all at once, also those marked one by one earlier), and always links to the website settings. Where the
+  page offers a way for IDs, the "Number only" findings it covers name that button instead of advising a readable
+  name.
 
 **Settings per website** (admins of the website, **Administration → Websites → Manage**, edit the website; each
 description starts with "Feinwerk Campaign Score:"): *Campaign values marked as correct*, *Additional usual campaign

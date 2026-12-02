@@ -122,7 +122,9 @@ class AllSitesTemplateTest extends TestCase
         $lines = file((string) $method->getFileName());
         $body = implode('', array_slice($lines, $method->getStartLine() - 1, $method->getEndLine() - $method->getStartLine() + 1));
 
-        $this->assertMatchesRegularExpression('/\), \$translate\);/', $body);
+        $this->assertStringContainsString("), \$translate, IdPatternUi::rowHint(\$type, array_map('strval', \$accept), \$idOffer, \$markAll, \$translate));", $body);
+        $this->assertStringContainsString('$markAll = count($idNames);', $body);
+        $this->assertStringContainsString('$idOffer = IdPatternUi::idOffer($kinds);', $body);
         $this->assertDoesNotMatchRegularExpression('/\$translate, \$settingsUrl\)/', $body);
         $this->assertStringContainsString("count(\$values) > 1 ? null : (string) \$row->getMetadata('field')", $body);
     }
