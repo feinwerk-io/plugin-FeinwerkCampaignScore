@@ -1,5 +1,11 @@
 # Changelog
 
+## 5.19.0
+
+- Teams that name campaigns by ID see the button for all ID names once: in the report in the score card and in its findings, on the dashboard above the findings, where each finding keeps a quiet "Mark as correct" and no longer advises a readable name; the Campaign Score widget points to it.
+- "Only this value" beside "Mark all", and "Mark as correct" beside "Count IDs as intended", are quiet text buttons, so each finding has one main action.
+- "Go to the findings" shows the findings by points from the first row when they are sorted otherwise, then marks the counted ones; with a filter or a search it changes nothing.
+
 ## 5.18.0
 
 - The findings the page's offer for IDs covers carry its button right in their row ("Mark all 3 as correct: 82%" or "Count IDs as intended: 100%"), with the same confirmation; "Only this value" beside "Mark all" marks a single value as correct, by keyboard too.

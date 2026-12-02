@@ -90,10 +90,13 @@ final class ScoreWidget
         // for the card on the report page and the dashboard widget (Ui/IdPatternUi)
         $idUi = self::idPatternUi($asDashboardWidget, $embedded, $idSite, $findings, $formatter,
             ['period' => $period, 'date' => $date, 'segment' => $params['segment']]);
-        // the widget's top findings name the offer's button where it offers one for IDs (Peter, 2026-12-02, item 7)
+        // where the widget offers a way for IDs, its top findings read "Number only (...)" and one line names the offer's
+        // button for where it sits in the findings widget beside it (Peter, 2026-12-02: item 7, then "4-6 go", D1)
         $offer = $asDashboardWidget ? IdPatternUi::idOffer([$idUi['kind']]) : '';
+        $offerPointer = '';
         if ($offer !== '') {
             $card['problems'] = IdPatternUi::problemHints($card['problems'], $findings, $offer, (int) ($idUi['markAll'] ?? 0), [Piwik::class, 'translate']);
+            $offerPointer = IdPatternUi::offerPointer($offer, (int) ($idUi['markAll'] ?? 0), [Piwik::class, 'translate']);
         }
         // nothing to download without campaign visits
         $downloads = $asDashboardWidget || empty($card['hasData'])
@@ -139,6 +142,7 @@ final class ScoreWidget
         $view->reportUrl = $embedded ? '' : self::reportUrl($idSite, $period, $date, $params['segment']);
         // teams that name campaigns by ID and the values marked as correct: computed before the guide (W3)
         $view->idHint = $idUi['hint'];
+        $view->offerPointer = $offerPointer;
         $view->idQuestion = $idUi['card'];
         // the next step on the report page where the card has nothing else to offer and no field bars (without Marketing
         // Campaigns Reporting): what the largest findings bring, and a button to them (Peter, 2026-12-02, item 6)

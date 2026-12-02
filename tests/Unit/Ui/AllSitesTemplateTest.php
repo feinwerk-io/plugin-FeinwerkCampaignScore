@@ -122,13 +122,18 @@ class AllSitesTemplateTest extends TestCase
         $lines = file((string) $method->getFileName());
         $body = implode('', array_slice($lines, $method->getStartLine() - 1, $method->getEndLine() - $method->getStartLine() + 1));
 
-        $this->assertStringContainsString("self::adminFix(\$type, (string) \$row->getMetadata('field'), \$single, \$translate);", $body);
+        $this->assertStringContainsString("\$plain = self::adminFix(\$type, (string) \$row->getMetadata('field'), self::acceptButton(", $body);
         // a row the page's offer covers carries its button (D3)
         $this->assertStringContainsString("\$covered = \$offerButton !== '' && IdPatternUi::rowHintKey(\$type, array_map('strval', \$accept), \$idOffer) !== null;", $body);
-        $this->assertStringContainsString('$inlineFix = $covered ? $offerButton . \' \' . $single : self::adminFix(', $body);
-        $this->assertStringContainsString('$medium ? $mediumLabel : ($only ? $onlyLabel : $acceptLabel),', $body, 'the single value by keyboard too');
-        $this->assertStringContainsString("\$only = \$covered && \$idOffer === 'markAll';", $body, '"Only this value" only beside "Mark all"');
-        $this->assertStringContainsString("(\$only ? 'FeinwerkCampaignScore_AcceptOnlyThisFor' : 'FeinwerkCampaignScore_AcceptRowActionFor')", $body, 'its name starts with its label');
+        // both: the offer where the card carries it, the row's own button elsewhere (the stylesheet decides, D1)
+        $this->assertStringContainsString("\$inlineFix = '<span class=\"fwcs-row-offer\">' . \$offerButton . ' ' . \$single . '</span>'\n"
+            . "                                . '<span class=\"fwcs-row-single\">' . \$quiet . '</span>';", $body);
+        // where the line above carries the offer: no advice to rename, the row's button quiet (17:15 F1, D2)
+        $this->assertStringContainsString("Piwik::translate('FeinwerkCampaignScore_AcceptRowActionFor', [\$shown]), 'fwcs-accept-btn fwcs-only-btn');", $body);
+        $this->assertStringContainsString('$only ? $onlyLabel : $acceptLabel,', $body, 'the single value by keyboard too');
+        $this->assertStringContainsString("\$only = \$idOffer === 'markAll';", $body, '"Only this value" only beside "Mark all"');
+        $this->assertStringContainsString("Piwik::translate(\$only ? 'FeinwerkCampaignScore_AcceptOnlyThisFor' : 'FeinwerkCampaignScore_AcceptRowActionFor', [\$shown]),", $body, 'its name starts with its label');
+        $this->assertStringContainsString("'fwcs-accept-btn fwcs-only-btn'", $body, 'a quiet text button beside either offer (D2)');
         // the row's "mark all" without the list (the page would carry it in every row and its metadata)
         $this->assertStringContainsString('$offerButton = IdPatternUi::offerButton($idOffer, $state, [Piwik::class, \'translate\'], $formatPercent, $pageQuery, false);', $body);
         // after the header's preview, so the row's label names the same score

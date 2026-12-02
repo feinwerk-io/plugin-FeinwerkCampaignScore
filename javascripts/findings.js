@@ -112,6 +112,24 @@
     'use strict';
 
     var FLASH_MS = 2400;
+    var RELOAD_GUARD_MS = 30000;
+
+    // the first rows of a findings table (subtable rows do not count), marked for FLASH_MS
+    function mark(findings, count) {
+        var rows = Array.prototype.filter.call(findings.querySelectorAll('tbody tr'), function (tr) {
+            return !tr.classList.contains('subDataTableContainer');
+        }).slice(0, count);
+        rows.forEach(function (tr) {
+            tr.classList.remove('fwcs-flash');
+            void tr.offsetWidth;
+            tr.classList.add('fwcs-flash');
+        });
+        window.setTimeout(function () {
+            rows.forEach(function (tr) {
+                tr.classList.remove('fwcs-flash');
+            });
+        }, FLASH_MS);
+    }
 
     document.addEventListener('click', function (event) {
         var button = event.target && event.target.closest ? event.target.closest('.fwcs-show-findings') : null;
@@ -143,27 +161,54 @@
             }
         }
         target.focus({ preventScroll: true });
-        // the rows the sentence counts, tinted for a moment (Peter, 2026-12-02: "go auch für d2 - d4", D2): only while the
-        // table shows them first (sorted by points, first page, no filter); else nothing rather than other rows
+        // the rows the sentence counts, marked for a moment (Peter, 2026-12-02: "go auch für d2 - d4", D2). Sorted otherwise
+        // or on another page, the table is shown by points from its first row first ("4-6 go", D4); with a filter chip
+        // pressed the counted rows are not all there: nothing is marked rather than other rows
         var dataTable = window.jQuery ? window.jQuery(findings).data('uiControlObject') : null;
         var param = dataTable && dataTable.param ? dataTable.param : {};
+        // a filter chip or a search narrows the rows: the counted ones are not all there, nothing is marked
+        var narrowed = param.findingType || param.filter_pattern || param.filter_pattern_recursive;
+        var count = narrowed ? 0 : parseInt(button.getAttribute('data-rows') || '0', 10);
         var byPoints = (!param.filter_sort_column || param.filter_sort_column === 'score_gain')
             && (!param.filter_sort_order || param.filter_sort_order === 'desc')
-            && !(parseInt(param.filter_offset || '0', 10) > 0)
-            && !param.findingType;
-        var count = byPoints ? parseInt(button.getAttribute('data-rows') || '0', 10) : 0;
-        var rows = Array.prototype.filter.call(findings.querySelectorAll('tbody tr'), function (tr) {
-            return !tr.classList.contains('subDataTableContainer');
-        }).slice(0, count > 0 ? count : 0);
-        rows.forEach(function (tr) {
-            tr.classList.remove('fwcs-flash');
-            void tr.offsetWidth;
-            tr.classList.add('fwcs-flash');
-        });
-        window.setTimeout(function () {
-            rows.forEach(function (tr) {
-                tr.classList.remove('fwcs-flash');
+            && !(parseInt(param.filter_offset || '0', 10) > 0);
+        if (count > 0 && byPoints) {
+            mark(findings, count);
+        } else if (count > 0 && dataTable && typeof dataTable.reloadAjaxDataTable === 'function'
+            && !findings.hasAttribute('data-fwcs-reloading')
+        ) {
+            // one reload at a time (a second click while it loads does nothing); the request takes the sort by points,
+            // the table object keeps its own until Matomo replaces the table, so a failed request leaves it as it was
+            // (Matomo reads the parameters when it starts the request)
+            findings.setAttribute('data-fwcs-reloading', '1');
+            window.setTimeout(function () {
+                findings.removeAttribute('data-fwcs-reloading');
+            }, RELOAD_GUARD_MS);
+            var keep = {
+                filter_sort_column: dataTable.param.filter_sort_column,
+                filter_sort_order: dataTable.param.filter_sort_order,
+                filter_offset: dataTable.param.filter_offset
+            };
+            // Matomo puts the reloaded table in the old one's place under a new id: found again through its parent
+            var holder = findings.parentNode;
+            dataTable.param.filter_sort_column = 'score_gain';
+            dataTable.param.filter_sort_order = 'desc';
+            dataTable.param.filter_offset = 0;
+            dataTable.reloadAjaxDataTable(true, function (response) {
+                // no scroll of Matomo's own: the heading already is in view
+                dataTable.dataTableLoaded(response, dataTable.workingDivId, false);
+                var reloaded = holder ? holder.querySelector('.fwcs-findings') : null;
+                if (reloaded) {
+                    mark(reloaded, count);
+                }
             });
-        }, FLASH_MS);
+            Object.keys(keep).forEach(function (key) {
+                if (keep[key] === undefined) {
+                    delete dataTable.param[key];
+                } else {
+                    dataTable.param[key] = keep[key];
+                }
+            });
+        }
     });
 })();
