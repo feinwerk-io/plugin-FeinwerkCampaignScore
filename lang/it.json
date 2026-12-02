@@ -1,7 +1,7 @@
 {
     "FeinwerkCampaignScore": {
         "AcceptConfirm": "Segnare \"%s\" come corretto per questo sito web?",
-        "AcceptConfirmText": "Il valore verrà considerato pulito e non comparirà più qui. Può annullare l'operazione nelle impostazioni del sito web, alla voce \"Valori di campagna corretti\".",
+        "AcceptConfirmText": "Il valore verrà considerato pulito e non comparirà più qui. Può revocare l'operazione nel report Campaign Score con \"Revoca\" o nelle impostazioni del sito web, alla voce \"Valori di campagna corretti\".",
         "AcceptFailed": "Non è stato possibile segnare il valore come corretto. Riprovi.",
         "AcceptRowAction": "Segna come corretto",
         "AcceptRowActionFor": "Segna come corretto: %s",
@@ -142,7 +142,7 @@
         "AcceptAllCardButton": "Segna tutti e %1$s come corretti: %2$s",
         "AcceptAllConfirm": "Segnare questi %s nomi campagna come corretti per questo sito web?",
         "AcceptAllConfirmList": "Questi nomi campagna contengono solo cifre: %s",
-        "AcceptAllConfirmText": "Contano allora come puliti e non compaiono più qui. I nuovi ID campagna compaiono di nuovo come anomalie. Può revocare l'operazione sopra le anomalie con \"Revoca\".",
+        "AcceptAllConfirmText": "Contano allora come puliti e non compaiono più qui. I nuovi ID campagna compaiono di nuovo come anomalie. Può revocare l'operazione nel report Campaign Score con \"Revoca\".",
         "AcceptAllConfirmButton": "Segna tutti come corretti",
         "AcceptedLine": "%s valori di campagna sono segnati come corretti per questo sito web.",
         "AcceptedLineOne": "Un valore di campagna è segnato come corretto per questo sito web.",
@@ -150,6 +150,7 @@
         "AcceptedUndoConfirm": "Revocare tutti e %s i valori segnati come corretti per questo sito web?",
         "AcceptedUndoConfirmOne": "Revocare il valore segnato come corretto per questo sito web?",
         "AcceptedUndoList": "Segnati come corretti: %s",
+        "AcceptedUndoListOne": "Segnato come corretto: %s",
         "AcceptedUndoConfirmText": "Così si revocano tutti i valori segnati come corretti per questo sito web, anche quelli segnati uno per uno in precedenza. Vengono controllati di nuovo e compaiono qui se non seguono le regole. Può segnare di nuovo singoli valori con \"Segna come corretto\".",
         "AcceptedUndoConfirmTextOne": "Il valore viene allora controllato di nuovo e compare qui se non segue le regole.",
         "AcceptedUndoButton": "Revoca tutti",

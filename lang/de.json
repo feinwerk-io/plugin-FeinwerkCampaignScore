@@ -1,7 +1,7 @@
 {
     "FeinwerkCampaignScore": {
         "AcceptConfirm": "„%s“ für diese Website als korrekt markieren?",
-        "AcceptConfirmText": "Der Wert gilt dann als sauber und erscheint hier nicht mehr. Sie können das in den Einstellungen der Website unter „Als korrekt markierte Kampagnenwerte“ rückgängig machen.",
+        "AcceptConfirmText": "Der Wert gilt dann als sauber und erscheint hier nicht mehr. Sie können das im Bericht Campaign Score mit „Zurücknehmen“ oder in den Einstellungen der Website unter „Als korrekt markierte Kampagnenwerte“ rückgängig machen.",
         "AcceptFailed": "Der Wert konnte nicht als korrekt markiert werden. Bitte versuchen Sie es erneut.",
         "AcceptRowAction": "Als korrekt markieren",
         "AcceptRowActionFor": "Als korrekt markieren: %s",
@@ -142,7 +142,7 @@
         "AcceptAllCardButton": "Alle %1$s als korrekt markieren: %2$s",
         "AcceptAllConfirm": "Diese %s Kampagnennamen für diese Website als korrekt markieren?",
         "AcceptAllConfirmList": "Diese Kampagnennamen bestehen nur aus Ziffern: %s",
-        "AcceptAllConfirmText": "Sie gelten dann als sauber und erscheinen hier nicht mehr. Neue Kampagnen-IDs erscheinen wieder als Befund. Sie können das über den Befunden mit „Zurücknehmen“ rückgängig machen.",
+        "AcceptAllConfirmText": "Sie gelten dann als sauber und erscheinen hier nicht mehr. Neue Kampagnen-IDs erscheinen wieder als Befund. Sie können das im Bericht Campaign Score mit „Zurücknehmen“ rückgängig machen.",
         "AcceptAllConfirmButton": "Alle als korrekt markieren",
         "AcceptedLine": "%s Kampagnenwerte sind für diese Website als korrekt markiert.",
         "AcceptedLineOne": "Ein Kampagnenwert ist für diese Website als korrekt markiert.",
@@ -150,6 +150,7 @@
         "AcceptedUndoConfirm": "Alle %s als korrekt markierten Werte dieser Website zurücknehmen?",
         "AcceptedUndoConfirmOne": "Den einen als korrekt markierten Wert dieser Website zurücknehmen?",
         "AcceptedUndoList": "Als korrekt markiert: %s",
+        "AcceptedUndoListOne": "Als korrekt markiert: %s",
         "AcceptedUndoConfirmText": "Damit werden alle als korrekt markierten Werte dieser Website zurückgenommen, auch die früher einzeln markierten. Sie werden wieder geprüft und erscheinen hier, wo sie nicht den Regeln folgen. Einzelne Werte markieren Sie mit „Als korrekt markieren“ erneut.",
         "AcceptedUndoConfirmTextOne": "Der Wert wird dann wieder geprüft und erscheint hier, wo er nicht den Regeln folgt.",
         "AcceptedUndoButton": "Alle zurücknehmen",

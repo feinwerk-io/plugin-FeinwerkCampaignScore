@@ -172,7 +172,8 @@ final class ScoreWidget
 
     /**
      * What the score card (report page) and the dashboard widget show for teams that name campaigns by ID: the answer,
-     * the names to mark as correct, or the trace of the website's ID pattern (Ui/IdPatternUi::cardKind(), widgetKind()).
+     * the names to mark as correct (also in the widget, the names from all findings), the trace of the website's ID
+     * pattern, or the values marked as correct with Take back (Ui/IdPatternUi::cardKind(), widgetKind(), cardLine()).
      * Only for admins, never embedded; the settings and the preview (from the analysis of this request) only where it
      * may show. Nothing on any error.
      *
@@ -209,23 +210,35 @@ final class ScoreWidget
                 ? IdPatternState::preview($key, $read)
                 : null;
 
+            $acceptedValues = array_values(array_map('strval', (array) ($rules['accepted_values'] ?? [])));
+            $acceptRoom = MeasurableSettings::MAX_ACCEPTED - count($acceptedValues);
+
             if ($asDashboardWidget) {
-                if (IdPatternUi::widgetKind(['noPattern' => $noPattern, 'hasNumbers' => true, 'scores' => $scores]) !== 'answer') {
-                    return $none;
+                // a mixed website: the names of digits only from all findings (the widget shows its top ones), read only
+                // where the ID pattern would lower the score (the same analysis of this request)
+                $idNames = [];
+                $acceptScores = null;
+                if ($scores !== null && !IdPatternUi::previewHelps($scores)) {
+                    $idNames = IdPatternUi::idNames(self::allFindings($idSite, $pageQuery));
+                    if (IdPatternUi::markAllFits($idNames, $acceptRoom)) {
+                        $acceptScores = IdPatternState::markAll($idSite, $key, $read, $idNames);
+                    }
                 }
-                return ['kind' => 'answer', 'card' => '', 'hint' => IdPatternUi::answer((int) $scores['id_names'], $percent($scores['score_with_id_pattern']),
-                    round((float) $scores['score_with_id_pattern']) >= 100, 'hint', $translate, $pageQuery)];
+                $state = ['noPattern' => $noPattern, 'hasNumbers' => true, 'scores' => $scores, 'idNames' => $idNames,
+                    'acceptRoom' => $acceptRoom, 'acceptScores' => $acceptScores];
+                $kind = IdPatternUi::widgetKind($state);
+
+                return ['kind' => $kind, 'card' => '', 'hint' => IdPatternUi::cardLine($kind, $state, 'hint', $translate, $percent, $pageQuery)];
             }
 
             $idNames = IdPatternUi::idNames($findings);
-            $acceptRoom = MeasurableSettings::MAX_ACCEPTED - count((array) ($rules['accepted_values'] ?? []));
             $acceptScores = null;
             if ($noPattern && $inCard && $scores !== null && !IdPatternUi::previewHelps($scores) && IdPatternUi::markAllFits($idNames, $acceptRoom)) {
                 // marking them all as correct, from the text that would be saved
-                $merged = MeasurableSettings::mergeAccepted((string) (new MeasurableSettings($idSite))->accepted->getValue(), $idNames);
-                $acceptScores = IdPatternState::compare($key, $read, ConventionFactory::forSite($idSite, ['accepted' => $merged]));
+                $acceptScores = IdPatternState::markAll($idSite, $key, $read, $idNames);
             }
-            $kind = IdPatternUi::cardKind([
+            $state = [
+                'pattern' => $pattern,
                 'ownIdPattern' => ($rules['name_pattern']['source'] ?? '') === 'website' && IdPatternUi::isIdPattern($pattern),
                 'noPattern' => $noPattern,
                 'inCard' => $inCard,
@@ -233,21 +246,45 @@ final class ScoreWidget
                 'idNames' => $idNames,
                 'acceptRoom' => $acceptRoom,
                 'acceptScores' => $acceptScores,
-            ]);
-            switch ($kind) {
-                case 'trace':
-                    return ['kind' => $kind, 'card' => IdPatternUi::trace($pattern, $translate, $pageQuery), 'hint' => ''];
-                case 'answer':
-                    return ['kind' => $kind, 'card' => IdPatternUi::answer((int) $scores['id_names'], $percent($scores['score_with_id_pattern']),
-                        round((float) $scores['score_with_id_pattern']) >= 100, 'card', $translate, $pageQuery), 'hint' => ''];
-                case 'numbers':
-                    return ['kind' => $kind, 'card' => IdPatternUi::numbersCard($idNames, $percent($acceptScores['score_after']), $translate, $pageQuery), 'hint' => ''];
+                // after "mark all": the values marked as correct with Take back, where they are all IDs
+                'accepted' => count($acceptedValues),
+                'acceptedIds' => IdPatternUi::allIds($acceptedValues),
+                'acceptedValues' => $acceptedValues,
+            ];
+            $kind = IdPatternUi::cardKind($state);
+            if ($kind !== null) {
+                return ['kind' => $kind, 'card' => IdPatternUi::cardLine($kind, $state, 'card', $translate, $percent, $pageQuery), 'hint' => ''];
             }
         } catch (\Throwable $e) {
             // nothing rather than a broken card
         }
 
         return $none;
+    }
+
+    /**
+     * All findings of the period on screen (the widget reads only its top ones), from the analysis the API made in this
+     * request, columns and metadata merged.
+     *
+     * @param array{period: string, date: string, segment: string} $pageQuery
+     * @return list<array<string, mixed>>
+     */
+    private static function allFindings(int $idSite, array $pageQuery): array
+    {
+        $table = \Piwik\API\Request::processRequest('FeinwerkCampaignScore.getFindings', [
+            'idSite' => $idSite,
+            'period' => $pageQuery['period'],
+            'date' => $pageQuery['date'],
+            'segment' => $pageQuery['segment'],
+            'filter_limit' => -1,
+            'format' => 'original',
+        ], []);
+        $rows = [];
+        foreach ($table instanceof \Piwik\DataTable ? $table->getRows() : [] as $row) {
+            $rows[] = $row->getColumns() + (array) $row->getMetadata();
+        }
+
+        return $rows;
     }
 
     /**

@@ -762,6 +762,12 @@
     line-height: 1.6;
 }
 
+/* on the report page Materialize's ".card .card-content p { margin: 0 }" outranks the rule above (UI review 2026-12-02
+   09:26 W2) */
+.card .card-content .fwcs-findings p.fwcs-idpattern {
+    margin-top: 8px;
+}
+
 /* the warning in the confirmation of the ID pattern, where the score would fall (F2); Matomo's modal sits outside the
    report */
 .ui-confirm .fwcs-dialog__warning {
@@ -772,6 +778,14 @@
    a findings table on its own (a dashboard) keeps it, and a browser without :has() shows both, never none */
 body:has(.fwcs-card .fwcs-idpattern--card) .fwcs-findings .fwcs-idpattern--question,
 body:has(.fwcs-card .fwcs-idpattern--card) .fwcs-findings .fwcs-idpattern--numbers {
+    display: none;
+}
+
+/* one way back on the report page (UI review 2026-12-02 proposal 1): where the card shows the website's ID pattern with
+   Remove or the values marked as correct with Take back, the line above the findings keeps its sentence and the link to
+   the website settings without a second button */
+body:has(.fwcs-card .fwcs-idpattern--trace) .fwcs-findings .fwcs-idpattern--status .fwcs-pattern-remove-btn,
+body:has(.fwcs-card .fwcs-idpattern--accepted-card) .fwcs-findings .fwcs-idpattern--accepted .fwcs-accepted-undo-btn {
     display: none;
 }
 
@@ -794,6 +808,12 @@ body:has(.fwcs-card .fwcs-idpattern--card) .fwcs-findings .fwcs-idpattern--numbe
     margin: 8px 0 0;
     font-size: 13px;
     line-height: 1.6;
+}
+
+/* on the report page Materialize's ".card .card-content p { margin: 0 }" outranks the rule above: a smaller step under
+   the basis line there (UI review 2026-12-02 09:03 W1) */
+.card .card-content .fwcs-card p.fwcs-idpattern {
+    margin-top: 4px;
 }
 
 .fwcs-card .fwcs-idpattern .fwcs-row-btn {
@@ -831,7 +851,8 @@ body:has(.fwcs-card .fwcs-idpattern--card) .fwcs-findings .fwcs-idpattern--numbe
 
 /* one prompt on a dashboard: where a findings widget that is not minimised asks already, the score widget's line goes
    (minimised widgets: .widget.hiddenContent, Matomo 5.0 to 6.x) */
-body:has(.widget:not(.hiddenContent) .fwcs-findings .fwcs-idpattern--question) .fwcs-card__idhint {
+body:has(.widget:not(.hiddenContent) .fwcs-findings .fwcs-idpattern--question) .fwcs-card__idhint,
+body:has(.widget:not(.hiddenContent) .fwcs-findings .fwcs-idpattern--numbers) .fwcs-card__idhint {
     display: none;
 }
 

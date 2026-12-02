@@ -52,6 +52,22 @@ final class IdPatternState
     }
 
     /**
+     * The score of the period now and after marking $names as correct, from the text that would be saved (the stored
+     * values plus the names, MeasurableSettings::mergeAccepted()): the one preview of "mark all" for the score card, the
+     * dashboard widget and the findings header. Null without an analysis.
+     *
+     * @param list<string> $names the values to mark, as getFindings lists them
+     * @param callable(): (array|null) $read
+     * @return array{score: float|null, score_after: float|null}|null
+     */
+    public static function markAll(int $idSite, string $key, callable $read, array $names): ?array
+    {
+        $merged = MeasurableSettings::mergeAccepted((string) (new MeasurableSettings($idSite))->accepted->getValue(), $names);
+
+        return self::compare($key, $read, ConventionFactory::forSite($idSite, ['accepted' => $merged]));
+    }
+
+    /**
      * The preview of one analysis; null where a pattern of the team's own is in force (the click never replaces it).
      * Pure.
      *

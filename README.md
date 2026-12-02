@@ -162,11 +162,15 @@ value of your choice.
   the button: in the score card where numbers cause most of the missing points, above the findings, and in the
   dashboard widget above its findings; else it asks. On a website that also uses readable campaign names, where the
   pattern would lower the score, or under a readable pattern, Campaign Score offers to mark all campaign
-  names of digits only (IDs) as correct instead, in the score card where that raises the score most, else above the
-  findings. These confirmations show the score of the period before and after. Afterwards the score card shows the
-  website's ID pattern with Remove, and the line above the findings names the pattern in force and the values marked as
-  correct, each of which can be taken back in one click (the values marked as correct all at once, also those marked
-  one by one earlier).
+  names of digits only (IDs) as correct instead, in the score card where numbers cause most of the missing points and
+  in the dashboard widget, else above the findings, each with the score the click reaches. Spellings that share a
+  finding with another spelling (202611 beside 2026-11) are left out: that finding keeps its own button. These
+  confirmations show the score of the period before and after. Where the website's own ID pattern is in force, the
+  score card shows it with Remove; where no pattern is in force and two or more values are marked as correct, all of
+  them IDs, the score card shows them with Take back. Otherwise the line above the findings offers these buttons. It
+  names the pattern in force and the values marked as correct, each of which can be taken back in one click (the
+  values marked as correct all at once, also those marked one by one earlier), and always links to the website
+  settings.
 
 **Settings per website** (admins of the website, **Administration → Websites → Manage**, edit the website; each
 description starts with "Feinwerk Campaign Score:"): *Campaign values marked as correct*, *Additional usual campaign

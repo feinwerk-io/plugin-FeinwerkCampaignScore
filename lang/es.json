@@ -1,7 +1,7 @@
 {
     "FeinwerkCampaignScore": {
         "AcceptConfirm": "¿Marcar «%s» como correcto para este sitio web?",
-        "AcceptConfirmText": "El valor contará como limpio y ya no aparecerá aquí. Puede deshacerlo en la configuración del sitio web, en «Valores de campaña correctos».",
+        "AcceptConfirmText": "El valor contará como limpio y ya no aparecerá aquí. Puede deshacerlo en el informe Campaign Score con «Deshacer» o en la configuración del sitio web, en «Valores de campaña correctos».",
         "AcceptFailed": "No se ha podido marcar el valor como correcto. Inténtelo de nuevo.",
         "AcceptRowAction": "Marcar como correcto",
         "AcceptRowActionFor": "Marcar como correcto: %s",
@@ -142,7 +142,7 @@
         "AcceptAllCardButton": "Marcar los %1$s como correctos: %2$s",
         "AcceptAllConfirm": "¿Marcar estos %s nombres de campaña como correctos para este sitio web?",
         "AcceptAllConfirmList": "Estos nombres de campaña solo contienen dígitos: %s",
-        "AcceptAllConfirmText": "Entonces cuentan como limpios y ya no aparecen aquí. Los nuevos ID de campaña vuelven a aparecer como hallazgos. Puede deshacerlo encima de los hallazgos con «Deshacer».",
+        "AcceptAllConfirmText": "Entonces cuentan como limpios y ya no aparecen aquí. Los nuevos ID de campaña vuelven a aparecer como hallazgos. Puede deshacerlo en el informe Campaign Score con «Deshacer».",
         "AcceptAllConfirmButton": "Marcar todos como correctos",
         "AcceptedLine": "%s valores de campaña están marcados como correctos para este sitio web.",
         "AcceptedLineOne": "Un valor de campaña está marcado como correcto para este sitio web.",
@@ -150,6 +150,7 @@
         "AcceptedUndoConfirm": "¿Deshacer los %s valores marcados como correctos de este sitio web?",
         "AcceptedUndoConfirmOne": "¿Deshacer el valor marcado como correcto de este sitio web?",
         "AcceptedUndoList": "Marcados como correctos: %s",
+        "AcceptedUndoListOne": "Marcado como correcto: %s",
         "AcceptedUndoConfirmText": "Así se deshacen todos los valores marcados como correctos de este sitio web, también los marcados uno a uno antes. Se vuelven a comprobar y aparecen aquí si no siguen las reglas. Puede volver a marcar valores con «Marcar como correcto».",
         "AcceptedUndoConfirmTextOne": "El valor se vuelve a comprobar y aparece aquí si no sigue las reglas.",
         "AcceptedUndoButton": "Deshacer todos",

@@ -1,7 +1,7 @@
 {
     "FeinwerkCampaignScore": {
         "AcceptConfirm": "Marquer « %s » comme correct pour ce site web ?",
-        "AcceptConfirmText": "La valeur est alors considérée comme propre et n'apparaît plus ici. Vous pouvez annuler cela dans les paramètres du site web, sous « Valeurs de campagne correctes ».",
+        "AcceptConfirmText": "La valeur est alors considérée comme propre et n'apparaît plus ici. Vous pouvez retirer ce marquage dans le rapport Campaign Score avec « Retirer le marquage » ou dans les paramètres du site web, sous « Valeurs de campagne correctes ».",
         "AcceptFailed": "La valeur n'a pas pu être marquée comme correcte. Veuillez réessayer.",
         "AcceptRowAction": "Marquer comme correct",
         "AcceptRowActionFor": "Marquer comme correct : %s",
@@ -142,7 +142,7 @@
         "AcceptAllCardButton": "Marquer les %1$s comme corrects : %2$s",
         "AcceptAllConfirm": "Marquer ces %s noms de campagne comme corrects pour ce site web ?",
         "AcceptAllConfirmList": "Ces noms de campagne ne contiennent que des chiffres : %s",
-        "AcceptAllConfirmText": "Ils sont alors considérés comme propres et n'apparaissent plus ici. Les nouveaux identifiants de campagne apparaissent de nouveau comme anomalies. Vous pouvez retirer ce marquage au-dessus des anomalies avec « Retirer le marquage ».",
+        "AcceptAllConfirmText": "Ils sont alors considérés comme propres et n'apparaissent plus ici. Les nouveaux identifiants de campagne apparaissent de nouveau comme anomalies. Vous pouvez retirer ce marquage dans le rapport Campaign Score avec « Retirer le marquage ».",
         "AcceptAllConfirmButton": "Tout marquer comme correct",
         "AcceptedLine": "%s valeurs de campagne sont marquées comme correctes pour ce site web.",
         "AcceptedLineOne": "Une valeur de campagne est marquée comme correcte pour ce site web.",
@@ -150,6 +150,7 @@
         "AcceptedUndoConfirm": "Retirer le marquage des %s valeurs marquées comme correctes pour ce site web ?",
         "AcceptedUndoConfirmOne": "Retirer le marquage de la valeur marquée comme correcte pour ce site web ?",
         "AcceptedUndoList": "Marquées comme correctes : %s",
+        "AcceptedUndoListOne": "Marquée comme correcte : %s",
         "AcceptedUndoConfirmText": "Le marquage de toutes les valeurs marquées comme correctes pour ce site web est alors retiré, y compris celles marquées une à une auparavant. Elles sont de nouveau vérifiées et apparaissent ici si elles ne suivent pas les règles. Vous pouvez marquer de nouveau des valeurs avec « Marquer comme correct ».",
         "AcceptedUndoConfirmTextOne": "La valeur est alors de nouveau vérifiée et apparaît ici si elle ne suit pas les règles.",
         "AcceptedUndoButton": "Tout retirer",

@@ -96,6 +96,14 @@ class IdPatternUiTest extends TestCase
         $own = IdPatternUi::headerLine(self::state(['rule' => ['value' => '^summer|&<x>', 'source' => 'website']]), self::URL, self::translate(), self::percent(), $page);
         $this->assertStringContainsString('[PatternStatusSite:<code>^summer|&amp;&lt;x&gt;</code>] <button type="button" class="fwcs-pattern-remove-btn fwcs-row-btn" data-period="week" data-date="2026-11-17">[PatternRemove]</button>', $own);
         $this->assertStringContainsString('<p class="fwcs-idpattern fwcs-idpattern--numbers">[NumbersLine:3]', $own, 'mark all under a readable pattern');
+        $this->assertStringContainsString('>[AcceptAllButton:3]</button>', $own, 'without a preview: the plain button');
+        // the score the click reaches on the header's button (UI review 2026-12-02 proposal 3), only where it rises
+        $withScore = IdPatternUi::headerLine(self::state(['rule' => ['value' => '^summer', 'source' => 'website'],
+            'acceptScores' => ['score' => 36.4, 'score_after' => 81.8]]), self::URL, self::translate(), self::percent(), $page);
+        $this->assertStringContainsString('>[AcceptAllCardButton:3|82 %]</button>', $withScore);
+        $flat = IdPatternUi::headerLine(self::state(['rule' => ['value' => '^summer', 'source' => 'website'],
+            'acceptScores' => ['score' => 36.4, 'score_after' => 36.4]]), self::URL, self::translate(), self::percent(), $page);
+        $this->assertStringContainsString('>[AcceptAllButton:3]</button>', $flat, 'no rise: no score on the button');
         $all = IdPatternUi::headerLine(self::state(['rule' => ['value' => '^summer', 'source' => 'all_websites'], 'numbers' => 0]), self::URL, self::translate(), self::percent());
         $this->assertStringContainsString('>[PatternSetOwn]</a>', $all);
         $this->assertStringNotContainsString('fwcs-pattern-remove-btn', $all, 'the pattern for all websites is not the website\'s to remove');
@@ -143,6 +151,15 @@ class IdPatternUiTest extends TestCase
             'equal: no answer in the card' => [null, ['scores' => self::EQUAL]],
             'equal, even where marking would raise it: no mark all (the header asks)' => [null, ['scores' => self::EQUAL, 'acceptScores' => $rises]],
             'unknown' => [null, ['scores' => null]],
+            // the way back where the click was (UI review 2026-12-02 proposal 1): after "mark all" the values in the card
+            'after mark all: the values marked as correct with Take back' => ['accepted', ['scores' => null, 'inCard' => false, 'accepted' => 3, 'acceptedIds' => true]],
+            'one value marked as correct, an ID: the way back of its row stays above the findings' => [null, ['scores' => null, 'inCard' => false, 'accepted' => 1, 'acceptedIds' => true]],
+            'values marked as correct that are not all IDs: the header keeps them' => [null, ['scores' => null, 'inCard' => false, 'accepted' => 3, 'acceptedIds' => false]],
+            'values marked as correct under a pattern: the header keeps them' => [null, ['noPattern' => false, 'accepted' => 3, 'acceptedIds' => true]],
+            'the answer comes first, the header keeps the marked values' => ['answer', ['accepted' => 1, 'acceptedIds' => true]],
+            'the trace comes first' => ['trace', ['ownIdPattern' => true, 'noPattern' => false, 'accepted' => 2, 'acceptedIds' => true]],
+            'mixed, numbers cause less than half: mark all stays above the findings' => [null, ['scores' => self::FALLS, 'acceptScores' => $rises, 'inCard' => false]],
+            'mark all comes before the values marked as correct' => ['numbers', ['scores' => self::FALLS, 'acceptScores' => $rises, 'accepted' => 2, 'acceptedIds' => true]],
         ];
         foreach ($cases as $name => [$expected, $s]) {
             $this->assertSame($expected, IdPatternUi::cardKind($s + $base), $name);
@@ -156,6 +173,37 @@ class IdPatternUiTest extends TestCase
         $this->assertNull(IdPatternUi::widgetKind(['noPattern' => true, 'hasNumbers' => false, 'scores' => self::RISES]));
         $this->assertNull(IdPatternUi::widgetKind(['noPattern' => false, 'hasNumbers' => true, 'scores' => self::RISES]));
         $this->assertNull(IdPatternUi::widgetKind(['noPattern' => true, 'hasNumbers' => true, 'scores' => ['id_names' => 0] + self::RISES]));
+        // a mixed website: mark all in the widget where it raises the score (UI review 2026-12-02 proposal 2)
+        $mixed = ['noPattern' => true, 'hasNumbers' => true, 'scores' => self::FALLS, 'idNames' => self::IDS, 'acceptRoom' => null,
+            'acceptScores' => ['score' => 54.5, 'score_after' => 100.0]];
+        $this->assertSame('numbers', IdPatternUi::widgetKind($mixed));
+        $this->assertNull(IdPatternUi::widgetKind(['acceptScores' => ['score' => 54.5, 'score_after' => 54.6]] + $mixed), 'no rise');
+        $this->assertNull(IdPatternUi::widgetKind(['idNames' => ['555001']] + $mixed), 'one name');
+        $this->assertNull(IdPatternUi::widgetKind(['acceptRoom' => 2] + $mixed), 'beyond the room');
+        $this->assertNull(IdPatternUi::widgetKind(['scores' => self::EQUAL] + $mixed), 'equal: the answer form only, no mark all');
+        $this->assertNull(IdPatternUi::widgetKind(['noPattern' => false] + $mixed), 'a pattern in force');
+    }
+
+    /** Each kind as the line of its place: the class decides what the stylesheet hides (card: --card, widget: --hint). */
+    public function test_the_line_of_each_kind_and_place(): void
+    {
+        $s = ['scores' => self::RISES, 'idNames' => ['987654', '555001'], 'acceptScores' => ['score' => 54.5, 'score_after' => 100.0],
+            'pattern' => '^[0-9]+$', 'acceptedValues' => ['987654', '555001']];
+        $cases = [
+            ['answer', 'card', 'fwcs-idpattern--card', 'fwcs-idpattern-btn', '[IdPatternCardButton:100 %]'],
+            ['answer', 'hint', 'fwcs-idpattern--hint', 'fwcs-idpattern-btn', '[IdPatternCardButton:100 %]'],
+            ['numbers', 'card', 'fwcs-idpattern--card', 'fwcs-accept-all-btn', '[AcceptAllCardButton:2|100 %]'],
+            ['numbers', 'hint', 'fwcs-idpattern--hint', 'fwcs-accept-all-btn', '[AcceptAllCardButton:2|100 %]'],
+            ['trace', 'card', 'fwcs-idpattern--trace', 'fwcs-pattern-remove-btn', '[PatternRemove]'],
+            ['accepted', 'card', 'fwcs-idpattern--accepted-card', 'fwcs-accepted-undo-btn', '[AcceptedUndo]'],
+        ];
+        foreach ($cases as [$kind, $place, $class, $button, $label]) {
+            $html = IdPatternUi::cardLine($kind, $s, $place, self::translate(), self::percent(), ['period' => 'week']);
+            $this->assertStringStartsWith('<p class="fwcs-idpattern ' . $class . '">', $html, "$kind in the $place");
+            $this->assertStringContainsString('<button type="button" class="' . $button . ' fwcs-row-btn"', $html, "$kind in the $place");
+            $this->assertStringContainsString('>' . $label . '</button>', $html, "$kind in the $place");
+        }
+        $this->assertSame('', IdPatternUi::cardLine(null, $s, 'card', self::translate(), self::percent()));
     }
 
     public function test_the_card_lines(): void
@@ -171,8 +219,14 @@ class IdPatternUiTest extends TestCase
         $this->assertSame(
             '<p class="fwcs-idpattern fwcs-idpattern--card"><span class="fwcs-idpattern__answer">[NumbersLine:2]</span> '
             . '<button type="button" class="fwcs-accept-all-btn fwcs-row-btn" data-values="[&quot;987654&quot;,&quot;555001&quot;]" data-period="week">[AcceptAllCardButton:2|100 %]</button></p>',
-            IdPatternUi::numbersCard(['987654', '555001'], '100 %', self::translate(), ['period' => 'week'])
+            IdPatternUi::numbersCard(['987654', '555001'], '100 %', 'card', self::translate(), ['period' => 'week'])
         );
+        $this->assertSame(
+            '<p class="fwcs-idpattern fwcs-idpattern--accepted-card">[AcceptedLine:2] <button type="button" class="fwcs-accepted-undo-btn fwcs-row-btn" '
+            . 'data-values="[&quot;987654&quot;,&quot;555001&quot;]" data-period="week">[AcceptedUndo]</button></p>',
+            IdPatternUi::acceptedCard(['987654', '555001'], self::translate(), ['period' => 'week'])
+        );
+        $this->assertStringContainsString('>[AcceptedLineOne] <button', IdPatternUi::acceptedCard(['987654'], self::translate()));
         $this->assertSame(
             '<p class="fwcs-idpattern fwcs-idpattern--trace">[IdPatternTrace:<code>^[0-9]+$</code>] '
             . '<button type="button" class="fwcs-pattern-remove-btn fwcs-row-btn" data-period="week">[PatternRemove]</button></p>',
@@ -219,18 +273,28 @@ class IdPatternUiTest extends TestCase
         $this->assertFalse(IdPatternUi::hasNumbers([['type' => 'pattern'], ['type' => 'format']]));
     }
 
-    /** The names counted as IDs are those the ID pattern makes clean: "2026-11" and "24/7" stay findings. */
+    /**
+     * "Mark all" takes the names of digits only of "Number only" findings with one spelling: "2026-11" and "24/7" stay
+     * findings, and a spelling that shares its finding with another ("202611" beside "2026-11") is never marked on the
+     * side (Peter, 2026-12-02, item 5).
+     */
     public function test_the_names_of_the_number_findings(): void
     {
         $rows = [
             ['type' => 'numeric', 'accept' => ['120212345678901234']],
             ['type' => 'numeric', 'accept' => ['2026-11', '202611']],
             ['type' => 'numeric', 'accept' => ['24/7', '202611']],
+            ['type' => 'numeric', 'accept' => ['0042', '42']],
+            ['type' => 'numeric', 'accept' => ['555001']],
+            ['type' => 'numeric', 'accept' => ['24/7']],
             ['type' => 'pattern', 'accept' => ['summer-sale']],
             ['type' => 'numeric'],
         ];
-        $this->assertSame(['120212345678901234', '2026-11', '202611', '24/7'], IdPatternUi::numberNames($rows), 'each once');
-        $this->assertSame(['120212345678901234', '202611'], IdPatternUi::idNames($rows));
+        $this->assertSame(['120212345678901234', '2026-11', '202611', '24/7', '0042', '42', '555001'], IdPatternUi::numberNames($rows), 'each once');
+        $this->assertSame(['120212345678901234', '555001'], IdPatternUi::idNames($rows));
+        $this->assertTrue(IdPatternUi::allIds(['987654', '555001']));
+        $this->assertFalse(IdPatternUi::allIds(['987654', 'e-mail']));
+        $this->assertFalse(IdPatternUi::allIds([]), 'none marked');
     }
 
     public function test_the_preview_helps_where_the_rounded_score_does_not_fall(): void
@@ -264,9 +328,18 @@ class IdPatternUiTest extends TestCase
         );
         // one prompt on a dashboard
         $this->assertStringContainsString(
-            "body:has(.widget:not(.hiddenContent) .fwcs-findings .fwcs-idpattern--question) .fwcs-card__idhint {\n    display: none;\n}",
+            "body:has(.widget:not(.hiddenContent) .fwcs-findings .fwcs-idpattern--question) .fwcs-card__idhint,\n"
+            . "body:has(.widget:not(.hiddenContent) .fwcs-findings .fwcs-idpattern--numbers) .fwcs-card__idhint {\n    display: none;\n}",
             $css
         );
+        // the way back where the click was (UI review 2026-12-02 proposal 1)
+        $this->assertStringContainsString(
+            "body:has(.fwcs-card .fwcs-idpattern--trace) .fwcs-findings .fwcs-idpattern--status .fwcs-pattern-remove-btn,\n"
+            . "body:has(.fwcs-card .fwcs-idpattern--accepted-card) .fwcs-findings .fwcs-idpattern--accepted .fwcs-accepted-undo-btn {\n    display: none;\n}",
+            $css
+        );
+        $this->assertStringContainsString(".card .card-content .fwcs-card p.fwcs-idpattern {\n    margin-top: 4px;\n}", $css, 'the step Materialize takes away');
+        $this->assertStringContainsString(".card .card-content .fwcs-findings p.fwcs-idpattern {\n    margin-top: 8px;\n}", $css, 'also above the findings');
         // the pattern in the text colour: Matomo's code colour is nearly white in light mode
         $this->assertStringContainsString(".fwcs-idpattern--trace code,\n.fwcs-idpattern--status code {\n    color: inherit;", $css);
         // the narrow layout by width, the dialog footer
@@ -311,16 +384,20 @@ class IdPatternUiTest extends TestCase
         $html = self::card(false, ['idQuestion' => $line]);
         $this->assertStringContainsString($line, $html, 'as built, not escaped twice');
         $this->assertGreaterThan(strpos($html, 'fwcs-card__basis'), strpos($html, 'fwcs-idpattern--card'));
+        // directly under it, before the checked field (UI review 2026-12-02 proposal 4)
+        $this->assertLessThan(strpos($html, 'fwcs-card__meta'), strpos($html, 'fwcs-idpattern--card'));
         $this->assertStringNotContainsString('fwcs-idpattern', self::card(false, []), 'nothing without it');
     }
 
-    /** D3: the widget's answer above its findings, so the rows below do not contradict it. */
+    /** D3: the widget's answer above its findings, so the rows below do not contradict it; under the basis line (09:26 W3). */
     public function test_the_widget_answers_above_its_findings(): void
     {
         $answer = IdPatternUi::answer(3, '100 %', true, 'hint', self::translate(), ['period' => 'day']);
         $html = self::card(true, ['idHint' => $answer]);
         $this->assertStringContainsString('<div class="fwcs-card__idhint">' . $answer . '</div>', $html);
         $this->assertLessThan(strpos($html, 'fwcs-card__problems-title'), strpos($html, 'fwcs-card__idhint'));
+        $this->assertGreaterThan(strpos($html, 'fwcs-card__basis'), strpos($html, 'fwcs-card__idhint'));
+        $this->assertLessThan(strpos($html, 'fwcs-card__meta'), strpos($html, 'fwcs-card__idhint'), 'before the checked field');
         $this->assertStringNotContainsString('fwcs-card__idhint', self::card(true, []));
     }
 
@@ -334,21 +411,30 @@ class IdPatternUiTest extends TestCase
             '$rules = ConventionFactory::rulesForSite($idSite);',
             'IdPatternState::preview($key, $read)',
             'IdPatternUi::widgetKind(',
-            '$kind = IdPatternUi::cardKind([',
+            '$kind = IdPatternUi::cardKind($state);',
             "'ownIdPattern' => (\$rules['name_pattern']['source'] ?? '') === 'website' && IdPatternUi::isIdPattern(\$pattern),",
-            // marking all as correct, from the text that would be saved
-            "MeasurableSettings::mergeAccepted((string) (new MeasurableSettings(\$idSite))->accepted->getValue(), \$idNames);",
-            "ConventionFactory::forSite(\$idSite, ['accepted' => \$merged])",
+            // marking all as correct, from the text that would be saved (IdPatternState::markAll)
+            '$acceptScores = IdPatternState::markAll($idSite, $key, $read, $idNames);',
+            // the widget: the names from all findings, read only where the ID pattern would lower the score
+            "if (\$scores !== null && !IdPatternUi::previewHelps(\$scores)) {\n                    \$idNames = IdPatternUi::idNames(self::allFindings(\$idSite, \$pageQuery));",
+            "'filter_limit' => -1,",
+            // after mark all: the values marked as correct in the card where all are IDs
+            "'acceptedIds' => IdPatternUi::allIds(\$acceptedValues),",
             // W3: where the card answers that the names are IDs, the guide says nothing about missing points
             "&& \$idUi['kind'] !== 'answer'",
-            // the class of each place (the card's hides the header's line), and the score marking reaches on the button
-            "round((float) \$scores['score_with_id_pattern']) >= 100, 'hint', \$translate, \$pageQuery)",
-            "round((float) \$scores['score_with_id_pattern']) >= 100, 'card', \$translate, \$pageQuery)",
-            "IdPatternUi::numbersCard(\$idNames, \$percent(\$acceptScores['score_after']), \$translate, \$pageQuery)",
+            // the class of each place (the card's hides the header's line)
+            "'hint' => IdPatternUi::cardLine(\$kind, \$state, 'hint', \$translate, \$percent, \$pageQuery)",
+            "'card' => IdPatternUi::cardLine(\$kind, \$state, 'card', \$translate, \$percent, \$pageQuery)",
             // the preview on the report page only where numbers cause most of the missing points
             '$scores = $noPattern && IdPatternUi::hasNumbers($findings) && ($asDashboardWidget || $inCard)',
         ] as $needle) {
             $this->assertStringContainsString($needle, $source, $needle);
         }
+        $state = (string) file_get_contents((string) (new \ReflectionClass(\Piwik\Plugins\FeinwerkCampaignScore\Data\IdPatternState::class))->getFileName());
+        $this->assertStringContainsString("MeasurableSettings::mergeAccepted((string) (new MeasurableSettings(\$idSite))->accepted->getValue(), \$names);", $state);
+        $this->assertStringContainsString("return self::compare(\$key, \$read, ConventionFactory::forSite(\$idSite, ['accepted' => \$merged]));", $state);
+        $findings = (string) file_get_contents((string) (new \ReflectionClass(\Piwik\Plugins\FeinwerkCampaignScore\Reports\GetFindings::class))->getFileName());
+        $this->assertStringContainsString("if (\$rule !== false && in_array('numbers', IdPatternUi::headerKinds(\$state), true)) {\n"
+            . "                \$state['acceptScores'] = IdPatternState::markAll(\$idSite, \$key, \$read, \$idNames);", $findings, 'the header preview only where its line shows');
     }
 }

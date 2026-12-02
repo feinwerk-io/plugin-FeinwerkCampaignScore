@@ -467,7 +467,8 @@
             }
             // one value: its own words and button ("Take back", not "Take back all"); a dialog keeps the labels of its class
             var one = values.length === 1;
-            var text = [translate('AcceptedUndoList', [listed(values, true)]), translate(one ? 'AcceptedUndoConfirmTextOne' : 'AcceptedUndoConfirmText')];
+            var text = [translate(one ? 'AcceptedUndoListOne' : 'AcceptedUndoList', [listed(values, true)]),
+                translate(one ? 'AcceptedUndoConfirmTextOne' : 'AcceptedUndoConfirmText')];
             var score = scoreSentence(answer.score, answer.score_after, '');
             if (score) {
                 text.unshift(score);

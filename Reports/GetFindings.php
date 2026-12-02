@@ -166,25 +166,30 @@ class GetFindings extends Report
             $segment = (string) (\Piwik\API\Request::getRawSegmentFromRequest() ?: '');
             $numbers = (int) ($counts[Finding::NUMERIC] ?? 0);
             // the preview only where the question may show: from the analysis typeCounts() made, so no second read
+            $key = AnalysisRegistry::key($idSite, $period, $date, $segment);
+            $read = static function () use ($idSite, $period, $date, $segment): ?array {
+                return IdPatternState::read($idSite, $period, $date, $segment);
+            };
             $scores = $rule !== false && $numbers > 0 && IdPatternUi::noPattern(['name_pattern' => $rule])
-                ? IdPatternState::preview(
-                    AnalysisRegistry::key($idSite, $period, $date, $segment),
-                    static function () use ($idSite, $period, $date, $segment): ?array {
-                        return IdPatternState::read($idSite, $period, $date, $segment);
-                    }
-                )
+                ? IdPatternState::preview($key, $read)
                 : null;
+            $state = [
+                'canAccept' => $canAccept,
+                'rule' => is_array($rule) ? $rule : null,
+                'numbers' => $numbers,
+                'idNames' => $idNames,
+                'acceptRoom' => $acceptRoom,
+                'scores' => $scores,
+                'accepted' => count($acceptedValues),
+                'acceptedValues' => $acceptedValues,
+                'hasForm' => true,
+            ];
+            // the score "mark all" reaches, on its button: only where the line shows (UI review 2026-12-02 proposal 3)
+            if ($rule !== false && in_array('numbers', IdPatternUi::headerKinds($state), true)) {
+                $state['acceptScores'] = IdPatternState::markAll($idSite, $key, $read, $idNames);
+            }
             $view->config->show_header_message .= $rule === false ? '' : IdPatternUi::headerLine(
-                [
-                    'canAccept' => $canAccept,
-                    'rule' => is_array($rule) ? $rule : null,
-                    'numbers' => $numbers,
-                    'idNames' => $idNames,
-                    'acceptRoom' => $acceptRoom,
-                    'scores' => $scores,
-                    'accepted' => count($acceptedValues),
-                    'acceptedValues' => $acceptedValues,
-                ],
+                $state,
                 self::settingsUrl($idSite, $period, $date),
                 [Piwik::class, 'translate'],
                 static function (float $percent): string {

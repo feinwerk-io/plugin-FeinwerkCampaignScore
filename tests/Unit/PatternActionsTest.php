@@ -215,7 +215,7 @@ class PatternActionsTest extends TestCase
         $keys = [];
         $plugin->getClientSideTranslationKeys($keys);
         foreach (['AcceptAllConfirm', 'AcceptAllConfirmText', 'AcceptAllConfirmButton', 'PatternRemoveConfirm', 'PatternRemoveConfirmText',
-            'PatternRemoveConfirmTextAll', 'PatternRemoveButton', 'PatternRemoveFailed', 'AcceptAllConfirmList', 'AcceptedUndoConfirm', 'AcceptedUndoConfirmOne', 'AcceptedUndoConfirmTextOne', 'AcceptedUndo',
+            'PatternRemoveConfirmTextAll', 'PatternRemoveButton', 'PatternRemoveFailed', 'AcceptAllConfirmList', 'AcceptedUndoConfirm', 'AcceptedUndoConfirmOne', 'AcceptedUndoConfirmTextOne', 'AcceptedUndo', 'AcceptedUndoListOne',
             'AcceptedUndoConfirmText', 'AcceptedUndoList', 'AcceptedUndoButton', 'AcceptedUndoFailed'] as $key) {
             $this->assertContains('FeinwerkCampaignScore_' . $key, $keys);
         }
