@@ -153,6 +153,8 @@ final class ScoreWidget
                 return (string) $formatter->formatNumber($number, 1, 0);
             })
             : null;
+        // the rows the next step counts, tinted after the jump (D2)
+        $view->nextStepRows = min(ScoreCard::NEXT_STEP, count($findings));
         // no campaign visits: one click to a score (UI review 2026-11-25 D6). The latest of the periods before that has
         // a score, else the month (only when it has campaign visits) or the year of the same date
         $view->longerPeriodUrl = '';

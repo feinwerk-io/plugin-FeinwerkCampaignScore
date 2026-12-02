@@ -244,8 +244,10 @@ class IdPatternUiTest extends TestCase
         $problems = [['hint' => 'readable'], ['hint' => 'readable'], ['hint' => '', 'suggestion' => 'x'], ['hint' => 'readable']];
         $findings = [['type' => 'numeric', 'accept' => ['987654']], ['type' => 'numeric', 'accept' => ['2026-11']],
             ['type' => 'numeric', 'accept' => ['555001']], ['type' => 'pattern', 'accept' => ['555002']]];
-        $this->assertSame(['[HintNumericMarkAll:2]', 'readable', '', 'readable'],
-            array_column(IdPatternUi::problemHints($problems, $findings, 'markAll', 2, self::translate()), 'hint'));
+        $hinted = IdPatternUi::problemHints($problems, $findings, 'markAll', 2, self::translate());
+        $this->assertSame(['', 'readable', '', 'readable'], array_column($hinted, 'hint'), 'a covered row loses its usual hint (D4)');
+        $this->assertSame('[HintNumericMarkAll:2]', $hinted[0]['offerHint'], 'and names the offer where it sits in the other widget');
+        $this->assertArrayNotHasKey('offerHint', $hinted[1]);
         $this->assertSame($problems, IdPatternUi::problemHints($problems, $findings, '', 2, self::translate()), 'no offer');
     }
 
@@ -446,13 +448,67 @@ class IdPatternUiTest extends TestCase
         ]);
     }
 
+    /** The page's offer as the button of a covered row (D3): label and confirmation as above the findings. */
+    public function test_the_offer_as_a_row_button(): void
+    {
+        $page = ['period' => 'week', 'date' => '2026-11-17'];
+        $this->assertSame(
+            '<button type="button" class="fwcs-accept-all-btn fwcs-row-btn" data-values="[&quot;987654&quot;,&quot;555001&quot;]" data-period="week" data-date="2026-11-17">[AcceptAllCardButton:2|82 %]</button>',
+            IdPatternUi::offerButton('markAll', ['idNames' => ['987654', '555001'], 'acceptScores' => ['score' => 36.4, 'score_after' => 81.8]], self::translate(), self::percent(), $page)
+        );
+        $this->assertStringContainsString('>[AcceptAllButton:2]</button>', IdPatternUi::offerButton('markAll', ['idNames' => ['987654', '555001']], self::translate(), self::percent()), 'no preview: the plain label');
+        $this->assertSame(
+            '<button type="button" class="fwcs-idpattern-btn fwcs-row-btn" data-period="week" data-date="2026-11-17">[IdPatternCardButton:100 %]</button>',
+            IdPatternUi::offerButton('pattern', ['scores' => self::RISES], self::translate(), self::percent(), $page)
+        );
+        $this->assertStringContainsString('>[IdPatternButton]</button>', IdPatternUi::offerButton('pattern', ['scores' => self::EQUAL], self::translate(), self::percent()), 'the question: the plain label');
+        $this->assertSame('', IdPatternUi::offerButton('', ['scores' => self::RISES], self::translate(), self::percent()));
+        $this->assertStringContainsString('>[AcceptAllButton:2]</button>', IdPatternUi::offerButton('markAll', ['idNames' => ['987654', '555001'],
+            'acceptScores' => ['score' => 36.4, 'score_after' => 36.4]], self::translate(), self::percent()), 'no rise: the plain label');
+        $this->assertStringContainsString('>[IdPatternButton]</button>', IdPatternUi::offerButton('pattern', ['scores' => ['id_names' => 0] + self::RISES],
+            self::translate(), self::percent()), 'clears no name: the plain label');
+        $this->assertSame('<button type="button" class="fwcs-accept-all-btn fwcs-row-btn" data-period="week">[AcceptAllButton:2]</button>',
+            IdPatternUi::offerButton('markAll', ['idNames' => ['987654', '555001']], self::translate(), self::percent(), ['period' => 'week'], false), 'a row: no list');
+    }
+
+    /** D4: the widget's offer hint is rendered, the stylesheet shows it only where a findings widget asks. */
+    public function test_the_widget_names_the_offer_only_for_the_other_widget(): void
+    {
+        $problem = ['points' => '+24.2', 'problem' => 'Number only', 'field' => 'Campaign name', 'value' => '987654', 'visits' => '40',
+            'suggestion' => '', 'hint' => '', 'offerHint' => 'An ID? Use "Mark all 3 as correct".'];
+        $html = self::card(true, ['card' => ['hasData' => true, 'score' => '55%', 'level' => 'poor', 'verdict' => 'Poor', 'basis' => 'b', 'delta' => null,
+            'fixed' => null, 'lostPoints' => [], 'lostTitle' => '', 'fields' => 'f', 'unchecked' => null, 'hint' => null,
+            'topPoints' => null, 'noData' => '', 'noDataHint' => '', 'problems' => [$problem]]]);
+        $this->assertStringContainsString('Number only (Campaign name)<span class="fwcs-card__offerhint"> <span aria-hidden="true">&rarr;</span>&nbsp;'
+            . '<span class="fwcs-card__hint">An ID? Use &quot;Mark all 3 as correct&quot;.</span></span>', $html);
+        $css = (string) file_get_contents(__DIR__ . '/../../../stylesheets/campaignscore.css');
+        $this->assertStringContainsString(".fwcs-card__offerhint {\n    display: none;\n}", $css);
+        $this->assertStringContainsString("body:has(.widget:not(.hiddenContent) .fwcs-findings .fwcs-idpattern--numbers) .fwcs-card__offerhint {\n    display: inline;\n}", $css);
+        // D2: the counted rows tinted, calm without motion
+        $this->assertStringContainsString(".fwcs-findings tr.fwcs-flash > td:first-child {\n    animation: fwcs-flash 2.4s ease-out;\n}", $css);
+        $this->assertStringNotContainsString('background-color: var(--fwcs-flash', $css, 'no fill: the buttons keep their contrast');
+        $this->assertStringContainsString("@media (prefers-reduced-motion: reduce) {\n    .fwcs-findings tr.fwcs-flash > td:first-child {\n        animation: fwcs-flash-hold 2.4s step-end;", $css,
+            'held without movement');
+        $this->assertStringContainsString(".fwcs-findings td .fwcs-row-btn {\n    min-height: 24px;", $css);
+        $this->assertStringContainsString("    .fwcs-findings .fwcs-row-btn,\n    .fwcs-findings td .fwcs-row-btn,\n    .fwcs-card .fwcs-idpattern .fwcs-row-btn {\n        min-height: 32px;", $css,
+            'on phones 32px, also for the row buttons');
+        $this->assertStringContainsString("body:has(.widget:not(.hiddenContent) .fwcs-findings .fwcs-idpattern--question) .fwcs-card__offerhint,", $css);
+        $this->assertStringContainsString(".fwcs-findings .fwcs-row-btn[disabled],", $css, 'the row buttons look busy too');
+        $widget = (string) file_get_contents(__DIR__ . '/../../../Ui/ScoreWidget.php');
+        $this->assertStringContainsString('$view->nextStepRows = min(ScoreCard::NEXT_STEP, count($findings));', $widget);
+        $js = (string) file_get_contents(__DIR__ . '/../../../javascripts/findings.js');
+        $this->assertStringContainsString("var count = byPoints ? parseInt(button.getAttribute('data-rows') || '0', 10) : 0;", $js);
+    }
+
     /** The next step in the card: under the basis line, with the button to the findings (Peter, 2026-12-02, item 6). */
     public function test_the_card_names_its_next_step(): void
     {
         $html = self::card(false, ['nextStep' => 'Fixing the top 3 findings brings up to +35.2 points.']);
         $this->assertStringContainsString('<p class="fwcs-idpattern fwcs-idpattern--next"><span class="fwcs-idpattern__answer">Fixing the top 3 findings brings up to +35.2 points.</span>', $html);
         $this->assertStringContainsString('<button type="button" class="fwcs-show-findings fwcs-row-btn" data-label="[FeinwerkCampaignScore_FindingsReport]">'
-            . '[FeinwerkCampaignScore_CardNextStepShow]</button>', $html);
+            . '[FeinwerkCampaignScore_CardNextStepShow]</button>', str_replace(' data-rows="3"', '', $html));
+        $this->assertStringContainsString('data-rows="3">', $html, 'the rows the sentence counts, for the tint (D2)');
+        $this->assertStringContainsString('data-rows="2">', self::card(false, ['nextStep' => 'x', 'nextStepRows' => 2]));
         $this->assertGreaterThan(strpos($html, 'fwcs-card__basis'), strpos($html, 'fwcs-idpattern--next'));
         $this->assertLessThan(strpos($html, 'fwcs-card__meta'), strpos($html, 'fwcs-idpattern--next'));
         $this->assertStringNotContainsString('fwcs-show-findings', self::card(false, []));

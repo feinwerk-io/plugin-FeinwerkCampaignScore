@@ -173,8 +173,8 @@ value of your choice.
   the dashboard shows these lines. Otherwise the line above the findings offers these buttons. It names the pattern
   in force and the values marked as correct, each of which can be taken back in one click (the values marked as
   correct all at once, also those marked one by one earlier), and always links to the website settings. Where the
-  page offers a way for IDs, the "Number only" findings it covers name that button instead of advising a readable
-  name.
+  page offers a way for IDs, the "Number only" findings it covers carry that button in their row ("Only this value"
+  beside it marks a single value); in the dashboard widget they name it where it sits in the findings widget.
 
 **Settings per website** (admins of the website, **Administration → Websites → Manage**, edit the website; each
 description starts with "Feinwerk Campaign Score:"): *Campaign values marked as correct*, *Additional usual campaign

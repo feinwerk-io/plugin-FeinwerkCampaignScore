@@ -1,5 +1,11 @@
 # Changelog
 
+## 6.13.0
+
+- The findings the page's offer for IDs covers carry its button right in their row ("Mark all 3 as correct: 82%" or "Count IDs as intended: 100%"), with the same confirmation; "Only this value" beside "Mark all" marks a single value as correct, by keyboard too.
+- "Go to the findings" in the score card marks the findings it counts for a moment with a bar at the row's edge, held without movement where the system asks for less motion.
+- In the dashboard widget the top findings name the offer's button only where it sits in the findings widget next to it; where the widget shows the offer itself, they read "Number only (Campaign name)".
+
 ## 6.12.0
 
 - The dashboard widget shows the way back after its own click, as the score card does: the website's ID pattern with Remove, or the values marked as correct (two or more, all of them IDs) with Take back. Where a findings widget on the same dashboard shows its own line, it stays quiet.

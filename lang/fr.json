@@ -5,6 +5,8 @@
         "AcceptFailed": "La valeur n'a pas pu être marquée comme correcte. Veuillez réessayer.",
         "AcceptRowAction": "Marquer comme correct",
         "AcceptRowActionFor": "Marquer comme correct : %s",
+        "AcceptOnlyThis": "Seulement cette valeur",
+        "AcceptOnlyThisFor": "Seulement cette valeur : %s",
         "AddMediumAction": "Ajouter aux supports habituels",
         "AddMediumActionTooltip": "Considérer désormais ce support comme habituel pour ce site web",
         "AddMediumActionFor": "Ajouter aux supports habituels : %s",

@@ -147,9 +147,11 @@ class GetFindings extends Report
         // website, where the ID pattern would lower the score, one button for all names without letters (proposal 2;
         // Peter, 2026-12-01: "go den empfehlungen folgen"). The pattern in force decides: the website's, else the one for
         // all websites. Not in embedded widgets (Widgetize, disableLink=1): they link nowhere into Matomo
-        // the offer for IDs above the findings, for the hint of their "Number only" rows (Peter, 2026-12-02, item 7)
+        // the offer for IDs above the findings, as the button of the "Number only" rows it covers (Peter, 2026-12-02: item
+        // 7, then "go auch für d2 - d4", D3)
         $idOffer = '';
-        $markAll = 0;
+        $offerButton = '';
+        $onlyLabel = Piwik::translate('FeinwerkCampaignScore_AcceptOnlyThis');
         if ($canAccept && !FeedbackBar::isEmbedded(Piwik::getModule(), Common::getRequestVar('disableLink', 0, 'int'))) {
             $period = Common::getRequestVar('period', 'day', 'string');
             $date = Common::getRequestVar('date', 'yesterday', 'string');
@@ -193,20 +195,23 @@ class GetFindings extends Report
                 $state['acceptScores'] = IdPatternState::markAll($idSite, $key, $read, $idNames);
             }
             $idOffer = IdPatternUi::idOffer($kinds);
-            $markAll = count($idNames);
+            $formatPercent = static function (float $percent): string {
+                return (string) NumberFormatter::getInstance()->formatPercent((int) round($percent), 0);
+            };
+            $pageQuery = ['period' => $period, 'date' => $date, 'segment' => $segment];
+            // the rows the offer covers carry its button (Peter, 2026-12-02: "go auch für d2 - d4", D3)
+            $offerButton = IdPatternUi::offerButton($idOffer, $state, [Piwik::class, 'translate'], $formatPercent, $pageQuery, false);
             $view->config->show_header_message .= $rule === false ? '' : IdPatternUi::headerLine(
                 $state,
                 self::settingsUrl($idSite, $period, $date),
                 [Piwik::class, 'translate'],
-                static function (float $percent): string {
-                    return (string) NumberFormatter::getInstance()->formatPercent((int) round($percent), 0);
-                },
-                ['period' => $period, 'date' => $date, 'segment' => $segment]
+                $formatPercent,
+                $pageQuery
             );
         }
 
         // readable texts only in the HTML table (as columns there); the API keeps the codes as metadata and the plain label
-        $view->config->filters[] = static function (DataTable $table) use ($canAccept, $acceptLabel, $acceptTitle, $mediumLabel, $mediumTitle, $separator, $idOffer, $markAll) {
+        $view->config->filters[] = static function (DataTable $table) use ($canAccept, $acceptLabel, $acceptTitle, $mediumLabel, $mediumTitle, $separator, $idOffer, $offerButton, $onlyLabel) {
             $formatter = NumberFormatter::getInstance();
             $formatNumber = static function ($number) use ($formatter): string {
                 return (string) $formatter->formatNumber($number);
@@ -252,12 +257,20 @@ class GetFindings extends Report
                             $row->setMetadata('usual_medium', $usual);
                             $shown = implode(', ', $usual);
                         }
-                        $inlineFix = self::adminFix($type, (string) $row->getMetadata('field'), self::acceptButton(
-                            $medium ? $mediumLabel : $acceptLabel,
+                        // a row the page's offer for IDs covers: its button (D3), and this one value alone with a small
+                        // button, also by keyboard (Matomo's row actions open on hover or tap only)
+                        $covered = $offerButton !== '' && IdPatternUi::rowHintKey($type, array_map('strval', $accept), $idOffer) !== null;
+                        // "Only this value" beside "Mark all", "Mark as correct" beside the ID pattern (14:25 W2); its
+                        // name for screen readers and voice control starts with what it shows (14:25 F2)
+                        $only = $covered && $idOffer === 'markAll';
+                        $single = self::acceptButton(
+                            $medium ? $mediumLabel : ($only ? $onlyLabel : $acceptLabel),
                             $medium ? $mediumTitle : $acceptTitle,
-                            Piwik::translate($medium ? 'FeinwerkCampaignScore_AddMediumActionFor' : 'FeinwerkCampaignScore_AcceptRowActionFor', [$shown]),
+                            Piwik::translate($medium ? 'FeinwerkCampaignScore_AddMediumActionFor'
+                                : ($only ? 'FeinwerkCampaignScore_AcceptOnlyThisFor' : 'FeinwerkCampaignScore_AcceptRowActionFor'), [$shown]),
                             $medium ? 'fwcs-medium-btn' : 'fwcs-accept-btn'
-                        ), $translate, IdPatternUi::rowHint($type, array_map('strval', $accept), $idOffer, $markAll, $translate));
+                        );
+                        $inlineFix = $covered ? $offerButton . ' ' . $single : self::adminFix($type, (string) $row->getMetadata('field'), $single, $translate);
                     } else {
                         $inlineFix = '<span class="fwcs-hint">'
                             . htmlspecialchars(FindingTexts::hint($type, (string) $row->getMetadata('field'), $translate), ENT_QUOTES) . '</span>';
@@ -324,18 +337,17 @@ class GetFindings extends Report
      * hint escaped, the button as acceptButton() built it. Pure.
      *
      * The way out for teams that name campaigns by ID is the line above the table (Ui/IdPatternUi), not a link in every
-     * row (UI review 2026-12-01 D1); where that line offers it, the hint names its button (Ui/IdPatternUi::rowHint()).
+     * row (UI review 2026-12-01 D1); the rows that line's offer covers carry its button instead (configureView(), D3).
      *
      * @param callable(string): string $translate
-     * @param string|null $hint the hint where the page offers a way for IDs, as text; null: the usual one
      */
-    public static function adminFix(string $type, string $field, string $button, callable $translate, ?string $hint = null): string
+    public static function adminFix(string $type, string $field, string $button, callable $translate): string
     {
         if ($type !== Finding::NUMERIC) {
             return $button;
         }
         return '<span class="fwcs-hint fwcs-hint--before">'
-            . htmlspecialchars($hint ?? FindingTexts::hint($type, $field, $translate), ENT_QUOTES) . '</span>' . $button;
+            . htmlspecialchars(FindingTexts::hint($type, $field, $translate), ENT_QUOTES) . '</span>' . $button;
     }
 
     /** The edit form of the website in Matomo's website management; '' without a website. Pure. */

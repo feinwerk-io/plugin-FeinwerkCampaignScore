@@ -390,6 +390,14 @@
     cursor: pointer;
 }
 
+/* the buttons of a row: 24px targets, 8px apart and 4px when they wrap, the text from the left (a wrapped "100 %" stays
+   with its words; UI review 2026-12-02 14:25 W1, W3, W4) */
+.fwcs-findings td .fwcs-row-btn {
+    min-height: 24px;
+    margin: 2px 8px 2px 0;
+    text-align: left;
+}
+
 .fwcs-findings .fwcs-row-btn:hover,
 .fwcs-findings .fwcs-row-btn:focus,
 .fwcs-card .fwcs-idpattern .fwcs-row-btn:hover,
@@ -862,6 +870,7 @@ body:has(.widget:not(.hiddenContent) .fwcs-findings .fwcs-idpattern--accepted) .
 
 /* the ID question's buttons while their dry run reads the reports (W2 of the 18:11 review: no busy look) */
 .fwcs-findings .fwcs-idpattern .fwcs-row-btn[disabled],
+.fwcs-findings .fwcs-row-btn[disabled],
 .fwcs-card .fwcs-idpattern .fwcs-row-btn[disabled] {
     opacity: .6;
     cursor: progress;
@@ -957,8 +966,9 @@ body:has(.widget:not(.hiddenContent) .fwcs-findings .fwcs-idpattern--accepted) .
         display: none;
     }
 
-    /* easier to hit with a finger (UI review 2026-11-29 W9) */
+    /* easier to hit with a finger (UI review 2026-11-29 W9), also over the 24px of the row's buttons */
     .fwcs-findings .fwcs-row-btn,
+    .fwcs-findings td .fwcs-row-btn,
     .fwcs-card .fwcs-idpattern .fwcs-row-btn {
         min-height: 32px;
     }
@@ -1013,4 +1023,46 @@ body:has(.widget:not(.hiddenContent) .fwcs-findings .fwcs-idpattern--accepted) .
 
 .fwcs-findings.fwcs-findings--narrow .fwcs-fix-inline:empty {
     display: none;
+}
+
+/* the rows the card's next step counts, marked for a moment after the jump (D2): a bar in the link colour at the row's
+   left edge, no fill, so the row's buttons keep their contrast (UI review 2026-12-02 14:25 F1: any fill took the link
+   colour under 4.5:1). Held about 1.2 s, then faded; without motion held 2.4 s, then gone. As an animated value, as the
+   cells carry Matomo's own styles */
+.fwcs-findings tr.fwcs-flash > td:first-child {
+    animation: fwcs-flash 2.4s ease-out;
+}
+
+@keyframes fwcs-flash {
+    0%,
+    50% {
+        box-shadow: inset 3px 0 0 var(--theme-color-link, #1976d2);
+    }
+    100% {
+        box-shadow: inset 3px 0 0 transparent;
+    }
+}
+
+@keyframes fwcs-flash-hold {
+    from,
+    to {
+        box-shadow: inset 3px 0 0 var(--theme-color-link, #1976d2);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fwcs-findings tr.fwcs-flash > td:first-child {
+        animation: fwcs-flash-hold 2.4s step-end;
+    }
+}
+
+/* the widget's rows name the offer's button only where it sits in the other widget (D4): where a findings widget on the
+   dashboard asks, the widget's own line is hidden and its rows name the button; else they read "Number only (...)" */
+.fwcs-card__offerhint {
+    display: none;
+}
+
+body:has(.widget:not(.hiddenContent) .fwcs-findings .fwcs-idpattern--question) .fwcs-card__offerhint,
+body:has(.widget:not(.hiddenContent) .fwcs-findings .fwcs-idpattern--numbers) .fwcs-card__offerhint {
+    display: inline;
 }
