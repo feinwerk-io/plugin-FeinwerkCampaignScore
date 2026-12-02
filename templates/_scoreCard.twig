@@ -40,8 +40,8 @@
                     </div>
                 {% endif %}
                 <div class="fwcs-card__meta">{{ card.fields }}{% if card.unchecked %} {{ card.unchecked }}{% endif %}</div>
-                {# teams that name campaigns by ID, where numbers cause most of the missing points: the question with its
-                   button, built and escaped by Ui/IdPatternUi::question() (UI review 2026-12-01 D4) #}
+                {# teams that name campaigns by ID, where numbers cause most of the missing points and the click raises the
+                   score: the answer first, built and escaped by Ui/IdPatternUi::cardAnswer() (proposal 1) #}
                 {% if idQuestion|default %}{{ idQuestion|raw }}{% endif %}
                 {% if split|default and downloads is not empty %}
                     {# beside the guide: the correction list under this text; the convention export is a step of the
@@ -88,8 +88,9 @@
                 {% endfor %}
             </ul>
         {% endif %}
-        {# a number among the top findings and no pattern: the way to the one click on the report page (D3) #}
-        {% if idHint|default %}<div class="fwcs-card__meta fwcs-card__idhint"><a href="{{ idHint.url }}">{{ idHint.text }}</a></div>{% endif %}
+        {# a number among the top findings, no pattern, and the click raises the score: a button that opens the
+           confirmation here, built and escaped by Ui/IdPatternUi::widgetButton() (proposal 3) #}
+        {% if idHint|default %}<div class="fwcs-card__meta fwcs-card__idhint">{{ idHint|raw }}</div>{% endif %}
         {% if reportUrl %}<a class="fwcs-card__link" href="{{ reportUrl }}">{{ 'FeinwerkCampaignScore_ShowAllFindings'|translate }}</a>{% endif %}
     {% endif %}
 

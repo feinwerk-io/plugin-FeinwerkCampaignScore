@@ -101,7 +101,7 @@ and content, which hold free text, it is a spelling that is in use. Rows without
 | Separator | A value with the other separator than your convention, or one that mixes hyphen and underscore, such as "black-friday_2026". | The value with the right separator |
 | Outside the pattern | A campaign name that does not match the pattern of your convention. | Rename it to fit the pattern |
 | Missing value | Campaign visits without a campaign name, source or medium (with Marketing Campaigns Reporting). | Add the missing parameter to the links |
-| Number only | A campaign name without letters, such as "12345", "2026-11" or an ad platform's campaign ID. It says nothing in your reports. Where the pattern for campaign names allows only IDs (no names such as summer-sale), the pattern decides instead: a number that matches it is intended. The check can also be switched off in the settings for all websites. | Use a readable campaign name (admins can also mark it as correct; where all campaign names of the website are IDs, Campaign Score offers the pattern for IDs in one click, in the score card or above the findings) |
+| Number only | A campaign name without letters, such as "12345", "2026-11" or an ad platform's campaign ID. It says nothing in your reports. Where the pattern for campaign names allows only IDs (no names such as summer-sale), the pattern decides instead: a number that matches it is intended. The check can also be switched off in the settings for all websites. | Use a readable campaign name (admins can also mark it as correct; where all campaign names of the website are IDs, Campaign Score offers the pattern for IDs in one click; where readable names are in use too, it offers to mark all campaign names of digits only as correct) |
 | Possible typo | Two values that differ by one or two letters, such as "newsleter" and "newsletter", when the more visited one leads to a clean value. A hint only: it does not lower the score. | The more visited value |
 
 Campaign keywords (`utm_term`, `mtm_kwd`) and content are only checked for spelling variants: they often hold search
@@ -157,11 +157,13 @@ value of your choice.
 - *Recognise source aliases* and *Show possible typos*: both on by default.
 - *Report campaign names without letters*: on by default. Where the pattern for campaign names allows only IDs (no
   names such as summer-sale), the pattern decides instead, so a team that names campaigns by ID sets a pattern such as
-  `^[0-9]+$`, or switches the check off. Admins of a website can set `^[0-9]+$` in one click too: Campaign Score asks
-  whether all campaign names are IDs: in the score card where numbers cause most of the missing points and the click
-  would not lower the score (the dashboard widget then leads there), else above the findings. The confirmation shows the score of the period before and after
-  and, where it would fall, the campaign names that would then count as outside the pattern. Where a pattern is in
-  force, the line above the findings names it with the way to change or remove it.
+  `^[0-9]+$`, or switches the check off. Admins of a website can set `^[0-9]+$` in one click too. Where numbers cause
+  most of the missing points and the click raises the score, the score card says so first ("Your 3 campaign names
+  are IDs") with the score the click reaches, and the dashboard widget offers the same button; else Campaign Score asks
+  above the findings. On a website that also uses readable campaign names, where the pattern would lower the score, the
+  line above the findings offers to mark all campaign names of digits only (IDs) as correct instead (its
+  confirmation lists them). The confirmations of the pattern show the score of the period before and after. Where a pattern is in force,
+  the line above the findings names it; the website's own can be removed there in one click.
 
 **Settings per website** (admins of the website, **Administration → Websites → Manage**, edit the website; each
 description starts with "Feinwerk Campaign Score:"): *Campaign values marked as correct*, *Additional usual campaign
@@ -253,6 +255,10 @@ switch the aliases off.
   `score`, `score_with_id_pattern` (0 to 100) and `outside_pattern`, the campaign names that would turn into
   findings: their number, visits and the three most visited); admins of the website only. A pattern of the team's
   own in force (the website's or the one for all websites) is never replaced: HTTP 400 naming it.
+- `FeinwerkCampaignScore.removeNamePattern`: removes the website's own pattern for campaign names, the way back from
+  `useIdPattern` (`idSite`; with `dryRun=1`, `period`, `date` and optional `segment` it only reports `score` and
+  `score_without_pattern` of that period, 0 to 100, and `name_pattern`, the pattern for all websites that then
+  applies); admins of the website only. A website without a pattern of its own answers with HTTP 400 naming `idSite`.
 - `FeinwerkCampaignScore.addEmailReport`: sends the user the score and the findings by email (`idSite`, `period` day,
   week or month, default week), as a Matomo email report; once per user and website. A drop of 5 points or more leads
   the email.
@@ -275,7 +281,8 @@ Examples (add `&token_auth=...` or call them from within Matomo):
 Over HTTP Matomo returns at most 100 rows of a list unless you say otherwise: `filter_limit=-1` returns all rows,
 `filter_limit` and `filter_offset` page through them (`getFindings`, `getCorrections`, `getScoresForAllSites`).
 
-`acceptValues`, `removeAcceptedValues`, `addUsualMediums`, `removeUsualMediums`, `useIdPattern` and `addEmailReport`
+`acceptValues`, `removeAcceptedValues`, `addUsualMediums`, `removeUsualMediums`, `useIdPattern`, `removeNamePattern` and
+`addEmailReport`
 take POST only, for example `module=API&method=FeinwerkCampaignScore.acceptValues&idSite=1&values=e-mail&dryRun=1` in
 the request body. With
 `dryRun=1` (or `true`) they save nothing and only report what would change; `dryRun` takes only `1`, `0`, `true` or

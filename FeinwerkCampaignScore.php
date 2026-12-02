@@ -177,7 +177,10 @@ class FeinwerkCampaignScore extends \Piwik\Plugin
             'EmailReportFailed', 'IdPatternConfirm', 'IdPatternConfirmText', 'IdPatternConfirmTextNamed', 'IdPatternConfirmScore', 'IdPatternConfirmDrop',
             'IdPatternConfirmNames', 'IdPatternConfirmNamesOne', 'IdPatternConfirmNamesGeneric', 'IdPatternFailed',
             // the dialogs' buttons say what they do (UI review 2026-12-01 D1)
-            'IdPatternButton', 'AddMediumAction'] as $key) {
+            'IdPatternButton', 'AddMediumAction',
+            // mark all names without letters as correct, remove the website's pattern (proposals 2 and 4)
+            'AcceptAllConfirm', 'AcceptAllConfirmText', 'AcceptAllConfirmButton', 'PatternRemoveConfirm', 'PatternRemoveConfirmText',
+            'PatternRemoveConfirmTextAll', 'PatternRemoveButton', 'PatternRemoveFailed'] as $key) {
             $translationKeys[] = 'FeinwerkCampaignScore_' . $key;
         }
         // Matomo's own button labels of the dialogs

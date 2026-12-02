@@ -146,6 +146,35 @@ class MeasurableSettings extends \Piwik\Settings\Measurable\MeasurableSettings
         return ['name_pattern' => $plan ?? trim($inForce), 'changed' => $plan !== null];
     }
 
+    /**
+     * The website's own pattern that removeNamePattern takes out (trimmed); \DomainException where the website has none
+     * (then only a pattern for all websites, or none, is in force). Pure.
+     */
+    public static function removePlan(string $own): string
+    {
+        $own = trim($own);
+        if ($own === '') {
+            throw new \DomainException('no pattern of its own');
+        }
+
+        return $own;
+    }
+
+    /** Whether removeOwnPattern() saves: never in a dry run. Pure. */
+    public static function savesRemoval(bool $dryRun): bool
+    {
+        return !$dryRun;
+    }
+
+    /** Empties the website's own pattern for campaign names and saves, unless $dryRun. */
+    public function removeOwnPattern(bool $dryRun): void
+    {
+        if (self::savesRemoval($dryRun)) {
+            $this->namePattern->setValue('');
+            $this->save();
+        }
+    }
+
     /** Whether useIdPattern() saves: only with something to set and not in a dry run. Pure. */
     public static function savesIdPattern(?string $plan, bool $dryRun): bool
     {

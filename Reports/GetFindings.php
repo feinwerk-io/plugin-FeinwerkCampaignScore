@@ -22,9 +22,12 @@ use Piwik\Plugins\FeinwerkCampaignScore\Check\Finding;
 use Piwik\Plugins\FeinwerkCampaignScore\Check\MediumList;
 use Piwik\Plugins\FeinwerkCampaignScore\Check\ValueRules;
 use Piwik\Plugins\FeinwerkCampaignScore\Columns\FindingValue;
+use Piwik\Plugins\FeinwerkCampaignScore\Data\AnalysisRegistry;
 use Piwik\Plugins\FeinwerkCampaignScore\Data\ConventionFactory;
+use Piwik\Plugins\FeinwerkCampaignScore\Data\IdPatternState;
 use Piwik\Plugins\FeinwerkCampaignScore\Data\PeriodGroups;
 use Piwik\Plugins\FeinwerkCampaignScore\Feedback\FeedbackBar;
+use Piwik\Plugins\FeinwerkCampaignScore\MeasurableSettings;
 use Piwik\Plugins\FeinwerkCampaignScore\Promo\FooterLink;
 use Piwik\Plugins\FeinwerkCampaignScore\Ui\FindingTexts;
 use Piwik\Plugins\FeinwerkCampaignScore\Ui\IdPatternUi;
@@ -129,7 +132,8 @@ class GetFindings extends Report
         if ($types !== []) {
             $view->config->custom_parameters['findingType'] = implode(',', $types);
         }
-        $counts = self::typeCounts();
+        $idNames = [];
+        $counts = self::typeCounts($idNames);
         $view->config->show_header_message = FindingTexts::filter(
             $counts,
             $types,
@@ -138,27 +142,46 @@ class GetFindings extends Report
                 return (string) NumberFormatter::getInstance()->formatNumber($number);
             }
         );
-        // for admins: the pattern for campaign names in force with the way to change it (UI review 2026-12-01 D2), else
-        // for teams that name campaigns by ID the question once above the table (D1 of the same day; Peter, 2026-12-01:
-        // "go"). The pattern in force decides: the website's, else the one for all websites
-        // not in embedded widgets (Widgetize, disableLink=1): they link nowhere into Matomo
+        // for admins: the pattern for campaign names in force with the way to remove or change it (UI review 2026-12-01
+        // D2, proposal 4), else for teams that name campaigns by ID the question once above the table (D1), on a mixed
+        // website, where the ID pattern would lower the score, one button for all names without letters (proposal 2;
+        // Peter, 2026-12-01: "go den empfehlungen folgen"). The pattern in force decides: the website's, else the one for
+        // all websites. Not in embedded widgets (Widgetize, disableLink=1): they link nowhere into Matomo
         if ($canAccept && !FeedbackBar::isEmbedded(Piwik::getModule(), Common::getRequestVar('disableLink', 0, 'int'))) {
             $period = Common::getRequestVar('period', 'day', 'string');
             $date = Common::getRequestVar('date', 'yesterday', 'string');
+            $acceptRoom = null;
             try {
                 // value null without a pattern (an invalid one is none: the check ignores it)
-                $rule = ConventionFactory::rulesForSite($idSite)['name_pattern'] ?? null;
+                $rules = ConventionFactory::rulesForSite($idSite);
+                $rule = $rules['name_pattern'] ?? null;
+                // the room left in the values marked as correct, for "mark all"
+                $acceptRoom = MeasurableSettings::MAX_ACCEPTED - count((array) ($rules['accepted_values'] ?? []));
             } catch (\Throwable $e) {
                 // unknown: no line, never a button that could replace a pattern
                 $rule = false;
             }
+            $segment = (string) (\Piwik\API\Request::getRawSegmentFromRequest() ?: '');
+            $numbers = (int) ($counts[Finding::NUMERIC] ?? 0);
+            // the preview only where the question may show: from the analysis typeCounts() made, so no second read
+            $scores = $rule !== false && $numbers > 0 && IdPatternUi::noPattern(['name_pattern' => $rule])
+                ? IdPatternState::preview(
+                    AnalysisRegistry::key($idSite, $period, $date, $segment),
+                    static function () use ($idSite, $period, $date, $segment): ?array {
+                        return IdPatternState::read($idSite, $period, $date, $segment);
+                    }
+                )
+                : null;
             $view->config->show_header_message .= $rule === false ? '' : IdPatternUi::headerLine(
-                (int) ($counts[Finding::NUMERIC] ?? 0),
+                $numbers,
                 $canAccept,
                 is_array($rule) ? $rule : null,
                 self::settingsUrl($idSite, $period, $date),
                 [Piwik::class, 'translate'],
-                ['period' => $period, 'date' => $date, 'segment' => (string) (\Piwik\API\Request::getRawSegmentFromRequest() ?: '')]
+                ['period' => $period, 'date' => $date, 'segment' => $segment],
+                $scores,
+                $idNames,
+                $acceptRoom
             );
         }
 
@@ -353,7 +376,11 @@ class GetFindings extends Report
      *
      * @return array<string, int>
      */
-    private static function typeCounts(): array
+    /**
+     * @param list<string> $idNames set to the campaign names of digits only (IDs) of the "Number only" findings, for
+     *                              "mark all" (2026-11 or 24/7 are no IDs: their rows keep their own buttons)
+     */
+    private static function typeCounts(array &$idNames = []): array
     {
         try {
             $period = Common::getRequestVar('period', '', 'string');
@@ -373,10 +400,13 @@ class GetFindings extends Report
                 return [];
             }
             $counts = [];
+            $rows = [];
             foreach ($table->getRows() as $row) {
                 $type = (string) $row->getMetadata('type');
                 $counts[$type] = ($counts[$type] ?? 0) + 1;
+                $rows[] = ['type' => $type, 'accept' => $row->getMetadata('accept')];
             }
+            $idNames = IdPatternUi::idNames($rows);
             return $counts;
         } catch (\Throwable $e) {
             return [];
