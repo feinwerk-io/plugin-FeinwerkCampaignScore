@@ -80,6 +80,13 @@ class FindingsEmptyMessageTest extends TestCase
         $fix = GetFindings::adminFix('numeric', 'name', $button, $translate);
         $this->assertStringNotContainsString('<a ', $fix);
         $this->assertStringNotContainsString('PatternChange', $fix);
-        $this->assertSame(4, (new \ReflectionMethod(GetFindings::class, 'adminFix'))->getNumberOfParameters(), 'no URL parameter left');
+        $parameters = array_map(static function (\ReflectionParameter $parameter): string {
+            return $parameter->getName();
+        }, (new \ReflectionMethod(GetFindings::class, 'adminFix'))->getParameters());
+        $this->assertSame(['type', 'field', 'button', 'translate', 'hint'], $parameters, 'no URL parameter left');
+        // where the page offers a way for IDs, the hint names its button (Peter, 2026-12-02, item 7), escaped
+        $offered = GetFindings::adminFix('numeric', 'name', $button, $translate, 'An ID? Use "Mark all 3 as correct".');
+        $this->assertStringStartsWith('<span class="fwcs-hint fwcs-hint--before">An ID? Use &quot;Mark all 3 as correct&quot;.</span>', $offered);
+        $this->assertStringContainsString('[FeinwerkCampaignScore_HintNumeric]', $fix, 'without an offer: the usual hint');
     }
 }

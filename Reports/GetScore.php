@@ -91,8 +91,10 @@ class GetScore extends Report
 
     public function configureWidgets(WidgetsList $widgetsList, ReportWidgetFactory $factory)
     {
+        // under the findings (report widgets get 100 + the report order: the findings 103, all websites 200), so the list
+        // of what to fix follows the score card directly (Peter, 2026-12-02: "4 bis 7 auch go", item 5)
         $widgetsList->addWidgetConfig(
-            $factory->createWidget()->forceViewDataTable(Evolution::ID)->setIsWide()
+            $factory->createWidget()->forceViewDataTable(Evolution::ID)->setIsWide()->setOrder(150)
         );
     }
 

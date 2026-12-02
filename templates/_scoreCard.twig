@@ -34,6 +34,12 @@
                    the card on the report page (UI review 2026-12-01 D3, 2026-12-02 proposal 2 and 09:26 W3); built and
                    escaped by Ui/IdPatternUi::cardLine() #}
                 {% if idHint|default %}<div class="fwcs-card__idhint">{{ idHint|raw }}</div>{% endif %}
+                {# the next step where the card offers nothing else and has no field bars: what the largest findings bring,
+                   and a button that scrolls to them (javascripts/findings.js; Peter, 2026-12-02, item 6) #}
+                {% if nextStep|default %}
+                    <p class="fwcs-idpattern fwcs-idpattern--next"><span class="fwcs-idpattern__answer">{{ nextStep }}</span>
+                        <button type="button" class="fwcs-show-findings fwcs-row-btn" data-label="{{ 'FeinwerkCampaignScore_FindingsReport'|translate }}">{{ 'FeinwerkCampaignScore_CardNextStepShow'|translate }}</button></p>
+                {% endif %}
                 {% if card.delta %}<div class="fwcs-card__delta fwcs-card__delta--{{ card.deltaDirection }}">{{ card.delta }}</div>{% endif %}
                 {% if card.fixed %}<div class="fwcs-card__fixed"><span aria-hidden="true">&#10003;</span> {{ card.fixed }}</div>{% endif %}
                 {% if card.lostPoints is not empty and not asDashboardWidget %}
