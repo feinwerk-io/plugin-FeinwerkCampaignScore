@@ -1,5 +1,10 @@
 # Changelog
 
+## 5.20.0
+
+- In the Campaign Score dashboard widget the line for campaign names of digits only stands under the top findings, and its button leads to "Mark all as correct" or "Count IDs as intended" in the findings widget beside it.
+- "Go to the findings" also clears a filter or a search, so it always shows the findings it counts, by points from the first row, and marks them.
+
 ## 5.19.0
 
 - Teams that name campaigns by ID see the button for all ID names once: in the report in the score card and in its findings, on the dashboard above the findings, where each finding keeps a quiet "Mark as correct" and no longer advises a readable name; the Campaign Score widget points to it.

@@ -174,7 +174,8 @@ value of your choice.
   in force and the values marked as correct, each of which can be taken back in one click (the values marked as
   correct all at once, also those marked one by one earlier), and always links to the website settings. Where the
   page offers a way for IDs, the "Number only" findings it covers carry that button in their row where the score
-  card carries the offer ("Only this value" beside it marks a single value); the dashboard widget names it once.
+  card carries the offer ("Only this value" beside it marks a single value); the dashboard widget names it once under its
+  top findings, and its button leads to the offer in the findings widget beside it.
 
 **Settings per website** (admins of the website, **Administration → Websites → Manage**, edit the website; each
 description starts with "Feinwerk Campaign Score:"): *Campaign values marked as correct*, *Additional usual campaign

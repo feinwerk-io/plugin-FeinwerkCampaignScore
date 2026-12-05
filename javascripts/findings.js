@@ -166,10 +166,12 @@
         // pressed the counted rows are not all there: nothing is marked rather than other rows
         var dataTable = window.jQuery ? window.jQuery(findings).data('uiControlObject') : null;
         var param = dataTable && dataTable.param ? dataTable.param : {};
-        // a filter chip or a search narrows the rows: the counted ones are not all there, nothing is marked
+        // a filter chip or a search narrows the rows: the reload shows all findings again (Peter, 2026-12-02: "4 und 5
+        // auch go", UI review 17:15 D3)
         var narrowed = param.findingType || param.filter_pattern || param.filter_pattern_recursive;
-        var count = narrowed ? 0 : parseInt(button.getAttribute('data-rows') || '0', 10);
-        var byPoints = (!param.filter_sort_column || param.filter_sort_column === 'score_gain')
+        var count = parseInt(button.getAttribute('data-rows') || '0', 10);
+        var byPoints = !narrowed
+            && (!param.filter_sort_column || param.filter_sort_column === 'score_gain')
             && (!param.filter_sort_order || param.filter_sort_order === 'desc')
             && !(parseInt(param.filter_offset || '0', 10) > 0);
         if (count > 0 && byPoints) {
@@ -187,13 +189,20 @@
             var keep = {
                 filter_sort_column: dataTable.param.filter_sort_column,
                 filter_sort_order: dataTable.param.filter_sort_order,
-                filter_offset: dataTable.param.filter_offset
+                filter_offset: dataTable.param.filter_offset,
+                findingType: dataTable.param.findingType,
+                filter_pattern: dataTable.param.filter_pattern,
+                filter_pattern_recursive: dataTable.param.filter_pattern_recursive
             };
             // Matomo puts the reloaded table in the old one's place under a new id: found again through its parent
             var holder = findings.parentNode;
             dataTable.param.filter_sort_column = 'score_gain';
             dataTable.param.filter_sort_order = 'desc';
             dataTable.param.filter_offset = 0;
+            // Matomo leaves empty parameters out of the request: all findings, without a search
+            dataTable.param.findingType = '';
+            dataTable.param.filter_pattern = '';
+            dataTable.param.filter_pattern_recursive = '';
             dataTable.reloadAjaxDataTable(true, function (response) {
                 // no scroll of Matomo's own: the heading already is in view
                 dataTable.dataTableLoaded(response, dataTable.workingDivId, false);
@@ -210,5 +219,46 @@
                 }
             });
         }
+    });
+})();
+
+/*
+ * The score widget's pointer (Ui/IdPatternUi::offerPointer, shown only where the findings widget beside carries the
+ * offer): its button leads to that offer's button and puts the keyboard focus there (UI review 2026-12-02 17:15 D1).
+ */
+(function () {
+    'use strict';
+
+    var POINTED_MS = 2400;
+
+    var TARGETS = {
+        markAll: '.fwcs-findings .fwcs-idpattern--numbers .fwcs-accept-all-btn',
+        pattern: '.fwcs-findings .fwcs-idpattern--question .fwcs-idpattern-btn'
+    };
+
+    document.addEventListener('click', function (event) {
+        var button = event.target && event.target.closest ? event.target.closest('.fwcs-pointer-btn') : null;
+        if (!button) {
+            return;
+        }
+        var selector = TARGETS[button.getAttribute('data-offer') || ''];
+        // a findings widget that is not minimised first, as the stylesheet decides where the pointer shows
+        var target = selector
+            ? (document.querySelector('.widget:not(.hiddenContent) ' + selector) || document.querySelector(selector))
+            : null;
+        if (!target) {
+            return;
+        }
+        event.preventDefault();
+        var calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        target.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'center' });
+        target.focus({ preventScroll: true });
+        // a focus moved by script shows no ring after a mouse click: the target is marked for a moment
+        target.classList.add('fwcs-pointed');
+        // a second click starts the moment again
+        window.clearTimeout(target.fwcsPointed);
+        target.fwcsPointed = window.setTimeout(function () {
+            target.classList.remove('fwcs-pointed');
+        }, POINTED_MS);
     });
 })();

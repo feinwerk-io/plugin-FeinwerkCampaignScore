@@ -293,9 +293,10 @@ final class IdPatternUi
     }
 
     /**
-     * The dashboard widget's one line under its top findings that names the offer's button, for where the button sits in
-     * the findings widget beside it (the stylesheet shows it only there, D1): "The 3 campaign names of digits only: "Mark
-     * all 3 as correct" in the findings." '' without an offer. Pure.
+     * The dashboard widget's one line under its top findings that leads to the offer's button, for where the button sits
+     * in the findings widget beside it (the stylesheet shows it only there; D1 of the UI review 14:25, then 17:15 D1,
+     * Peter 2026-12-02: "4 und 5 auch go"): "The 3 campaign names of digits only: [Mark all 3 as correct]", the button
+     * named as the offer's and leading to it (javascripts/findings.js). HTML, escaped; '' without an offer. Pure.
      *
      * @param string $offer idOffer()
      * @param int $markAll how many names "mark all" marks
@@ -304,10 +305,18 @@ final class IdPatternUi
     public static function offerPointer(string $offer, int $markAll, callable $translate): string
     {
         if ($offer === 'markAll') {
-            return $translate('FeinwerkCampaignScore_WidgetOfferPointer', [$markAll]);
+            $lead = $translate('FeinwerkCampaignScore_WidgetOfferLead', [$markAll]);
+            $label = $translate('FeinwerkCampaignScore_AcceptAllButton', [$markAll]);
+        } elseif ($offer === 'pattern') {
+            $lead = $translate('FeinwerkCampaignScore_WidgetOfferLeadIds');
+            $label = $translate('FeinwerkCampaignScore_IdPatternButton');
+        } else {
+            return '';
         }
 
-        return $offer === 'pattern' ? $translate('FeinwerkCampaignScore_WidgetOfferPointerIds') : '';
+        return '<div class="fwcs-card__meta fwcs-card__offerpointer">' . htmlspecialchars($lead, ENT_QUOTES)
+            . ' <button type="button" class="fwcs-pointer-btn" data-offer="' . htmlspecialchars($offer, ENT_QUOTES) . '">'
+            . htmlspecialchars($label, ENT_QUOTES) . '</button></div>';
     }
 
     /**
