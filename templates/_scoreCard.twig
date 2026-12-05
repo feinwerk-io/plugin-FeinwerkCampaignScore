@@ -89,8 +89,6 @@
     {% if asDashboardWidget and card.hasData %}
         <div class="fwcs-card__problems-title">{{ 'FeinwerkCampaignScore_TopFindings'|translate }}</div>
         {% if card.topPoints %}<div class="fwcs-card__meta fwcs-card__top-points">{{ card.topPoints }}</div>{% endif %}
-        {# the offer's button named once, shown by the stylesheet only where it sits in the findings widget beside (D1) #}
-        {% if offerPointer|default %}<div class="fwcs-card__meta fwcs-card__offerpointer"><span aria-hidden="true">&rarr;</span>&nbsp;{{ offerPointer }}</div>{% endif %}
         {% if card.problems is empty %}
             <div class="fwcs-card__meta">{{ 'FeinwerkCampaignScore_NoProblems'|translate }}</div>
         {% else %}
@@ -104,6 +102,9 @@
                 {% endfor %}
             </ul>
         {% endif %}
+        {# under the list: the offer's button, leading to it in the findings widget beside (shown by the stylesheet only
+           there; UI review 2026-12-02 17:15 D1). Built and escaped by Ui/IdPatternUi::offerPointer() #}
+        {% if offerPointer|default %}{{ offerPointer|raw }}{% endif %}
         {% if reportUrl %}<a class="fwcs-card__link" href="{{ reportUrl }}">{{ 'FeinwerkCampaignScore_ShowAllFindings'|translate }}</a>{% endif %}
     {% endif %}
 

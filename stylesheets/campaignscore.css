@@ -391,7 +391,11 @@
 }
 
 /* the buttons of a row: 24px targets, 8px apart and 4px when they wrap, the text from the left (a wrapped "100 %" stays
-   with its words; UI review 2026-12-02 14:25 W1, W3, W4) */
+   with its words; UI review 2026-12-02 14:25 W1, W3, W4); a wrapped button above the findings from the left too (21:29 W3) */
+.fwcs-findings .fwcs-idpattern .fwcs-row-btn {
+    text-align: left;
+}
+
 .fwcs-findings td .fwcs-row-btn {
     min-height: 24px;
     margin: 2px 8px 2px 0;
@@ -1083,6 +1087,30 @@ body:has(.fwcs-card .fwcs-idpattern--card) .fwcs-findings .fwcs-row-single {
 /* the score widget names the offer once, only where its button sits in the findings widget beside it (D1) */
 .fwcs-card__offerpointer {
     display: none;
+}
+
+/* the offer's button the pointer led to, marked for a moment (the focus ring of a script shows only by keyboard) */
+.fwcs-findings .fwcs-row-btn.fwcs-pointed {
+    outline: 2px solid var(--theme-color-link, #1976d2);
+    outline-offset: 2px;
+}
+
+/* the pointer's button: a link to the offer in the findings widget beside */
+.fwcs-card .fwcs-pointer-btn {
+    min-height: 24px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--theme-color-link, #1976d2);
+    font: inherit;
+    text-decoration: underline;
+    text-align: left;
+    cursor: pointer;
+}
+
+.fwcs-card .fwcs-pointer-btn:focus-visible {
+    outline: 2px solid var(--theme-color-focus-ring, var(--theme-color-link, #1976d2));
+    outline-offset: 2px;
 }
 
 body:has(.widget:not(.hiddenContent) .fwcs-findings .fwcs-idpattern--question) .fwcs-card__offerpointer,
