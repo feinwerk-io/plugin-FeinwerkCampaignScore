@@ -122,7 +122,7 @@ class API extends \Piwik\Plugin\API
      */
     public function getFindings($idSite, $period, $date, $segment = false, $findingType = '')
     {
-        // access first, then the parameters (house rule); analyze() checks the website again
+        // access first, then the parameters; analyze() checks the website again
         Piwik::checkUserHasViewAccess($this->oneSite($idSite));
         $types = self::findingTypes($findingType);
         $build = static function (Result $result) use ($types): DataTable {
@@ -289,7 +289,7 @@ class API extends \Piwik\Plugin\API
                 $rows = $this->scoreRows($idSites, $conventions, $period, $date, $segment);
                 $cache->save($plainKey, $rows, AllSites::CACHE_SECONDS);
             }
-            // the trend per website (Peter, 2026-11-25 "alle", proposal 4): the period before, read the same way
+            // the trend per website: the period before, read the same way
             $previous = $compare ? PreviousPeriod::of($period, $date, 'UTC') : null;
             if ($previous !== null) {
                 $rows = AllSites::withPrevious($rows, $this->scoreRows($idSites, $conventions, $previous['period'], $previous['date'], $segment));

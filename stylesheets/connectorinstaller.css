@@ -11,7 +11,7 @@
     margin-bottom: 4px;
 }
 
-/* Matomo's muted help text; #content outranks core's #content .card-content p (UI review 2026-11-24) */
+/* Matomo's muted help text; #content outranks core's #content .card-content p */
 .fwci .fwci__note,
 #content .fwci p.fwci__note {
     color: var(--theme-color-text-lighter, #666);
@@ -20,15 +20,14 @@
 }
 
 /* the button and its progress label may wrap on a phone ("Der Connector wird installiert..." is wider than 360 px):
-   Matomo's .btn has a fixed height of one line (UI review 2026-11-24) */
+   Matomo's .btn has a fixed height of one line */
 .fwci .fwci__run {
     height: auto;
     min-height: 36px;
     max-width: 100%;
     padding-top: 8px;
     padding-bottom: 8px;
-    /* 8 + 20 + 8 = Matomo's 36 px: the label sits where a native button has it (1.4 of Matomo's 12 px left it 2 px high,
-       Campaign Score's UI review 2026-11-25) */
+    /* 8 + 20 + 8 = Matomo's 36 px: the label sits where a native button has it */
     line-height: 20px;
     white-space: normal;
 }

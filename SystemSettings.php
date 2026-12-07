@@ -43,7 +43,7 @@ class SystemSettings extends \Piwik\Settings\Plugin\SystemSettings
 
     /**
      * Added to the settings about source and medium while Marketing Campaigns Reporting is not active: without it only
-     * campaign names and keywords are checked, and these settings change nothing (UI review 2026-11-29 R3).
+     * campaign names and keywords are checked, and these settings change nothing.
      *
      * @param bool|null $active null: whether Matomo has the plugin activated
      * @param callable(string): string|null $translate null: Matomo's translation
@@ -57,7 +57,7 @@ class SystemSettings extends \Piwik\Settings\Plugin\SystemSettings
 
     protected function init()
     {
-        // the same heading in every language, never translated (house rule)
+        // the same heading in every language, never translated
         $this->title = 'Feinwerk Campaign Score';
 
         $this->mediums = $this->makeSetting(
@@ -67,7 +67,7 @@ class SystemSettings extends \Piwik\Settings\Plugin\SystemSettings
             static function (FieldConfig $field) {
                 $field->title = Piwik::translate('FeinwerkCampaignScore_SettingMediumsTitle');
                 $field->description = Piwik::translate('FeinwerkCampaignScore_SettingMediumsDescription') . self::mcrNote();
-                // Matomo cuts the shown default after 50 characters: the whole list below the field (UI review W6)
+                // Matomo cuts the shown default after 50 characters: the whole list below the field
                 $field->inlineHelp = htmlspecialchars(Piwik::translate('FeinwerkCampaignScore_SettingMediumsDefaultList', [
                     count(MediumList::DEFAULTS),
                     implode(', ', MediumList::DEFAULTS),
@@ -125,7 +125,7 @@ class SystemSettings extends \Piwik\Settings\Plugin\SystemSettings
             }
         );
 
-        // campaign names without letters are findings (Peter, 2026-11-26); off for teams that name campaigns by ID
+        // campaign names without letters are findings; off for teams that name campaigns by ID
         $this->numericNames = $this->makeSetting(
             'numericNames',
             true,

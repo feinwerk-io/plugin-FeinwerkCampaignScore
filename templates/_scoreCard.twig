@@ -26,16 +26,16 @@
                 {# teams that name campaigns by ID, where numbers cause most of the missing points and a click raises the
                    score: the answer, or the names to mark as correct; after the click the website's ID pattern with Remove,
                    or the values marked as correct with Take back. Directly under the basis line, the reason for the score
-                   and the way to change it read as one (UI review 2026-12-02 proposal 4). Built and escaped by
+                   and the way to change it read as one. Built and escaped by
                    Ui/IdPatternUi::cardLine() #}
                 {% if idQuestion|default %}{{ idQuestion|raw }}{% endif %}
                 {# the dashboard widget: a number among its top findings and no pattern: the answer where the ID pattern raises
                    the score, or on a mixed website the names of digits only to mark as correct, under the basis line as in
-                   the card on the report page (UI review 2026-12-01 D3, 2026-12-02 proposal 2 and 09:26 W3); built and
+                   the card on the report page; built and
                    escaped by Ui/IdPatternUi::cardLine() #}
                 {% if idHint|default %}<div class="fwcs-card__idhint">{{ idHint|raw }}</div>{% endif %}
                 {# the next step where the card offers nothing else and has no field bars: what the largest findings bring,
-                   and a button that scrolls to them (javascripts/findings.js; Peter, 2026-12-02, item 6) #}
+                   and a button that scrolls to them (javascripts/findings.js) #}
                 {% if nextStep|default %}
                     <p class="fwcs-idpattern fwcs-idpattern--next"><span class="fwcs-idpattern__answer">{{ nextStep }}</span>
                         <button type="button" class="fwcs-show-findings fwcs-row-btn" data-label="{{ 'FeinwerkCampaignScore_FindingsReport'|translate }}" data-rows="{{ nextStepRows|default(3) }}">{{ 'FeinwerkCampaignScore_CardNextStepShow'|translate }}</button></p>
@@ -43,7 +43,7 @@
                 {% if card.delta %}<div class="fwcs-card__delta fwcs-card__delta--{{ card.deltaDirection }}">{{ card.delta }}</div>{% endif %}
                 {% if card.fixed %}<div class="fwcs-card__fixed"><span aria-hidden="true">&#10003;</span> {{ card.fixed }}</div>{% endif %}
                 {% if card.lostPoints is not empty and not asDashboardWidget %}
-                    {# where the missing points are, per field, in the unit of the Points column (UI review 2026-11-26 D1) #}
+                    {# where the missing points are, per field, in the unit of the Points column #}
                     <div class="fwcs-lost">
                         <div class="fwcs-lost__title">{{ card.lostTitle }}</div>
                         <dl class="fwcs-lost__list">
@@ -102,8 +102,8 @@
                 {% endfor %}
             </ul>
         {% endif %}
-        {# under the list: the offer's button, leading to it in the findings widget beside (shown by the stylesheet only
-           there; UI review 2026-12-02 17:15 D1). Built and escaped by Ui/IdPatternUi::offerPointer() #}
+        {# under the list: the offer's own button with the same confirmation, for where the offer sits in the findings
+           widget beside (shown by the stylesheet only there). Built and escaped by Ui/IdPatternUi::offerPointer() #}
         {% if offerPointer|default %}{{ offerPointer|raw }}{% endif %}
         {% if reportUrl %}<a class="fwcs-card__link" href="{{ reportUrl }}">{{ 'FeinwerkCampaignScore_ShowAllFindings'|translate }}</a>{% endif %}
     {% endif %}

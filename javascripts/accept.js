@@ -63,7 +63,7 @@
 
     // Matomo's own dialog (piwikHelper.modalConfirm follows Matomo's theme, also dark mode; the browser's dialog does
     // not), built once; the text is set as plain text. buttons: [[role, label], ...]
-    // where the keyboard focus goes back to when a dialog closes (UI review 2026-11-25 F2): the element that opened it,
+    // where the keyboard focus goes back to when a dialog closes: the element that opened it,
     // else the row's visible button; never the start of the page
     var openerRow = null;
     var opener = null;
@@ -141,11 +141,11 @@
             ids.push(p.id);
         });
         window.piwikHelper.modalConfirm(box, callbacks, {onCloseEnd: restoreFocus});
-        // Matomo's modal has no role and no name, so a screen reader would only announce the focused button (UI review
-        // 2026-12-01 W3): on the modal around the box, not on the box (its buttons are outside it)
+        // Matomo's modal has no role and no name, so a screen reader would only announce the focused button:
+        // on the modal around the box, not on the box (its buttons are outside it)
         var modal = box.closest ? box.closest('.modal') : null;
         if (modal) {
-            // the plugin's own class: on phones the footer grows with its buttons (UI review 2026-12-01 F2)
+            // the plugin's own class: on phones the footer grows with its buttons
             modal.classList.add('fwcs-modal');
             modal.setAttribute('role', 'dialog');
             modal.setAttribute('aria-modal', 'true');
@@ -177,7 +177,7 @@
         opener = openerRow && document.activeElement && openerRow.contains(document.activeElement) ? document.activeElement : null;
         var shown = values.map(decode).join(', ');
         // the question as the heading, the explanation as a paragraph, like Matomo's own confirmations
-        // the buttons say what they do (UI review 2026-12-01 D1); the cancelling one keeps the focus
+        // the buttons say what they do; the cancelling one keeps the focus
         dialog('fwcs-accept-confirm', translate('AcceptConfirm', [shown]),
             [['yes', translate('AcceptRowAction')], ['no', translateCore('General_Cancel')]], {
                 yes: function () {
@@ -215,7 +215,7 @@
         openerRow = row && row.nodeType === 1 ? row : null;
         opener = openerRow && document.activeElement && openerRow.contains(document.activeElement) ? document.activeElement : null;
         var shown = values.map(decode).join(', ');
-        // the row's spelling and the one that goes into the list, when they differ (UI review 2026-11-26 W2)
+        // the row's spelling and the one that goes into the list, when they differ
         var written = valuesOfRow(tr).map(decode).join(', ');
         var question = written && written !== shown
             ? translate('AddMediumConfirmAs', [written, shown])
@@ -355,7 +355,7 @@
 
     // teams that name campaigns by ID: first the dry run for the period on screen, so the confirmation can say what the
     // click does to the score (names with letters then count as outside the pattern), then the request itself
-    // a dry run reads the period's reports: the button says it is busy until the answer (UI review 2026-12-01 W2);
+    // a dry run reads the period's reports: the button says it is busy until the answer;
     // returns the function that makes it ready again
     function waiting(button) {
         busy = true;
@@ -396,7 +396,7 @@
         return translate('IdPatternConfirmScore', [percent(after), percent(now)]);
     }
 
-    // a mixed website (proposal 2): all campaign names without letters as correct. The dry run first: the list of
+    // a mixed website: all campaign names without letters as correct. The dry run first: the list of
     // values marked as correct has a limit, and nobody should confirm into it
     var LISTED = 10;
 
@@ -445,7 +445,7 @@
                 showError(answer && answer.message ? decode(answer.message) : '', 'AcceptFailed');
                 return;
             }
-            // the score before and after, then the names with a lead-in (UI review 2026-12-01 22:28 D2 and W5)
+            // the score before and after, then the names with a lead-in
             var text = [translate('AcceptAllConfirmList', [listed(values)]), translate('AcceptAllConfirmText')];
             var score = scoreSentence(answer.score, answer.score_after, '');
             if (score) {
@@ -463,7 +463,7 @@
         });
     }
 
-    // the values marked as correct, all taken back (UI review 2026-12-01 22:28 D4): also those marked one by one
+    // the values marked as correct, all taken back: also those marked one by one
     // earlier, which the confirmation says
     function takeBackAll(button) {
         if (busy) {
@@ -501,7 +501,7 @@
         });
     }
 
-    // the way back from the ID pattern (proposal 4): the website's own pattern, with the score before and after and
+    // the way back from the ID pattern: the website's own pattern, with the score before and after and
     // what applies then (the pattern for all websites, or none)
     function removePattern(button) {
         if (busy) {
@@ -547,16 +547,16 @@
                 return;
             }
             // the score first. Where it falls (a website that mixes IDs with readable names), a warning of its own
-            // that says so (UI review 2026-12-01 F2; Peter, 2026-12-01: "Knopf mit Vorschau (Empfohlen)")
+            // that says so
             var scored = typeof answer.score === 'number' && typeof answer.score_with_id_pattern === 'number';
             var falls = scored && Math.round(answer.score_with_id_pattern) < Math.round(answer.score);
-            // where the warning names this website's own names, the explanation leaves out its general examples (W3);
+            // where the warning names this website's own names, the explanation leaves out its general examples;
             // only there: a rising score shows no names
             var named = falls && !!answer.outside_pattern && answer.outside_pattern.names > 0;
             var text = [translate(named ? 'IdPatternConfirmTextNamed' : 'IdPatternConfirmText')];
             if (scored) {
                 if (falls) {
-                    // with this website's own names that turn into findings (UI review 2026-12-01 D1)
+                    // with this website's own names that turn into findings
                     text.unshift({
                         text: translate('IdPatternConfirmDrop', [percent(answer.score), percent(answer.score_with_id_pattern)])
                             + ' ' + outsideNames(answer.outside_pattern),
@@ -609,7 +609,7 @@
                 && String(dataTableParams.fwcs_can_accept) === '1';
         },
         isAvailableOnRow: function (dataTableParams, tr) {
-            // an unusual medium has its own button ("Add to usual mediums"): one action per row (UI review W1)
+            // an unusual medium has its own button ("Add to usual mediums"): one action per row
             return valuesOfRow(tr).length > 0 && !hasUsualMedium(tr);
         },
         createInstance: function (dataTable) {

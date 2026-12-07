@@ -37,7 +37,7 @@ class PaidPluginCatalogTest extends TestCase
         $slugs = array_column($list, 'slug');
 
         self::assertSame(['FeinwerkConversionsApi', 'FeinwerkTrackingSpamScore', 'FeinwerkTrackingRouter', 'FeinwerkSentinelPro',
-            'FeinwerkVisitJourney', 'FeinwerkEmailReportsPro'], $slugs);
+            'FeinwerkUptimeMonitorPro', 'FeinwerkVisitJourney', 'FeinwerkEmailReportsPro'], $slugs);
         self::assertSame([
             'slug' => 'FeinwerkConversionsApi',
             'name' => 'FeinwerkCampaignScore_PaidPluginConversionsApiName',
@@ -58,10 +58,10 @@ class PaidPluginCatalogTest extends TestCase
             return array_column(PaidPluginCatalog::notInstalled([], $version, 'en', self::key(), 'FeinwerkCampaignScore'), 'slug');
         };
 
-        self::assertCount(9, $slugs('6.0.0'));
-        self::assertCount(9, $slugs('6.0.0-rc1'));
+        self::assertCount(10, $slugs('6.0.0'));
+        self::assertCount(10, $slugs('6.0.0-rc1'));
         self::assertSame(array_keys(PaidPluginCatalog::PLUGINS), $slugs('6.1.0'), 'store order');
-        self::assertCount(9, $slugs('5.14.2'));
+        self::assertCount(10, $slugs('5.14.2'));
         self::assertNotContains('FeinwerkVisitJourney', $slugs('5.11.0'), 'needs 5.12.0');
         self::assertContains('FeinwerkVisitJourney', $slugs('5.12.0'));
         self::assertNotContains('FeinwerkChannelGrouping', $slugs('5.2.0'), 'needs 5.3.0');
@@ -95,7 +95,7 @@ class PaidPluginCatalogTest extends TestCase
     /** Only what the store sells: never a parked plugin, never a free one. */
     public function test_the_list_holds_only_paid_plugins_on_sale(): void
     {
-        self::assertCount(9, PaidPluginCatalog::PLUGINS);
+        self::assertCount(10, PaidPluginCatalog::PLUGINS);
         self::assertArrayNotHasKey('FeinwerkAdCostImport', PaidPluginCatalog::PLUGINS);
         self::assertArrayNotHasKey('FeinwerkCampaignScore', PaidPluginCatalog::PLUGINS);
         self::assertArrayNotHasKey('FeinwerkSentinel', PaidPluginCatalog::PLUGINS);

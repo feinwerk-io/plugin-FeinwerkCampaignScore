@@ -1,13 +1,12 @@
 {# The report page with promotions (Ui/ScoreWidget.php): the score card and, beside it 50/50, the guide to Feinwerk
-   Campaigns (Promo/GuideBanner.php, Peter 2026-11-13) followed by the paid Feinwerk plugins (Promo/PremiumPromo.php:
+   Campaigns (Promo/GuideBanner.php) followed by the paid Feinwerk plugins (Promo/PremiumPromo.php:
    the connector's plugin window for super users, the public store page in a new tab for admins with one line on who
    can install it, askSuperUser).
    They are one rotation of the kit (javascripts/promocard.js): the items wait in an inert template, the first one not
    hidden shows, its x hides it for 30 days and the next follows; when none is left the group goes and the score card
    takes the whole width (stylesheets/guide.css). Matomo's outer card is hidden there, the score card has its own.
    Links stay inside Matomo or open feinwerk.io pages in a new tab; nothing is loaded from outside. The Feinwerk logo
-   closes each banner's actions row (templates/_feinwerkLogo.twig, Peter: "in die banner, wo möglich bitte generell noch
-   das feinwerk-logo unterbringen"). #}
+   closes each banner's actions row (templates/_feinwerkLogo.twig). #}
 <div class="fwcs-split">
     <div class="card fwcs-split__main">
         <div class="card-content">

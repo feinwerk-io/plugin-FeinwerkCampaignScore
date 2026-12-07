@@ -15,16 +15,14 @@ use Piwik\Version;
 
 /**
  * After the guide beside the score card is hidden, the paid Feinwerk plugins this Matomo does not have take its place,
- * one at a time in the same design (Peter, 2026-11-13: "Wenn das Banner weggeklickt wurde, rotiert Werbung für die
- * anderen Premium Plugins in analogem Design").
+ * one at a time in the same design.
  *
- * Who and from where (Peter, 2026-11-16, relayed: admins too, and without a store connection; house docs
- * promotions.md "Paid-plugin recommendations for admins too", Page Filter Report's kit e162517):
+ * Who and from where (admins too, and without a store connection):
  * - the connector's live list first: Promotions::paidPluginRecommendations() (admins and super users; super users get
  *   its install link, admins the public store page), else its older Promotions::paidPluginsNotInstalled() (super users);
  * - otherwise the plugin's own fallback list (PaidPluginCatalog): the plugins the store sells, minus the ones present;
  * - nothing when promotions are switched off, here (`promotions = 0`) or in the connector (PromoLine::enabled()).
- * Not inside Matomo for WordPress (Peter, 2026-11-17: "Dort nicht werben"): paid plugins cannot be installed there
+ * Not inside Matomo for WordPress: paid plugins cannot be installed there
  * yet (store ZIPs are no WordPress plugins), so the tile and the card stay empty, in demo too.
  * Demo mode (PromoLine::demo(), test instances): the connector's list topped up from the whole fallback list,
  * installed plugins and build floors ignored, every entry in the rotation, × keeps one away for the session.
@@ -38,7 +36,7 @@ final class PremiumPromo
     public const MAX = 3;
     /**
      * The kit's names for the place's days (promocard.js 5, pausable places): any x empties the place beside the score
-     * card for PAUSE_DAYS, the closed banner stays away ITEM_DAYS (Peter, 2026-11-24: "Ein × blendet alles 30 Tage aus").
+     * card for PAUSE_DAYS, the closed banner stays away ITEM_DAYS.
      * The guide and the paid plugins share the place, so the values are the guide's.
      */
     public const PAUSE_DAYS = GuideBanner::DAYS;
@@ -46,7 +44,7 @@ final class PremiumPromo
     public const CONNECTOR = 'FeinwerkMarketplaceConnector';
     public const HELPER = 'Piwik\\Plugins\\FeinwerkMarketplaceConnector\\Promotions';
 
-    /** campaign parameters of every store link (house docs promotions.md); mtm_content is rec-<slug> */
+    /** campaign parameters of every store link; mtm_content is rec-<slug> */
     public const CAMPAIGN = 'mtm_campaign=plugin-promo&mtm_source=FeinwerkCampaignScore&mtm_content=rec-';
 
     /** @var array<int, array<string, string>>|null the candidates of this request */
@@ -85,7 +83,7 @@ final class PremiumPromo
         try {
             return Piwik::hasUserSuperUserAccess()
                 ? ''
-                // a whole sentence in every language, no placeholder (kit addendum 2026-11-24)
+                // a whole sentence in every language, no placeholder
                 : Piwik::translate('FeinwerkCampaignScore_PremiumAskSuperUser');
         } catch (\Throwable $e) {
             return '';

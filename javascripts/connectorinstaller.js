@@ -2,9 +2,7 @@
  * Feinwerk kit: the connector installer page. One click only: the button turns into a progress label and ignores
  * further clicks while Matomo downloads and activates the connector (a plain link otherwise starts a second run).
  *
- * Every Feinwerk plugin ships this file, in different versions, and Matomo merges all copies (Peter, 2026-11-24: "Es kann
- * generell viele gleichzeitig aktive plugins geben, die den Kit tragen. Das muss funktionieren, selbst wenn das der fall
- * ist."). So one click is one action, whatever the number and versions of the copies:
+ * Every Feinwerk plugin ships this file, in different versions, and Matomo merges all copies. So one click is one action, whatever the number and versions of the copies:
  * - window.fwciKit: a copy binds only when no equal or newer copy did;
  * - a capture listener notes on the click whether the button was already busy before any copy's handler ran
  *   (fwciWasBusy); the decision uses that, never the attribute an earlier handler of the same click just set (version 1
@@ -13,7 +11,7 @@
  * - the busy state is the element property fwciBusy at once; the attribute, class and label follow after this click's
  *   dispatch, so an older copy that runs later in the same click (version 1, or the unguarded one in fe32b50) still
  *   finds the button free and does not cancel the navigation.
- * Version 3 (2026-11-24, Conversions API's UI review), whichever copy handles the click: the capture listener keeps
+ * Version 3, whichever copy handles the click: the capture listener keeps
  * the button's label (data-fwci-label) and fills the status region ([data-fwci-status], role=status) with the progress
  * label for screen readers; a page restored from the browser's back-forward cache (pageshow, persisted) gets its
  * button back instead of a stuck progress label.

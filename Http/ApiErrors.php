@@ -10,8 +10,8 @@
 namespace Piwik\Plugins\FeinwerkCampaignScore\Http;
 
 /**
- * Error messages of the API that name the parameter, the value given and the allowed values (house rule docs/ai-mcp.md
- * rule 3: an AI client must be able to correct its call from the message alone). The value given is filtered to
+ * Error messages of the API that name the parameter, the value given and the allowed values (an AI client must be
+ * able to correct its call from the message alone). The value given is filtered to
  * letters, digits and , . _ - and at most 40 characters, so nothing a caller sends comes back as markup. Pure.
  */
 final class ApiErrors

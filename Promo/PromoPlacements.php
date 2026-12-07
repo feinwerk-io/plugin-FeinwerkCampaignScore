@@ -17,7 +17,7 @@ use Piwik\Widget\WidgetConfig;
 use Piwik\Widget\WidgetsList;
 
 /**
- * The free placements of the Feinwerk promotion kit (docs/promo-kit.md, house rule docs/promotions.md): one banner at
+ * The free placements of the Feinwerk promotion kit (docs/promo-kit.md): one banner at
  * the top of Matomo's admin home (event Template.beforeContent) and one context box at the end of matching Matomo report
  * pages (event Widget.filterWidgets adds a widget that the controller action promoBox renders). Paid plugins have neither.
  *

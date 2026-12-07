@@ -40,7 +40,7 @@ class MeasurableSettings extends \Piwik\Settings\Measurable\MeasurableSettings
 
     protected function init()
     {
-        // the same heading in every language, never translated (house rule)
+        // the same heading in every language, never translated
         $this->title = 'Feinwerk Campaign Score';
 
         $this->accepted = $this->makeSetting(
@@ -54,8 +54,8 @@ class MeasurableSettings extends \Piwik\Settings\Measurable\MeasurableSettings
             }
         );
 
-        // mediums that count as usual for this website on top of the list in force (UI review proposal d: "add to the
-        // usual mediums" from a finding, without copying the general list into the website)
+        // mediums that count as usual for this website on top of the list in force ("add to the usual mediums" from a
+        // finding, without copying the general list into the website)
         $this->extraMediums = $this->makeSetting(
             'extraMediums',
             '',
@@ -73,7 +73,6 @@ class MeasurableSettings extends \Piwik\Settings\Measurable\MeasurableSettings
             FieldConfig::TYPE_STRING,
             static function (FieldConfig $field) {
                 // the website's own list replaces the general one; the additional mediums above are the common case
-                // (UI review 2026-11-26 D5)
                 $field->title = Piwik::translate('FeinwerkCampaignScore_SettingSiteMediumsTitle');
                 $field->description = Piwik::translate('FeinwerkCampaignScore_SettingSiteMediumsDescription') . SystemSettings::mcrNote();
                 $field->uiControl = FieldConfig::UI_CONTROL_TEXTAREA;
@@ -86,7 +85,7 @@ class MeasurableSettings extends \Piwik\Settings\Measurable\MeasurableSettings
             FieldConfig::TYPE_STRING,
             static function (FieldConfig $field) {
                 $field->title = Piwik::translate('FeinwerkCampaignScore_SettingSeparatorTitle');
-                // the website form shows no plugin heading: every description names the plugin (house rule 2026-11-27)
+                // the website form shows no plugin heading: every description names the plugin
                 $field->description = Piwik::translate('FeinwerkCampaignScore_SettingSiteSeparatorDescription');
                 $field->uiControl = FieldConfig::UI_CONTROL_SINGLE_SELECT;
                 $field->availableValues = [ConventionFactory::SEPARATOR_INHERIT => Piwik::translate('FeinwerkCampaignScore_SeparatorInherit')]

@@ -48,7 +48,7 @@ class GetFindings extends Report
         $this->dimension = new FindingValue();
         $this->metrics = ['nb_visits', 'score_gain'];
         $this->processedMetrics = [];
-        // what to fix first: the most score points first (UI review proposal a, Peter 2026-11-25 "alle")
+        // what to fix first: the most score points first
         $this->defaultSortColumn = 'score_gain';
         $this->order = 3;
     }
@@ -86,9 +86,8 @@ class GetFindings extends Report
 
     public function configureView(ViewDataTable $view)
     {
-        // the fix right beside the value: Value | Suggestion | Visits; problem and field are a small line under the value
-        // (UI review 2026-11-24, design D1); exports and the API keep every column
-        // plus the score points of each fix, the table sorted by them (UI review proposal a)
+        // the fix right beside the value: Value | Suggestion | Visits; problem and field are a small line under the
+        // value; exports and the API keep every column plus the score points of each fix, the table sorted by them
         $view->config->columns_to_display = ['label', 'suggestion', 'score_gain', 'nb_visits'];
         $view->config->addTranslations([
             'label' => Piwik::translate('FeinwerkCampaignScore_ColumnValue'),
@@ -97,7 +96,7 @@ class GetFindings extends Report
             'field' => Piwik::translate('FeinwerkCampaignScore_ColumnField'),
             'suggestion' => Piwik::translate('FeinwerkCampaignScore_ColumnSuggestion'),
         ]);
-        // an empty table means "clean" only when there were campaign visits to check (UI review 2026-11-23)
+        // an empty table means "clean" only when there were campaign visits to check
         $view->config->no_data_message = Piwik::translate(self::emptyMessageKey(self::checkBasis()));
         $view->config->datatable_css_class = 'fwcs-findings';
         // what to fix first: the most points first (Matomo's view falls back to visits otherwise); a click on a column
@@ -127,7 +126,7 @@ class GetFindings extends Report
         $mediumLabel = Piwik::translate('FeinwerkCampaignScore_AddMediumAction');
         $mediumTitle = Piwik::translate('FeinwerkCampaignScore_AddMediumActionTooltip');
 
-        // the filter by type above the table (UI review proposal f); the table keeps it while paging and sorting
+        // the filter by type above the table; the table keeps it while paging and sorting
         $types = self::requestedTypes();
         if ($types !== []) {
             $view->config->custom_parameters['findingType'] = implode(',', $types);
@@ -142,13 +141,11 @@ class GetFindings extends Report
                 return (string) NumberFormatter::getInstance()->formatNumber($number);
             }
         );
-        // for admins: the pattern for campaign names in force with the way to remove or change it (UI review 2026-12-01
-        // D2, proposal 4), else for teams that name campaigns by ID the question once above the table (D1), on a mixed
-        // website, where the ID pattern would lower the score, one button for all names without letters (proposal 2;
-        // Peter, 2026-12-01: "go den empfehlungen folgen"). The pattern in force decides: the website's, else the one for
-        // all websites. Not in embedded widgets (Widgetize, disableLink=1): they link nowhere into Matomo
-        // the offer for IDs above the findings, as the button of the "Number only" rows it covers (Peter, 2026-12-02: item
-        // 7, then "go auch für d2 - d4", D3)
+        // for admins: the pattern for campaign names in force with the way to remove or change it, else for teams that
+        // name campaigns by ID the question once above the table, on a mixed website, where the ID pattern would lower
+        // the score, one button for all names without letters. The pattern in force decides: the website's, else the
+        // one for all websites. Not in embedded widgets (Widgetize, disableLink=1): they link nowhere into Matomo.
+        // The offer for IDs above the findings, as the button of the "Number only" rows it covers
         $idOffer = '';
         $offerButton = '';
         $onlyLabel = Piwik::translate('FeinwerkCampaignScore_AcceptOnlyThis');
@@ -189,7 +186,7 @@ class GetFindings extends Report
                 'acceptedValues' => $acceptedValues,
                 'hasForm' => true,
             ];
-            // the score "mark all" reaches, on its button: only where the line shows (UI review 2026-12-02 proposal 3)
+            // the score "mark all" reaches, on its button: only where the line shows
             $kinds = $rule !== false ? IdPatternUi::headerKinds($state) : [];
             if (in_array('numbers', $kinds, true)) {
                 $state['acceptScores'] = IdPatternState::markAll($idSite, $key, $read, $idNames);
@@ -199,7 +196,7 @@ class GetFindings extends Report
                 return (string) NumberFormatter::getInstance()->formatPercent((int) round($percent), 0);
             };
             $pageQuery = ['period' => $period, 'date' => $date, 'segment' => $segment];
-            // the rows the offer covers carry its button (Peter, 2026-12-02: "go auch für d2 - d4", D3)
+            // the rows the offer covers carry its button
             $offerButton = IdPatternUi::offerButton($idOffer, $state, [Piwik::class, 'translate'], $formatPercent, $pageQuery, false);
             $view->config->show_header_message .= $rule === false ? '' : IdPatternUi::headerLine(
                 $state,
@@ -231,11 +228,10 @@ class GetFindings extends Report
                     $row->setMetadata('html_column_score_gain_prefix', round($gain, 1) > 0 ? '+' : '&lt; ');
                     $row->setColumn('score_gain', max(FindingTexts::MIN_POINTS, round($gain, 1)));
                 }
-                // no suggestion: for admins a button (Peter, 2026-11-24: "D5. ich folge deiner Empfehlung"; an unusual
-                // medium goes into the usual mediums, proposal d), else what to do (D7). Matomo shows a cell's HTML
-                // only next to a value
+                // no suggestion: for admins a button (an unusual medium goes into the usual mediums), else what to do.
+                // Matomo shows a cell's HTML only next to a value
                 $accept = $row->getMetadata('accept');
-                // on phones the fix is the second line of the value (UI review 2026-11-26 D2; stylesheets hide the column)
+                // on phones the fix is the second line of the value (stylesheets hide the column)
                 $inlineFix = '';
                 if ((string) $row->getMetadata('suggestion') !== '') {
                     $inlineFix = '<span aria-hidden="true">&rarr;</span> ' . htmlspecialchars(
@@ -257,7 +253,7 @@ class GetFindings extends Report
                             $row->setMetadata('usual_medium', $usual);
                             $shown = implode(', ', $usual);
                         }
-                        // a row the page's offer for IDs covers: its button (D3), and this one value alone with a small
+                        // a row the page's offer for IDs covers: its button, and this one value alone with a small
                         // button, also by keyboard (Matomo's row actions open on hover or tap only)
                         $covered = $offerButton !== '' && IdPatternUi::rowHintKey($type, array_map('strval', $accept), $idOffer) !== null;
                         $plain = self::adminFix($type, (string) $row->getMetadata('field'), self::acceptButton(
@@ -268,10 +264,10 @@ class GetFindings extends Report
                         ), $translate);
                         $inlineFix = $plain;
                         if ($covered) {
-                            // beside the offer a quiet text button, so each row has one main action (D2): "Only this
-                            // value" beside "Mark all", "Mark as correct" beside the ID pattern (14:25 W2); its name starts
-                            // with what it shows (14:25 F2). The stylesheet shows these only where the card carries the
-                            // offer, else the row keeps its own (D1)
+                            // beside the offer a quiet text button, so each row has one main action: "Only this value"
+                            // beside "Mark all", "Mark as correct" beside the ID pattern; its name starts with what it
+                            // shows. The stylesheet shows these only where the card carries the offer, else the row
+                            // keeps its own
                             $only = $idOffer === 'markAll';
                             $single = self::acceptButton(
                                 $only ? $onlyLabel : $acceptLabel,
@@ -280,8 +276,7 @@ class GetFindings extends Report
                                 'fwcs-accept-btn fwcs-only-btn'
                             );
                             // where the line above the table carries the offer (a dashboard's findings widget): no advice
-                            // to rename what that line calls IDs, and "Mark as correct" quiet beside it (UI review
-                            // 2026-12-02 17:15 F1 and D2)
+                            // to rename what that line calls IDs, and "Mark as correct" quiet beside it
                             $quiet = self::acceptButton($acceptLabel, $acceptTitle,
                                 Piwik::translate('FeinwerkCampaignScore_AcceptRowActionFor', [$shown]), 'fwcs-accept-btn fwcs-only-btn');
                             $inlineFix = '<span class="fwcs-row-offer">' . $offerButton . ' ' . $single . '</span>'
@@ -299,7 +294,7 @@ class GetFindings extends Report
                         . htmlspecialchars(Piwik::translate('FeinwerkCampaignScore_NewBadgeTitle'), ENT_QUOTES)
                         . '">' . htmlspecialchars(Piwik::translate('FeinwerkCampaignScore_NewBadge'), ENT_QUOTES) . '</span>';
                 }
-                // spelling variants as chips with their visits (proposal j); the plain label stays for screen readers
+                // spelling variants as chips with their visits; the plain label stays for screen readers
                 if (is_array($values) && count($values) > 1) {
                     $prefix .= FindingTexts::chips($values, (string) $row->getMetadata('suggestion'), $formatNumber);
                 }
@@ -315,18 +310,18 @@ class GetFindings extends Report
                         . htmlspecialchars(Piwik::translate('FeinwerkCampaignScore_ContextLabel', [FindingTexts::contexts(
                             $contexts,
                             $translate,
-                            // a row of one value shows it already (D3); several spellings keep it, to tell them apart
+                            // a row of one value shows it already; several spellings keep it, to tell them apart
                             is_array($values) && count($values) > 1 ? null : (string) $row->getMetadata('field')
                         )]), ENT_QUOTES)
                         . '</span>';
                 }
-                $row->setMetadata('html_label_suffix', '<span class="fwcs-fix-inline">' . $inlineFix . '</span>' . $suffix);
+                $row->setMetadata('html_label_suffix', self::labelSuffix($inlineFix, $suffix, (string) $row->getMetadata('suggestion') !== ''));
             }
         };
 
         if ($view instanceof HtmlTable) {
             $view->config->show_totals_row = false;
-            // the link with the mark of Feinwerk Campaigns in place of the tip line (Peter, 2026-11-13)
+            // the link with the mark of Feinwerk Campaigns in place of the tip line
             $view->config->show_footer_message = FeedbackBar::forReport(FeedbackBar::TOPIC_REPORT, $view, $idSite)
                 . FooterLink::forReport($view);
         }
@@ -349,11 +344,11 @@ class GetFindings extends Report
 
     /**
      * What admins see for a finding without a suggestion: the button, and for a campaign name without letters first what
-     * to do, because renaming it is the fix and marking it as correct the exception (Peter, 2026-11-29: "2. ja"). HTML: the
+     * to do, because renaming it is the fix and marking it as correct the exception. HTML: the
      * hint escaped, the button as acceptButton() built it. Pure.
      *
      * The way out for teams that name campaigns by ID is the line above the table (Ui/IdPatternUi), not a link in every
-     * row (UI review 2026-12-01 D1); the rows that line's offer covers carry its button instead (configureView(), D3).
+     * row; the rows that line's offer covers carry its button instead (configureView()).
      *
      * @param callable(string): string $translate
      */
@@ -364,6 +359,17 @@ class GetFindings extends Report
         }
         return '<span class="fwcs-hint fwcs-hint--before">'
             . htmlspecialchars(FindingTexts::hint($type, $field, $translate), ENT_QUOTES) . '</span>' . $button;
+    }
+
+    /**
+     * What stands under a value on narrow tables: a suggestion right under the value, buttons and hints after the reason
+     * (problem and field, where the value occurs). HTML from escaped parts. Pure.
+     */
+    public static function labelSuffix(string $inlineFix, string $reason, bool $hasSuggestion): string
+    {
+        $fix = '<span class="fwcs-fix-inline">' . $inlineFix . '</span>';
+
+        return $hasSuggestion ? $fix . $reason : $reason . $fix;
     }
 
     /** The edit form of the website in Matomo's website management; '' without a website. Pure. */
@@ -382,7 +388,7 @@ class GetFindings extends Report
      */
     public static function acceptButton(string $label, string $title, string $name = '', string $class = 'fwcs-accept-btn'): string
     {
-        // $name: the button's name for screen readers with the row's value (UI review 2026-11-25 W2); $class:
+        // $name: the button's name for screen readers with the row's value; $class:
         // fwcs-accept-btn (mark as correct) or fwcs-medium-btn (add to the usual mediums)
         return '<button type="button" class="' . htmlspecialchars($class, ENT_QUOTES) . ' fwcs-row-btn" title="' . htmlspecialchars($title, ENT_QUOTES) . '"'
             . ($name !== '' ? ' aria-label="' . htmlspecialchars($name, ENT_QUOTES) . '"' : '') . '>'

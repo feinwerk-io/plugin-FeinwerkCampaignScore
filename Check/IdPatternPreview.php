@@ -11,8 +11,7 @@ namespace Piwik\Plugins\FeinwerkCampaignScore\Check;
 
 /**
  * The preview of API useIdPattern: the score of one period now and with the ID pattern, from the same report data, and
- * the campaign names that are clean now and would be outside the pattern (UI review 2026-12-01 D1; Peter, 2026-12-01:
- * "Knopf mit Vorschau (Empfohlen)", then D1 chosen). Pure.
+ * the campaign names that are clean now and would be outside the pattern. Pure.
  */
 final class IdPatternPreview
 {

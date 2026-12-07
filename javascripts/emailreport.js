@@ -43,7 +43,7 @@
             return response.json();
         }).then(function (answer) {
             if (!answer || answer.result === 'error' || !answer.url) {
-                // only the API's own message is shown; anything else gets the plugin's sentence (UI review W3)
+                // only the API's own message is shown; anything else gets the plugin's sentence
                 var failure = new Error('');
                 failure.apiMessage = answer && answer.result === 'error' && answer.message ? String(answer.message) : '';
                 throw failure;

@@ -11,8 +11,9 @@ namespace Piwik\Plugins\FeinwerkCampaignScore\Ui;
 
 /**
  * One line under Matomo's campaign names report (Referrers.getCampaigns, or Marketing Campaigns Reporting's
- * getName; through Matomo's hook Template.afterCampaignsReport): the Campaign Score of the period with its findings and a link to them (Peter, 2026-11-24, design D4 of the
- * UI review: "D4 ja"). For everyone with view access, not a promotion; read from the archived reports like the report
+ * getName; through Matomo's hook Template.afterCampaignsReport): the Campaign Score of the period with its findings and
+ * a link to them.
+ * For everyone with view access, not a promotion; read from the archived reports like the report
  * itself; only for a single period and only in the HTML table of the report (not in its subtables or exports). Pure.
  */
 final class CampaignsFooter
@@ -40,7 +41,7 @@ final class CampaignsFooter
         }
         $percent = (string) $formatPercent((int) round((float) $score['score']));
         $findings = (int) ($score['findings'] ?? 0);
-        // worded as an answer (UI review 2026-11-25 D8); no link when there is nothing to show
+        // worded as an answer; no link when there is nothing to show
         if ($findings === 0) {
             return '<div class="fwcs-campaigns-footer">'
                 . htmlspecialchars((string) $translate('FeinwerkCampaignScore_CampaignsFooterNone', [$percent]), ENT_QUOTES) . '</div>';

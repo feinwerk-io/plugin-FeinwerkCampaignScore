@@ -1,5 +1,5 @@
 /*
- * Campaign Score's primary placements (Peter, 2026-11-13): the score card with the guide to Feinwerk Campaigns beside it
+ * Campaign Score's primary placements: the score card with the guide to Feinwerk Campaigns beside it
  * and the paid Feinwerk plugins after it (templates/_scoreSplit.twig, javascripts/promocard.js), and the link with the
  * mark under the findings (templates/_footerLink.twig). Feinwerk petrol #0e7c7b, mint #9fd8d2 in dark mode, a calm field
  * of dots in the banner's top-right corner. Plain CSS without Matomo's LESS variables (Matomo 5.0 to 6.x); Matomo's CSS
@@ -71,7 +71,7 @@
 }
 
 /* straight in the widget, without Matomo's card around it: the same space below as Matomo's cards, none above (the
-   first card of a page starts at the top, UI review 2026-11-25 W5) */
+   first card of a page starts at the top) */
 .theWidgetContent > .fwcs-split {
     margin: 0 0 16px;
 }
@@ -110,7 +110,7 @@
     padding-bottom: 24px;
 }
 
-/* the empty card: both lines as one centred block (UI review 2026-11-24) */
+/* the empty card: both lines as one centred block */
 .fwcs-split__main > .card-content > .fwcs-card > .fwcs-card__meta {
     max-width: 60ch;
     text-align: center;
@@ -133,7 +133,7 @@
 }
 
 .fwcs-split .fwcs-card__text {
-    /* as wide as the score row above it, so both start at the same place (UI review 2026-11-26 W4) */
+    /* as wide as the score row above it, so both start at the same place */
     flex: 0 1 340px;
     max-width: 340px;
 }

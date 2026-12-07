@@ -11,8 +11,7 @@
  *   a widget that holds nothing else; a card inside a report widget never takes the report with it).
  * - data-fwpromo-only-in="dashboard": the group shows only inside a dashboard (#dashboardWidgetsArea), so the same
  *   report on its own page shows nothing.
- * - A pausable place (version 5, Peter 2026-11-24: "Ein × blendet alles 30 Tage aus", for Page Filter Report "Ja,
- *   Kachel und Karten"): the group comes as data-fwpromo-pausable="<kind>" instead of data-fwpromo-rotation, with
+ * - A pausable place: the group comes as data-fwpromo-pausable="<kind>" instead of data-fwpromo-rotation, with
  *   data-fwpromo-pause="<place>" and data-fwpromo-pause-days. Any x in it empties the place for the pause days (its
  *   item stays away for its own, longer data-fwpromo-days); after the pause the next item shows. Cards use the place
  *   "card" (a dashboard has one card for all plugins), a banner tile its own name. Demo mode sends no pause.
@@ -28,8 +27,7 @@
  * the clicks on its items first (capture phase), so the order in which the plugins' files load does not matter.
  * Older copies (up to version 4) know no pause and never see a pausable group: it carries no data-fwpromo-rotation
  * until this copy has checked the pause, and an x in it is handled at the window, before any copy's handler at the
- * document, and goes no further (Peter, 2026-11-24: "Es kann generell viele gleichzeitig aktive plugins geben, die
- * den Kit tragen. Das muss funktionieren, selbst wenn das der fall ist.").
+ * document, and goes no further.
  */
 (function () {
     'use strict';
@@ -70,7 +68,7 @@
         }
     }
 
-    // Version 4 (2026-11-23): a card narrower than NARROW px (a dashboard column at 768 px is about 232 px) wraps: no
+    // Version 4: a card narrower than NARROW px (a dashboard column at 768 px is about 232 px) wraps: no
     // logo, the link under the text, the sentence on up to three lines (fwpromo-card--narrow); after an x the focus
     // moves to the next card's link, or to the next control of the page.
     var NARROW = 300;

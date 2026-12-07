@@ -18,7 +18,7 @@ use Piwik\Plugins\FeinwerkCampaignScore\Check\ValueRules;
 
 /**
  * The clean campaign values of a website as a starting naming convention for Feinwerk Campaigns: format
- * "feinwerk-campaign-convention", version 1, agreed with the Feinwerk Campaigns team on 2026-11-13. Counts only, no
+ * "feinwerk-campaign-convention", version 1, as agreed with Feinwerk Campaigns. Counts only, no
  * visitor data; the admin downloads the file and imports it there (nothing is sent).
  */
 final class ConventionExport

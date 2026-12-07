@@ -10,7 +10,7 @@
 namespace Piwik\Plugins\FeinwerkCampaignScore\Ui;
 
 /**
- * The Campaign Score email report of the current user (UI review proposal e, Peter 2026-11-25 "alle"): one click in the
+ * The Campaign Score email report of the current user: one click in the
  * score card creates a Matomo email report with the score and the findings, sent every week (API addEmailReport).
  * Matomo's own email reports (plugin ScheduledReports) send it; this class only knows its parts. Pure.
  */

@@ -137,7 +137,7 @@ class GetAllSites extends Widget
             $compareUrl = 'index.php?' . Url::getQueryStringFromParameters($query) . ($segment !== '' ? '&segment=' . $segment : '');
         }
 
-        // the websites that need work first; those without campaign visits folded into one line (D2)
+        // the websites that need work first; those without campaign visits folded into one line
         [$sites, $emptySites] = self::splitByVisits($sites);
 
         return $this->renderTemplate('_allSites', [
@@ -156,9 +156,9 @@ class GetAllSites extends Widget
     }
 
     /**
-     * The websites with campaign visits, and those without, for one line that opens them (Peter, 2026-12-01: "D1-D5
-     * umsetzen", UI review D2: 3 scores among 100 rows). Without any campaign visits all are folded below "No campaign
-     * visits" (UI review 2026-12-01 F3: 100 rows of zeros). Pure.
+     * The websites with campaign visits, and those without, for one line that opens them (else 3 scores can stand among
+     * 100 rows). Without any campaign visits all are folded below "No campaign visits" (instead of 100 rows of zeros).
+     * Pure.
      *
      * @param list<array<string, mixed>> $sites with campaignVisits
      * @return array{0: list<array<string, mixed>>, 1: list<array<string, mixed>>}
@@ -191,8 +191,8 @@ class GetAllSites extends Widget
     }
 
     /**
-     * The change in whole points as the score card shows it: the difference of the rounded scores (UI review 2026-11-29
-     * F2: "+70" here, "+71 points" on the card for 28.1 to 98.5); null without both scores. The API keeps its decimal.
+     * The change in whole points as the score card shows it: the difference of the rounded scores (not
+     * "+70" here and "+71 points" on the card for 28.1 to 98.5); null without both scores. The API keeps its decimal.
      *
      * @param array<string, mixed> $columns a row of getScoresForAllSites
      */

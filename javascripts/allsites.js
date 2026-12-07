@@ -16,7 +16,7 @@
         return;
     }
 
-    // the websites without campaign visits: one line that opens and closes them (D2)
+    // the websites without campaign visits: one line that opens and closes them
     $(document).on('click', '.fwcs-allsites__more', function () {
         var $button = $(this);
         var $rows = $button.closest('.fwcs-allsites').find('.fwcs-allsites__empty');
@@ -46,7 +46,7 @@
                 return;
             }
             $box.replaceWith($table);
-            // the keyboard focus moves to the new table instead of the start of the page (UI review 2026-11-26 F5)
+            // the keyboard focus moves to the new table instead of the start of the page
             $table.attr('tabindex', '-1');
             $table.trigger('focus');
         }

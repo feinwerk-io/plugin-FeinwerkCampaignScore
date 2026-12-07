@@ -1,6 +1,5 @@
 /*
- * Feinwerk promotion kit: the card in a dashboard widget (templates/_premiumCard.twig, javascripts/promocard.js; first
- * form and values by Campaign Score, Peter 2026-11-13: "ad 2: card", "Als Blaupause für Dashboard widgets merken").
+ * Feinwerk promotion kit: the card in a dashboard widget.
  * Plain CSS without Matomo's LESS variables (Matomo 5.0 to 6.x); Matomo's CSS variables with fallbacks, a dark variant
  * for [data-theme-mode="dark"] and for "auto" with a dark system setting.
  */
