@@ -65,6 +65,15 @@ class FindingsEmptyMessageTest extends TestCase
      * umsetzen", D5), but one line above the table (UI review 2026-12-01 D1, tests/Unit/IdPatternTest.php); the form link
      * stays for websites that have a pattern of their own.
      */
+    /** On narrow tables a suggestion stands right under the value, buttons and hints after the reason. */
+    public function test_the_reason_comes_before_the_buttons_on_narrow_tables(): void
+    {
+        $this->assertSame('<span class="fwcs-fix-inline">&rarr; facebook</span><span class="reason">Spelling variants</span>',
+            GetFindings::labelSuffix('&rarr; facebook', '<span class="reason">Spelling variants</span>', true));
+        $this->assertSame('<span class="reason">Number only</span><span class="fwcs-fix-inline"><button>Mark</button></span>',
+            GetFindings::labelSuffix('<button>Mark</button>', '<span class="reason">Number only</span>', false));
+    }
+
     public function test_a_number_row_has_no_settings_link_any_more(): void
     {
         $translate = static function (string $key): string {

@@ -15,8 +15,8 @@ use Piwik\Plugin\ViewDataTable;
 use Piwik\View;
 
 /**
- * Under "Campaign data findings": one link with the mark of Feinwerk Campaigns in place of the tip line (Peter,
- * 2026-11-13: "Footer Link mit Feinwerk Logo ... in 'Campaign data findings' footer sehen"; one ad line stays). Only
+ * Under "Campaign data findings": one link with the mark of Feinwerk Campaigns in place of the tip line (so one ad line
+ * stays). Only
  * where promotions show (PromoLine::shownToCurrentUser()), not in subtables, never in a Widgetize embed; the mark is
  * inline, nothing is loaded from outside.
  */

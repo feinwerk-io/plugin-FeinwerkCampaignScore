@@ -22,7 +22,7 @@ final class Convention
 
     /**
      * Readable campaign names: a pattern for campaign names that allows none of them is an ID pattern, which decides about
-     * names of numbers only (Peter, 2026-11-29: "Nur ID-Muster (Empfohlen)").
+     * names of numbers only.
      */
     private const READABLE_NAMES = [
         'sale', 'summer-sale', 'summer_sale', 'summersale', 'Summer Sale', 'Summer-Sale', 'SUMMER-SALE',
@@ -30,8 +30,7 @@ final class Convention
     ];
 
     /**
-     * The pattern for teams that name every campaign by ID: names of digits only (API useIdPattern, UI review 2026-12-01
-     * D1; Peter, 2026-12-01: "go").
+     * The pattern for teams that name every campaign by ID: names of digits only (API useIdPattern).
      */
     public const ID_PATTERN = '^[0-9]+$';
 

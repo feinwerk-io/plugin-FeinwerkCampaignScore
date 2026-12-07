@@ -195,8 +195,8 @@
     border-radius: 8px;
     font-size: 11px;
     line-height: 16px;
-    /* text colour on a faint neutral tint: white on the brand colour was 2.5:1 (UI review 2026-11-29 R5), and the green of
-       the clean chips read as good news (W5) */
+    /* text colour on a faint neutral tint: white on the brand colour was 2.5:1, and the green of
+       the clean chips read as good news */
     color: var(--theme-color-text, #212121);
     background: var(--fwcs-track, rgba(0, 0, 0, .08));
 }
@@ -233,7 +233,7 @@
 }
 
 
-/* Value | Suggestion | Visits (design D1 of the UI review 2026-11-24): the suggestion reads like text, from the left and on
+/* Value | Suggestion | Visits: the suggestion reads like text, from the left and on
    one line, so a value to copy is never split at its hyphens; Visits stays right-aligned on one line. The selectors
    outrank Matomo's td.column:not(.label) rule, which right-aligns every cell. */
 .fwcs-findings table.dataTable tr:not(.subDataTableContainer) td.column:not(.label):nth-child(2),
@@ -282,13 +282,13 @@
     padding-right: 0;
 }
 
-/* the website names in line with Matomo's table text (UI review 2026-11-25 W5) */
+/* the website names in line with Matomo's table text */
 .card-content .fwcs-allsites__table th:first-child,
 .card-content .fwcs-allsites__table td:first-child {
     padding-left: 0;
 }
 
-/* the dashboard widget's content in line with the widget title (W5) */
+/* the dashboard widget's content in line with the widget title */
 .fwcs-card--widget {
     padding-left: 20px;
     padding-right: 20px;
@@ -333,7 +333,7 @@
 }
 
 /* All websites with many websites: loaded on a click */
-/* the label may take two lines on phones: Matomo's .btn has a fixed height of 36px (UI review 2026-11-29 R4) */
+/* the label may take two lines on phones: Matomo's .btn has a fixed height of 36px */
 .fwcs-allsites .fwcs-allsites__load {
     height: auto;
     min-height: 36px;
@@ -374,7 +374,7 @@
 }
 
 /* the visible "Accept value" in rows without a suggestion (admins): a quiet text button in Matomo's link colour */
-/* the buttons in the rows, and the ID question's button in the score card (D4) */
+/* the buttons in the rows, and the ID question's button in the score card */
 .fwcs-findings .fwcs-row-btn,
 .fwcs-card .fwcs-idpattern .fwcs-row-btn {
     /* breaks only between words, never inside "akzeptieren" (the suggestion cell may break anywhere on phones) */
@@ -391,7 +391,7 @@
 }
 
 /* the buttons of a row: 24px targets, 8px apart and 4px when they wrap, the text from the left (a wrapped "100 %" stays
-   with its words; UI review 2026-12-02 14:25 W1, W3, W4); a wrapped button above the findings from the left too (21:29 W3) */
+   with its words); a wrapped button above the findings from the left too */
 .fwcs-findings .fwcs-idpattern .fwcs-row-btn {
     text-align: left;
 }
@@ -423,7 +423,7 @@
     color: var(--theme-color-text-light, #444);
 }
 
-/* ---- 6.3.0: the score with its verdict, bars per field, fixed findings, email (UI review proposals b, c, e, i) ---- */
+/* ---- 6.3.0: the score with its verdict, bars per field, fixed findings, email ---- */
 
 .fwcs-card__scorebox {
     display: flex;
@@ -479,7 +479,7 @@
     color: var(--theme-color-text-light, #444);
 }
 
-/* one grid for all rows, so every bar starts and ends at the same place (UI review 2026-11-26 F3) */
+/* one grid for all rows, so every bar starts and ends at the same place */
 .fwcs-lost__list {
     display: grid;
     grid-template-columns: max-content minmax(40px, 1fr) max-content max-content;
@@ -504,7 +504,7 @@
     overflow: hidden;
 }
 
-/* neutral: the colour belongs to the score alone (D1) */
+/* neutral: the colour belongs to the score alone */
 .fwcs-lost__bar span {
     display: block;
     height: 100%;
@@ -555,12 +555,12 @@
     display: none;
 }
 
-/* ---- the findings table: filter, points, chips for spelling variants, hints (proposals a, f, j, D7) ---- */
+/* ---- the findings table: filter, points, chips for spelling variants, hints ---- */
 
 .fwcs-findings .datatableHeaderMessage {
     margin: 0 0 8px;
-    /* in line with the table's text; in Matomo's report card the card already gives the side space (W4 of 2026-11-26 was
-       right only there: on the dashboard and in embeds the chips touched the frame, UI review 2026-11-29 R6) */
+    /* in line with the table's text; in Matomo's report card the card already gives the side space (on the dashboard
+       and in embeds the chips would otherwise touch the frame) */
     padding: 0 20px;
     border: 0;
     background: none;
@@ -603,7 +603,7 @@
     color: #fff;
 }
 
-/* Materialize paints a focused button teal (button:focus); the ring comes from :focus-visible (UI review F1) */
+/* Materialize paints a focused button teal (button:focus); the ring comes from :focus-visible */
 .fwcs-filter .fwcs-filter__chip:focus {
     background: transparent;
 }
@@ -664,7 +664,7 @@
 .fwcs-chip__count {
     color: var(--theme-color-text-lighter, #646464);
     font-variant-numeric: tabular-nums;
-    /* a count never breaks ("40" read as "4" over "0", UI review F2) */
+    /* a count never breaks ("40" read as "4" over "0") */
     white-space: nowrap;
     overflow-wrap: normal;
 }
@@ -703,7 +703,7 @@
 .fwcs-hint--before {
     display: block;
     margin-bottom: 4px;
-    /* the fix first: in the text colour of suggestions, the button below it (UI review 2026-11-29 W6) */
+    /* the fix first: in the text colour of suggestions, the button below it */
     font-size: 13px;
     color: var(--theme-color-text, #212121);
 }
@@ -735,7 +735,7 @@
     }
 }
 
-/* the trend per website on request (all websites), at the top right where Matomo puts a report's controls (D2) */
+/* the trend per website on request (all websites), at the top right where Matomo puts a report's controls */
 .fwcs-allsites__compare-box {
     display: flex;
     flex-wrap: wrap;
@@ -750,7 +750,7 @@
 }
 
 /* the line that opens the websites without campaign visits: the last row of the table, a quiet text button like the
-   compare link (D2) */
+   compare link */
 .fwcs-allsites .fwcs-allsites__more {
     padding: 0;
     border: 0;
@@ -767,33 +767,32 @@
     outline-offset: 2px;
 }
 
-/* teams that name campaigns by ID: one line above the findings, the question and its button (UI review 2026-12-01 D1) */
+/* teams that name campaigns by ID: one line above the findings, the question and its button */
 .fwcs-findings .fwcs-idpattern {
     margin: 8px 0 0;
     font-size: 13px;
     line-height: 1.6;
 }
 
-/* on the report page Materialize's ".card .card-content p { margin: 0 }" outranks the rule above (UI review 2026-12-02
-   09:26 W2) */
+/* on the report page Materialize's ".card .card-content p { margin: 0 }" outranks the rule above */
 .card .card-content .fwcs-findings p.fwcs-idpattern {
     margin-top: 8px;
 }
 
-/* the warning in the confirmation of the ID pattern, where the score would fall (F2); Matomo's modal sits outside the
+/* the warning in the confirmation of the ID pattern, where the score would fall; Matomo's modal sits outside the
    report */
 .ui-confirm .fwcs-dialog__warning {
     font-weight: bold;
 }
 
-/* one place either way (D4): where the score card of the page carries the question, the findings header hides its own;
+/* one place either way: where the score card of the page carries the question, the findings header hides its own;
    a findings table on its own (a dashboard) keeps it, and a browser without :has() shows both, never none */
 body:has(.fwcs-card .fwcs-idpattern--card) .fwcs-findings .fwcs-idpattern--question,
 body:has(.fwcs-card .fwcs-idpattern--card) .fwcs-findings .fwcs-idpattern--numbers {
     display: none;
 }
 
-/* one way back on the report page (UI review 2026-12-02 proposal 1): where the card shows the website's ID pattern with
+/* one way back on the report page: where the card shows the website's ID pattern with
    Remove or the values marked as correct with Take back, the line above the findings keeps its sentence and the link to
    the website settings without a second button */
 body:has(.fwcs-card:not(.fwcs-card--widget) .fwcs-idpattern--trace) .fwcs-findings .fwcs-idpattern--status .fwcs-pattern-remove-btn,
@@ -801,7 +800,7 @@ body:has(.fwcs-card:not(.fwcs-card--widget) .fwcs-idpattern--accepted-card) .fwc
     display: none;
 }
 
-/* the card's answer with weight: the sentence at the size of the basis line, a larger button (UI review 22:28 D4); the
+/* the card's answer with weight: the sentence at the size of the basis line, a larger button; the
    guide banner keeps the one filled button */
 .fwcs-card .fwcs-idpattern--card .fwcs-idpattern__answer,
 .fwcs-card .fwcs-idpattern--next .fwcs-idpattern__answer {
@@ -817,7 +816,7 @@ body:has(.fwcs-card:not(.fwcs-card--widget) .fwcs-idpattern--accepted-card) .fwc
 
 
 /* the question in the score card, the button as the one above the findings */
-/* also the widget's answer above its findings (D3): 8px from the text above, the findings title keeps its own 12px */
+/* also the widget's answer above its findings: 8px from the text above, the findings title keeps its own 12px */
 .fwcs-card .fwcs-idpattern {
     margin: 8px 0 0;
     font-size: 13px;
@@ -825,7 +824,7 @@ body:has(.fwcs-card:not(.fwcs-card--widget) .fwcs-idpattern--accepted-card) .fwc
 }
 
 /* on the report page Materialize's ".card .card-content p { margin: 0 }" outranks the rule above: a smaller step under
-   the basis line there (UI review 2026-12-02 09:03 W1) */
+   the basis line there */
 .card .card-content .fwcs-card p.fwcs-idpattern {
     margin-top: 4px;
 }
@@ -835,7 +834,7 @@ body:has(.fwcs-card:not(.fwcs-card--widget) .fwcs-idpattern--accepted-card) .fwc
 }
 
 /* the plugin's dialogs on phones: the footer grows with its buttons, labels wrap, the action first and Cancel last,
-   both in view when the dialog opens (UI review 2026-12-01 F2) */
+   both in view when the dialog opens */
 .modal.fwcs-modal {
     max-height: 90%;
 }
@@ -872,16 +871,17 @@ body:has(.widget:not(.hiddenContent) .fwcs-findings .fwcs-idpattern--accepted) .
     display: none;
 }
 
-/* the ID question's buttons while their dry run reads the reports (W2 of the 18:11 review: no busy look) */
+/* the ID question's buttons while their dry run reads the reports: a busy look */
 .fwcs-findings .fwcs-idpattern .fwcs-row-btn[disabled],
 .fwcs-findings .fwcs-row-btn[disabled],
-.fwcs-card .fwcs-idpattern .fwcs-row-btn[disabled] {
+.fwcs-card .fwcs-idpattern .fwcs-row-btn[disabled],
+.fwcs-card .fwcs-pointer-btn[disabled] {
     opacity: .6;
     cursor: progress;
 }
 
-/* the pattern in the status line and in the card's trace as code (W2); in the text colour, as Matomo's own code colour
-   is nearly white in light mode (UI review 2026-12-01 22:28 F1) */
+/* the pattern in the status line and in the card's trace as code; in the text colour, as Matomo's own code colour
+   is nearly white in light mode */
 /* the pattern with the characters around it on one line ("(^[0-9]+$)."), the pattern itself may still break */
 .fwcs-nowrap {
     white-space: nowrap;
@@ -919,8 +919,8 @@ body:has(.widget:not(.hiddenContent) .fwcs-findings .fwcs-idpattern--accepted) .
     color: var(--theme-color-link, #1976d2);
 }
 
-/* the suggestion follows the value instead of standing 600 px away (UI review 2026-11-29 D4) */
-/* below about 1200 px the table is narrow beside Matomo's menu and the suggestion needs the room (W3) */
+/* the suggestion follows the value instead of standing 600 px away */
+/* below about 1200 px the table is narrow beside Matomo's menu and the suggestion needs the room */
 @media (min-width: 1200px) {
     .fwcs-findings table.dataTable th:first-child {
         width: 45%;
@@ -948,7 +948,7 @@ body:has(.widget:not(.hiddenContent) .fwcs-findings .fwcs-idpattern--accepted) .
     opacity: .6;
 }
 
-/* phones: the fix is the second line of the value, the Suggestion column goes (UI review 2026-11-26 D2) */
+/* phones: the fix is the second line of the value, the Suggestion column goes */
 .fwcs-fix-inline {
     display: none;
 }
@@ -970,7 +970,7 @@ body:has(.widget:not(.hiddenContent) .fwcs-findings .fwcs-idpattern--accepted) .
         display: none;
     }
 
-    /* easier to hit with a finger (UI review 2026-11-29 W9), also over the 24px of the row's buttons */
+    /* easier to hit with a finger, also over the 24px of the row's buttons */
     .fwcs-findings .fwcs-row-btn,
     .fwcs-findings td .fwcs-row-btn,
     .fwcs-card .fwcs-idpattern .fwcs-row-btn {
@@ -978,19 +978,19 @@ body:has(.widget:not(.hiddenContent) .fwcs-findings .fwcs-idpattern--accepted) .
     }
 }
 
-/* the widget's top findings: the points they are sorted by (D3) */
+/* the widget's top findings: the points they are sorted by */
 .fwcs-card__top-points {
     margin-bottom: 4px;
 }
 
-/* the change inside the score cell, so phones keep four columns (UI review 2026-11-26 D4) */
+/* the change inside the score cell, so phones keep four columns */
 .fwcs-allsites__change {
     margin-left: 4px;
     font-size: 12px;
 }
 
 /* a findings table narrower than 600 px on a wide screen, as a dashboard widget: the phone layout, switched by
-   javascripts/findings.js from the table's own width (UI review 2026-12-01 F3); the rules of the three
+   javascripts/findings.js from the table's own width; the rules of the three
    @media (max-width: 600px) blocks above */
 .fwcs-findings.fwcs-findings--narrow table.dataTable td.label {
     min-width: 10em;
@@ -1029,8 +1029,8 @@ body:has(.widget:not(.hiddenContent) .fwcs-findings .fwcs-idpattern--accepted) .
     display: none;
 }
 
-/* the rows the card's next step counts, marked for a moment after the jump (D2): a bar in the link colour at the row's
-   left edge, no fill, so the row's buttons keep their contrast (UI review 2026-12-02 14:25 F1: any fill took the link
+/* the rows the card's next step counts, marked for a moment after the jump: a bar in the link colour at the row's
+   left edge, no fill, so the row's buttons keep their contrast (any fill took the link
    colour under 4.5:1). Held about 1.2 s, then faded; without motion held 2.4 s, then gone. As an animated value, as the
    cells carry Matomo's own styles */
 .fwcs-findings tr.fwcs-flash > td:first-child {
@@ -1060,7 +1060,7 @@ body:has(.widget:not(.hiddenContent) .fwcs-findings .fwcs-idpattern--accepted) .
     }
 }
 
-/* one offer per view (UI review 2026-12-02 14:25 D1; Peter: "4-6 go"): a row carries the offer's button only where the
+/* one offer per view: a row carries the offer's button only where the
    score card carries the offer and the line above the table is hidden (the report page); elsewhere (a dashboard's
    findings widget, whose line shows) and without :has() the row keeps "Mark as correct" */
 .fwcs-findings .fwcs-row-offer {
@@ -1076,7 +1076,7 @@ body:has(.fwcs-card .fwcs-idpattern--card) .fwcs-findings .fwcs-row-single {
 }
 
 /* the single value's button beside the offer ("Only this value", or "Mark as correct" beside the ID pattern): a quiet
-   text button, so each row has one main action (D2) */
+   text button, so each row has one main action */
 .fwcs-findings .fwcs-row-btn.fwcs-only-btn {
     border-color: transparent;
     padding-left: 2px;
@@ -1084,18 +1084,12 @@ body:has(.fwcs-card .fwcs-idpattern--card) .fwcs-findings .fwcs-row-single {
     text-decoration: underline;
 }
 
-/* the score widget names the offer once, only where its button sits in the findings widget beside it (D1) */
+/* the score widget names the offer once, only where its button sits in the findings widget beside it */
 .fwcs-card__offerpointer {
     display: none;
 }
 
-/* the offer's button the pointer led to, marked for a moment (the focus ring of a script shows only by keyboard) */
-.fwcs-findings .fwcs-row-btn.fwcs-pointed {
-    outline: 2px solid var(--theme-color-link, #1976d2);
-    outline-offset: 2px;
-}
-
-/* the pointer's button: a link to the offer in the findings widget beside */
+/* the pointer's button: the offer's own button, in the look of a link */
 .fwcs-card .fwcs-pointer-btn {
     min-height: 24px;
     padding: 0;

@@ -24,7 +24,7 @@ final class Finding
     public const PATTERN = 'pattern';
     public const INCOMPLETE = 'incomplete';
     public const SIMILAR = 'similar';
-    /** a campaign name without letters, such as an ad platform's campaign ID: says nothing in reports (Peter, 2026-11-26) */
+    /** a campaign name without letters, such as an ad platform's campaign ID: says nothing in reports */
     public const NUMERIC = 'numeric';
 
     /** the order of the types when two findings have the same visits */

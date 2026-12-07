@@ -129,9 +129,9 @@ final class Analyzer
 
     /**
      * The unclean visits shared out to the values that make them unclean: field => value ('' for no value) => visits. A
-     * visit with one unclean field counts fully for its value, a visit with two counts half for each (found in the sandbox
-     * check of 2026-11-26: counting only the visits a fix alone makes clean showed 0 points for "e-mail", whose visits
-     * also had a wrong name). Only values with a finding take part: where Matomo's report does not tell source and medium
+     * visit with one unclean field counts fully for its value, a visit with two counts half for each (counting
+     * only the visits a fix alone makes clean showed 0 points for "e-mail", whose visits also had a wrong name). Only
+     * values with a finding take part: where Matomo's report does not tell source and medium
      * apart, the field that really lacks a value has the finding. Visits without source and medium are in no unit; they
      * count as well, with the campaign name as far as it is known (until 6.4.0 they had no points). Shared out completely,
      * except for visits none of whose unclean values has a finding (reports cut off with "Others", values with " - ").

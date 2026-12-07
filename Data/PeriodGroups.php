@@ -11,7 +11,7 @@ namespace Piwik\Plugins\FeinwerkCampaignScore\Data;
 
 /**
  * Several periods (date "A,B", "lastN" or "previousN" with day, week, month or year) split into groups of a few
- * periods, so that the reports of only one group are in memory at a time (load test 2026-11-13). Matomo labels every
+ * periods, so that the reports of only one group are in memory at a time. Matomo labels every
  * period the same way in a group as in the whole range. Pure.
  */
 final class PeriodGroups

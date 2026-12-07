@@ -241,23 +241,29 @@ class IdPatternUiTest extends TestCase
         $problems = [['hint' => 'readable'], ['hint' => 'readable'], ['hint' => '', 'suggestion' => 'x'], ['hint' => 'readable']];
         $findings = [['type' => 'numeric', 'accept' => ['987654']], ['type' => 'numeric', 'accept' => ['2026-11']],
             ['type' => 'numeric', 'accept' => ['555001']], ['type' => 'pattern', 'accept' => ['555002']]];
-        $hinted = IdPatternUi::problemHints($problems, $findings, 'markAll', 2, self::translate());
+        $hinted = IdPatternUi::problemHints($problems, $findings, 'markAll');
         $this->assertSame(['', 'readable', '', 'readable'], array_column($hinted, 'hint'), 'a covered row reads "Number only (...)"');
         $this->assertSame([], array_filter(array_column($hinted, 'offerHint')), 'no hint per row: the widget names the offer once (D1)');
+        // the widget's line carries the offer's own button: same label, list and period, so it opens the same confirmation
+        $page = ['period' => 'week', 'date' => '2026-11-17'];
+        $mixed = ['idNames' => ['987654', '555001'], 'acceptScores' => ['score' => 54.5, 'score_after' => 100.0]];
         $this->assertSame('<div class="fwcs-card__meta fwcs-card__offerpointer">[WidgetOfferLead:2] '
-            . '<button type="button" class="fwcs-pointer-btn" data-offer="markAll">[AcceptAllButton:2]</button></div>', IdPatternUi::offerPointer('markAll', 2, self::translate()));
+            . '<button type="button" class="fwcs-accept-all-btn fwcs-pointer-btn" data-values="[&quot;987654&quot;,&quot;555001&quot;]" '
+            . 'data-period="week" data-date="2026-11-17">[AcceptAllCardButton:2|100 %]</button></div>',
+            IdPatternUi::offerPointer('markAll', $mixed, self::translate(), self::percent(), $page));
         $this->assertSame('<div class="fwcs-card__meta fwcs-card__offerpointer">[WidgetOfferLeadIds] '
-            . '<button type="button" class="fwcs-pointer-btn" data-offer="pattern">[IdPatternButton]</button></div>', IdPatternUi::offerPointer('pattern', 2, self::translate()));
-        $this->assertSame('', IdPatternUi::offerPointer('', 2, self::translate()));
+            . '<button type="button" class="fwcs-idpattern-btn fwcs-pointer-btn" data-period="week" data-date="2026-11-17">[IdPatternCardButton:100 %]</button></div>',
+            IdPatternUi::offerPointer('pattern', ['scores' => self::RISES], self::translate(), self::percent(), $page));
+        $this->assertSame('', IdPatternUi::offerPointer('', $mixed, self::translate(), self::percent()));
         // escaped: the line goes out with |raw
         $odd = static function (string $key, array $args = []): string {
             return '<b>"&' . $key;
         };
-        $html = IdPatternUi::offerPointer('markAll', 2, $odd);
+        $html = IdPatternUi::offerPointer('markAll', $mixed, $odd, self::percent());
         $this->assertStringContainsString('offerpointer">&lt;b&gt;&quot;&amp;FeinwerkCampaignScore_WidgetOfferLead <button', $html);
-        $this->assertStringContainsString('>&lt;b&gt;&quot;&amp;FeinwerkCampaignScore_AcceptAllButton</button>', $html);
+        $this->assertStringContainsString('>&lt;b&gt;&quot;&amp;FeinwerkCampaignScore_AcceptAllCardButton</button>', $html);
         $this->assertStringNotContainsString('<b>', $html);
-        $this->assertSame($problems, IdPatternUi::problemHints($problems, $findings, '', 2, self::translate()), 'no offer');
+        $this->assertSame($problems, IdPatternUi::problemHints($problems, $findings, ''), 'no offer');
     }
 
     /** Each kind as the line of its place: the class decides what the stylesheet hides (card: --card, widget: --hint). */
@@ -485,11 +491,12 @@ class IdPatternUiTest extends TestCase
     {
         $problem = ['points' => '+24.2', 'problem' => 'Number only', 'field' => 'Campaign name', 'value' => '987654', 'visits' => '40',
             'suggestion' => '', 'hint' => ''];
-        $html = self::card(true, ['offerPointer' => IdPatternUi::offerPointer('markAll', 3, self::translate()),
+        $pointer = IdPatternUi::offerPointer('markAll', ['idNames' => ['1', '2', '3']], self::translate(), self::percent());
+        $html = self::card(true, ['offerPointer' => $pointer,
             'card' => ['hasData' => true, 'score' => '55%', 'level' => 'poor', 'verdict' => 'Poor', 'basis' => 'b', 'delta' => null,
             'fixed' => null, 'lostPoints' => [], 'lostTitle' => '', 'fields' => 'f', 'unchecked' => null, 'hint' => null,
             'topPoints' => null, 'noData' => '', 'noDataHint' => '', 'problems' => [$problem]]]);
-        $this->assertStringContainsString(IdPatternUi::offerPointer('markAll', 3, self::translate()), $html, 'as built, not escaped twice');
+        $this->assertStringContainsString($pointer, $html, 'as built, not escaped twice');
         $this->assertStringContainsString('Number only (Campaign name)</span>', $html, 'the row reads plainly');
         $this->assertGreaterThan(strpos($html, '<span class="fwcs-card__problem">'), strpos($html, 'fwcs-card__offerpointer'), 'under the list (17:15 D1)');
         $this->assertLessThan(strpos($html, 'fwcs-card__link'), strpos($html, 'fwcs-card__offerpointer'), 'above "Show all findings"');
@@ -512,7 +519,8 @@ class IdPatternUiTest extends TestCase
         $this->assertStringContainsString(".fwcs-findings .fwcs-row-btn[disabled],", $css, 'the row buttons look busy too');
         $widget = (string) file_get_contents(__DIR__ . '/../../../Ui/ScoreWidget.php');
         $this->assertStringContainsString('$view->nextStepRows = min(ScoreCard::NEXT_STEP, count($findings));', $widget);
-        $this->assertStringContainsString("\$offerPointer = IdPatternUi::offerPointer(\$offer, (int) (\$idUi['markAll'] ?? 0), [Piwik::class, 'translate']);", $widget);
+        $this->assertStringContainsString("\$offerPointer = (string) (\$idUi['pointer'] ?? '');", $widget);
+        $this->assertStringContainsString("'pointer' => IdPatternUi::offerPointer(IdPatternUi::idOffer([\$kind]), \$state, \$translate, \$percent, \$pageQuery)];", $widget);
         $this->assertStringContainsString('$view->offerPointer = $offerPointer;', $widget);
         $this->assertStringContainsString("if (\$offer !== '') {\n            \$card['problems'] = IdPatternUi::problemHints(", $widget);
         $js = (string) file_get_contents(__DIR__ . '/../../../javascripts/findings.js');
@@ -520,7 +528,7 @@ class IdPatternUiTest extends TestCase
         $this->assertStringContainsString("dataTable.param.filter_sort_column = 'score_gain';", $js, 'D4: sorted by points first');
         $this->assertStringContainsString('var narrowed = param.findingType || param.filter_pattern || param.filter_pattern_recursive;', $js, 'a search narrows like a chip');
         $this->assertStringContainsString("dataTable.param.findingType = '';", $js, 'the reload clears a filter (17:15 D3)');
-        $this->assertStringContainsString("markAll: '.fwcs-findings .fwcs-idpattern--numbers .fwcs-accept-all-btn',", $js, 'the pointer leads to the offer');
+        $this->assertStringNotContainsString('fwcs-pointer-btn', $js, 'the pointer is the offer itself: no jump of its own (B1)');
     }
 
     /** The next step in the card: under the basis line, with the button to the findings (Peter, 2026-12-02, item 6). */
@@ -571,9 +579,8 @@ class IdPatternUiTest extends TestCase
             "'ownIdPattern' => \$ownIdPattern, 'readablePattern' => \$readable, 'pattern' => \$pattern, 'accepted' => count(\$acceptedValues),",
             "'hasNumbers' => IdPatternUi::hasNumbers(\$findings),",
             '$offer = $asDashboardWidget ? IdPatternUi::idOffer([$idUi[\'kind\']]) : \'\';',
-            "\$card['problems'] = IdPatternUi::problemHints(\$card['problems'], \$findings, \$offer, (int) (\$idUi['markAll'] ?? 0), [Piwik::class, 'translate']);",
-            "'markAll' => count(\$idNames)];",
-            // the next step only on the report page where the card offers nothing else and has no field bars (item 6)
+            "\$card['problems'] = IdPatternUi::problemHints(\$card['problems'], \$findings, \$offer);",
+                        // the next step only on the report page where the card offers nothing else and has no field bars (item 6)
             "\$view->nextStep = !\$asDashboardWidget && !\$embedded && \$idUi['kind'] === null && !empty(\$card['hasData'])\n            && empty(\$card['lostPoints'])",
             '$rules = ConventionFactory::rulesForSite($idSite);',
             'IdPatternState::preview($key, $read)',

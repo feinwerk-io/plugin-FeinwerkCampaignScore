@@ -179,10 +179,9 @@ final class FieldChecker
     }
 
     /**
-     * The problem of a value that no other spelling solves: a campaign name of numbers only (Peter, 2026-11-26; where an
-     * ID pattern applies it decides, 2026-11-29), a medium
-     * outside the list, a campaign name outside the pattern. For several spellings of one value: only when it is the
-     * problem of all of them.
+     * The problem of a value that no other spelling solves: a campaign name of numbers only (where an ID pattern
+     * applies it decides), a medium outside the list, a campaign name outside the pattern. For several spellings of one
+     * value: only when it is the problem of all of them.
      *
      * @param list<string> $spellings
      * @return string|null a finding type
@@ -203,7 +202,7 @@ final class FieldChecker
             }
         }
         // where the pattern for campaign names allows only IDs, it decides about names of numbers (below): one that
-        // matches is intended, one that does not is outside the pattern (Peter, 2026-11-29: "1. ja", then "Nur ID-Muster")
+        // matches is intended, one that does not is outside the pattern
         if (!empty($profile['numeric']) && $convention->numericNames && !$convention->hasIdPattern()
             && self::all($spellings, [ValueRules::class, 'isNumericOnly'])
         ) {

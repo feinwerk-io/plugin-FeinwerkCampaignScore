@@ -35,7 +35,7 @@ use Piwik\View;
  * Renders templates/_scoreCard.twig for the current website, period and segment: on the report page the score with its
  * downloads (the findings table follows), and where promotions show the guide to Feinwerk Campaigns beside it
  * (templates/_scoreSplit.twig); in the dashboard widget the score, the three largest problems, a link to the report, the
- * card for Feinwerk Campaigns (Promo/PromoCard.php) and the feedback line (no tip line in the widget, Peter 2026-11-12).
+ * card for Feinwerk Campaigns (Promo/PromoCard.php) and the feedback line (no tip line in the widget).
  */
 final class ScoreWidget
 {
@@ -53,8 +53,8 @@ final class ScoreWidget
         $score = self::lastTable(Request::processRequest('FeinwerkCampaignScore.getScore', $params, []));
         $scoreRow = $score ? $score->getFirstRow() : false;
 
-        // the widget lists the top findings; the report page sums the points of all of them per field (UI review
-        // 2026-11-26 D1). Both read the analysis the API keeps for the request, most points first
+        // the widget lists the top findings; the report page sums the points of all of them per field. Both read the
+        // analysis the API keeps for the request, most points first
         $findings = [];
         $table = self::lastTable(Request::processRequest(
             'FeinwerkCampaignScore.getFindings',
@@ -81,22 +81,22 @@ final class ScoreWidget
                 return (string) $formatter->formatPercent($percent, 0);
             },
             static function ($number) use ($formatter): string {
-                // one decimal where there is one: "+100 points", not "+100.0" (UI review 2026-12-02 11:24 W4)
+                // one decimal where there is one: "+100 points", not "+100.0"
                 return (string) $formatter->formatNumber($number, 1, 0);
             },
             $asDashboardWidget ? self::TOP_PROBLEMS : 0
         );
-        // teams that name campaigns by ID and the values marked as correct (the UI reviews of 2026-12-01): one decision
+        // teams that name campaigns by ID and the values marked as correct: one decision
         // for the card on the report page and the dashboard widget (Ui/IdPatternUi)
         $idUi = self::idPatternUi($asDashboardWidget, $embedded, $idSite, $findings, $formatter,
             ['period' => $period, 'date' => $date, 'segment' => $params['segment']]);
-        // where the widget offers a way for IDs, its top findings read "Number only (...)" and one line names the offer's
-        // button for where it sits in the findings widget beside it (Peter, 2026-12-02: item 7, then "4-6 go", D1)
+        // where the widget offers a way for IDs, its top findings read "Number only (...)" and one line under them carries
+        // the offer's button for where the offer sits in the findings widget beside it
         $offer = $asDashboardWidget ? IdPatternUi::idOffer([$idUi['kind']]) : '';
         $offerPointer = '';
         if ($offer !== '') {
-            $card['problems'] = IdPatternUi::problemHints($card['problems'], $findings, $offer, (int) ($idUi['markAll'] ?? 0), [Piwik::class, 'translate']);
-            $offerPointer = IdPatternUi::offerPointer($offer, (int) ($idUi['markAll'] ?? 0), [Piwik::class, 'translate']);
+            $card['problems'] = IdPatternUi::problemHints($card['problems'], $findings, $offer);
+            $offerPointer = (string) ($idUi['pointer'] ?? '');
         }
         // nothing to download without campaign visits
         $downloads = $asDashboardWidget || empty($card['hasData'])
@@ -106,7 +106,7 @@ final class ScoreWidget
         $guide = null;
         if (!$asDashboardWidget) {
             // where the card answers "Your 3 campaign names are IDs", the guide does not say that the missing points come
-            // from values against the convention: its sentence without the gap (UI review 2026-12-01 22:28 W3)
+            // from values against the convention: its sentence without the gap
             $score = $scoreRow && !empty($card['hasData']) && is_numeric($scoreRow->getColumn('score')) && $idUi['kind'] !== 'answer'
                 ? (float) $scoreRow->getColumn('score')
                 : null;
@@ -128,7 +128,7 @@ final class ScoreWidget
         $view->asDashboardWidget = $asDashboardWidget;
         $history = self::history($idSite, $period, $date, $params['segment']);
         $view->sparkline = $history !== null ? ScoreCard::sparkline($history['scores']) : null;
-        // the line's name with its values for screen readers (UI review 2026-11-26 W6)
+        // the line's name with its values for screen readers
         $scored = $history !== null ? array_values(array_filter($history['scores'], static function ($score): bool {
             return $score !== null;
         })) : [];
@@ -140,12 +140,12 @@ final class ScoreWidget
         $view->sparklineHeight = ScoreCard::SPARK_HEIGHT;
         // an embedded widget (Widgetize, disableLink=1) links nowhere into Matomo
         $view->reportUrl = $embedded ? '' : self::reportUrl($idSite, $period, $date, $params['segment']);
-        // teams that name campaigns by ID and the values marked as correct: computed before the guide (W3)
+        // teams that name campaigns by ID and the values marked as correct: computed before the guide
         $view->idHint = $idUi['hint'];
         $view->offerPointer = $offerPointer;
         $view->idQuestion = $idUi['card'];
         // the next step on the report page where the card has nothing else to offer and no field bars (without Marketing
-        // Campaigns Reporting): what the largest findings bring, and a button to them (Peter, 2026-12-02, item 6)
+        // Campaigns Reporting): what the largest findings bring, and a button to them
         $view->nextStep = !$asDashboardWidget && !$embedded && $idUi['kind'] === null && !empty($card['hasData'])
             && empty($card['lostPoints'])
             // ScoreCard's texts take their values one by one (as for variables()), Piwik::translate() takes an array
@@ -157,9 +157,9 @@ final class ScoreWidget
                 return (string) $formatter->formatNumber($number, 1, 0);
             })
             : null;
-        // the rows the next step counts, tinted after the jump (D2)
+        // the rows the next step counts, tinted after the jump
         $view->nextStepRows = min(ScoreCard::NEXT_STEP, count($findings));
-        // no campaign visits: one click to a score (UI review 2026-11-25 D6). The latest of the periods before that has
+        // no campaign visits: one click to a score. The latest of the periods before that has
         // a score, else the month (only when it has campaign visits) or the year of the same date
         $view->longerPeriodUrl = '';
         $view->longerPeriodLabel = '';
@@ -186,7 +186,7 @@ final class ScoreWidget
         $view->emailReport = !$asDashboardWidget && !$embedded && !empty($card['hasData']) ? self::emailReport($idSite) : null;
         $view->downloads = $downloads;
         $view->feedback = $asDashboardWidget && !$embedded ? FeedbackBar::forPage(FeedbackBar::TOPIC_WIDGET, $idSite) : '';
-        // the card for Feinwerk Campaigns in the dashboard widget (house blueprint for dashboard widgets)
+        // the card for Feinwerk Campaigns in the dashboard widget (the shared design for dashboard widgets)
         $view->promoCard = $asDashboardWidget
             ? PromoCard::variables(PromoLine::shownToCurrentUser(), $embedded, PromoLine::language(), [Piwik::class, 'translate'],
                 PromoLine::shownToCurrentUser() && PromoLine::demo())
@@ -205,7 +205,8 @@ final class ScoreWidget
      * @param list<array<string, mixed>> $findings the findings the card shows (all on the report page, the top ones in
      *                                            the widget)
      * @param array{period: string, date: string, segment: string} $pageQuery
-     * @return array{kind: string|null, card: string, hint: string, markAll?: int} markAll: the names "mark all" marks in the widget
+     * @return array{kind: string|null, card: string, hint: string, pointer?: string} pointer: the widget's line with the
+     *     offer's button under its top findings
      */
     private static function idPatternUi(bool $asDashboardWidget, bool $embedded, int $idSite, array $findings, NumberFormatter $formatter, array $pageQuery): array
     {
@@ -238,7 +239,7 @@ final class ScoreWidget
             $acceptedValues = array_values(array_map('strval', (array) ($rules['accepted_values'] ?? [])));
             $acceptRoom = MeasurableSettings::MAX_ACCEPTED - count($acceptedValues);
             $ownIdPattern = ($rules['name_pattern']['source'] ?? '') === 'website' && IdPatternUi::isIdPattern($pattern);
-            // under a readable pattern "mark all" as above the findings (UI review 2026-12-02 11:24 F1, D1)
+            // under a readable pattern "mark all" as above the findings
             $readable = IdPatternUi::readablePattern($pattern);
 
             if ($asDashboardWidget) {
@@ -252,7 +253,7 @@ final class ScoreWidget
                         $acceptScores = IdPatternState::markAll($idSite, $key, $read, $idNames);
                     }
                 }
-                // after its own click the way back, as in the card (Peter, 2026-12-02: "4 bis 7 auch go", item 4)
+                // after its own click the way back, as in the card
                 $state = ['noPattern' => $noPattern, 'hasNumbers' => IdPatternUi::hasNumbers($findings), 'scores' => $scores,
                     'idNames' => $idNames, 'acceptRoom' => $acceptRoom, 'acceptScores' => $acceptScores,
                     'ownIdPattern' => $ownIdPattern, 'readablePattern' => $readable, 'pattern' => $pattern, 'accepted' => count($acceptedValues),
@@ -260,7 +261,7 @@ final class ScoreWidget
                 $kind = IdPatternUi::widgetKind($state);
 
                 return ['kind' => $kind, 'card' => '', 'hint' => IdPatternUi::cardLine($kind, $state, 'hint', $translate, $percent, $pageQuery),
-                    'markAll' => count($idNames)];
+                    'pointer' => IdPatternUi::offerPointer(IdPatternUi::idOffer([$kind]), $state, $translate, $percent, $pageQuery)];
             }
 
             $idNames = IdPatternUi::idNames($findings);
@@ -364,7 +365,7 @@ final class ScoreWidget
     }
 
     /**
-     * The link "send by email" of the score card (UI review proposal e): to create the user's Campaign Score email report
+     * The link "send by email" of the score card: to create the user's Campaign Score email report
      * (API addEmailReport), or to Matomo's page of email reports when the user has one; null for anonymous users,
      * without Matomo's email reports and on any error.
      *

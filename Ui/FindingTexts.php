@@ -96,7 +96,7 @@ final class FindingTexts
     /**
      * Where the values occur, as plain text (Matomo's HTML encoding undone; escape it for HTML):
      * "winter-sale (facebook, Facebook Ads), spring-sale (google, cpc)". With $ownField the row's own field is left out,
-     * because the row shows its value already (Peter, 2026-12-01: "D1-D5 umsetzen", UI review D3): under a name
+     * because the row shows its value already: under a name
      * "facebook / Facebook Ads, google / cpc", under a source or medium "winter-sale (cpc)"; each combination once.
      *
      * @param list<array{name: ?string, source: ?string, medium: ?string, visits: int}> $contexts
@@ -116,7 +116,7 @@ final class FindingTexts
                 continue;
             }
             // under a campaign name "source / medium"; under a source or medium the campaign name first and the other
-            // field in brackets, because "x / y" reads as source / medium (UI review 2026-12-01 W2)
+            // field in brackets, because "x / y" reads as source / medium
             if ($ownField === 'name') {
                 $parts[] = $text($context['source'] ?? null) . ' / ' . $text($context['medium'] ?? null);
             } else {
@@ -127,9 +127,9 @@ final class FindingTexts
         return implode(', ', array_values(array_unique($parts)));
     }
     /**
-     * What to do with a finding that has no clean suggestion (UI review 2026-11-25 D7), as plain text: a missing value is
-     * to be added, an unusual medium to be taken from the list or added, a name outside the pattern to be renamed (UI
-     * review 2026-12-01 F2: the widget's arrow promises a fix); else a general "change it in the links". $field is kept for later texts per field.
+     * What to do with a finding that has no clean suggestion, as plain text: a missing value is to be added, an unusual
+     * medium to be taken from the list or added, a name outside the pattern to be renamed (the widget's arrow promises
+     * a fix); else a general "change it in the links". $field is kept for later texts per field.
      *
      * @param callable(string, array=): string $translate like Piwik::translate(string $key, array $args = [])
      */
@@ -154,7 +154,7 @@ final class FindingTexts
     }
 
     /**
-     * The spelling variants as chips with their visits, the suggested spelling marked (UI review proposal j). HTML,
+     * The spelling variants as chips with their visits, the suggested spelling marked. HTML,
      * every value escaped once (Matomo stores tracked values HTML-encoded: decoded first). aria-hidden: the label next
      * to it says the same for screen readers.
      *

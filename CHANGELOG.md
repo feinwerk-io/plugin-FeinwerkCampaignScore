@@ -1,5 +1,11 @@
 # Changelog
 
+## 6.16.0
+
+- The button under the top findings of the Campaign Score widget now marks the campaign names of digits only as correct (or counts IDs as intended) after the same confirmation as in the findings widget, instead of scrolling to it.
+- In narrow findings tables (dashboard widgets, phones) each finding reads value, problem and field, then its buttons; a suggestion stays right under the value.
+- Uptime Monitor Pro joins the other paid Feinwerk plugins in the banners beside the score card (admins only, with the promotion switches).
+
 ## 6.15.0
 
 - In the Campaign Score dashboard widget the line for campaign names of digits only stands under the top findings, and its button leads to "Mark all as correct" or "Count IDs as intended" in the findings widget beside it.

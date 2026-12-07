@@ -187,6 +187,8 @@
         "PaidPluginTrackingRouterText": "Mantenga cada sitio web en su propio perfil y añada un perfil común con sesiones continuas: una sola solicitud de seguimiento, copiada en el servidor a los sitios que usted permita.",
         "PaidPluginTrackingSpamScoreName": "Tracking Spam Score",
         "PaidPluginTrackingSpamScoreText": "Detecta el tráfico de bots por el comportamiento de grupos enteros de visitas, lo muestra por red y lo bloquea durante el seguimiento, en el servidor.",
+        "PaidPluginUptimeMonitorProName": "Uptime Monitor Pro",
+        "PaidPluginUptimeMonitorProText": "Uptime Monitor Pro comprueba su Matomo y sus sitios web desde fuera cada minuto y le avisa por correo electrónico, Slack, Teams o webhook, incluso cuando el propio Matomo no responde.",
         "PaidPluginVisitJourneyName": "Visit Journey",
         "PaidPluginVisitJourneyText": "Un embudo sin configuración previa: Visit Journey muestra, para cada objetivo y cada pedido, qué pasos lo precedieron realmente: páginas, eventos, otros objetivos y el canal por el que llegó la visita, como diagrama de flujo interactivo en Matomo.",
         "PluginName": "Campaign Score",

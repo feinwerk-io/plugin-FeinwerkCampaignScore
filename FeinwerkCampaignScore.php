@@ -26,16 +26,16 @@ class FeinwerkCampaignScore extends \Piwik\Plugin
             'AssetManager.getStylesheetFiles' => 'getStylesheetFiles',
             'Translate.getClientSideTranslationKeys' => 'getClientSideTranslationKeys',
             // Feinwerk promotion kit (Promo/): banner on the admin home, context boxes on matching reports
-            // the banner sits at the top of the Administration home (Peter, 2026-11-13: "Banner auf der Admin-Startseite nach oben")
+            // the banner sits at the top of the Administration home
             'Template.beforeContent' => 'addPromoBanner',
             'Widget.filterWidgets' => 'addPromoBoxes',
             // Feinwerk feedback kit: a deleted user's vote throttles go with the user
             'UsersManager.deleteUser' => 'onDeleteUser',
             // the score is a percentage in evolution graphs (Matomo 6 forecasts the open period by the unit)
             'Metrics.getEvolutionUnit' => 'getEvolutionUnit',
-            // Campaign Score over time: a gap for periods without campaign visits instead of 0 % (Peter, 2026-11-14)
+            // Campaign Score over time: a gap for periods without campaign visits instead of 0 %
             'ViewDataTable.filterViewDataTable' => 'useScoreEvolution',
-            // a line with the score and the findings under Matomo's campaign names report (Peter, 2026-11-24: "D4 ja")
+            // a line with the score and the findings under Matomo's campaign names report
             // (Matomo's own hook for the line under the campaign names report, core and Marketing Campaigns Reporting)
             'Template.afterCampaignsReport' => 'addCampaignsFooter',
             'ScheduledReports.processReports' => 'addScoreAlert',
@@ -96,8 +96,9 @@ class FeinwerkCampaignScore extends \Piwik\Plugin
     }
 
     /**
-     * Matomo's email reports: a score drop of 5 points or more leads the email, new findings are marked (Ui/ScoreAlert,
-     * Peter 2026-11-25). Only the email (not SMS), only the plugin's own sections; never breaks the email.
+     * Matomo's email reports: a score drop of 5 points or more leads the email, new findings are marked
+     * (Ui/ScoreAlert).
+     * Only the email (not SMS), only the plugin's own sections; never breaks the email.
      *
      * @param array<int, array<string, mixed>> $processedReports
      */
@@ -176,12 +177,12 @@ class FeinwerkCampaignScore extends \Piwik\Plugin
             'AddMediumConfirm', 'AddMediumConfirmAs', 'AddMediumConfirmText', 'AddMediumFailed', 'EmailReportManage', 'EmailReportDone',
             'EmailReportFailed', 'IdPatternConfirm', 'IdPatternConfirmText', 'IdPatternConfirmTextNamed', 'IdPatternConfirmScore', 'IdPatternConfirmDrop',
             'IdPatternConfirmNames', 'IdPatternConfirmNamesOne', 'IdPatternConfirmNamesGeneric', 'IdPatternFailed',
-            // the dialogs' buttons say what they do (UI review 2026-12-01 D1)
+            // the dialogs' buttons say what they do
             'IdPatternButton', 'AddMediumAction',
-            // mark all names without letters as correct, remove the website's pattern (proposals 2 and 4)
+            // mark all names without letters as correct, remove the website's pattern
             'AcceptAllConfirm', 'AcceptAllConfirmText', 'AcceptAllConfirmButton', 'PatternRemoveConfirm', 'PatternRemoveConfirmText',
             'PatternRemoveConfirmTextAll', 'PatternRemoveButton', 'PatternRemoveFailed',
-            // the list of the mark-all confirmation; taking back the values marked as correct (UI review 2026-12-01 22:28)
+            // the list of the mark-all confirmation; taking back the values marked as correct
             'AcceptAllConfirmList', 'AcceptedUndoConfirm', 'AcceptedUndoConfirmOne', 'AcceptedUndoConfirmText', 'AcceptedUndoConfirmTextOne', 'AcceptedUndo', 'AcceptedUndoListOne', 'AcceptedUndoList', 'AcceptedUndoButton',
             'AcceptedUndoFailed'] as $key) {
             $translationKeys[] = 'FeinwerkCampaignScore_' . $key;

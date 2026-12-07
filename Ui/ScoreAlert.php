@@ -13,8 +13,8 @@ use Piwik\DataTable;
 use Piwik\Plugins\FeinwerkCampaignScore\Check\Finding;
 
 /**
- * The alert on a score drop inside Matomo's email report (Peter, 2026-11-25, question dialog: "In the email report
- * (Recommended)"): when the score of the period fell by DROP_POINTS or more against the period before, the score's
+ * The alert on a score drop inside Matomo's email report: when the score of the period fell by DROP_POINTS or more
+ * against the period before, the score's
  * section moves to the top of the email and its heading says so, with the number of new findings; new findings are
  * marked in the findings list. No mail of its own, no setting: only people who chose the Campaign Score email get it.
  * Called from the event ScheduledReports.processReports. Pure apart from the tables it is given.

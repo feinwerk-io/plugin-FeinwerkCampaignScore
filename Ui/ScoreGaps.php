@@ -13,7 +13,7 @@ use Piwik\DataTable;
 
 /**
  * Campaign Score over time: a period without campaign visits has no score, so the graph shows no point there instead of
- * 0 % (Peter, 2026-11-14: "Monate ohne Besuche als Lücke zeigen"). Matomo's evolution graph turns a missing value into 0;
+ * 0 %, so months without visits show as a gap. Matomo's evolution graph turns a missing value into 0;
  * Ui/ScoreEvolution.php hands its graph data through here. The graph library leaves a null point out and
  * keeps the others in place: nothing before the first period with a score, and a line from one score to the next
  * across periods without one (its option breakOnNull would draw such points at the top in Matomo's graph). Pure.
@@ -78,8 +78,7 @@ final class ScoreGaps
                     $graph['data'][$index][$point] = null;
                 }
             }
-            // one score has no line, and Matomo 5.14 and 6 draw no point markers: the graph would be empty (UI review
-            // 2026-11-29 R7)
+            // one score has no line, and Matomo 5.14 and 6 draw no point markers: the graph would be empty
             if (count(array_filter($missing)) === count($missing) - 1) {
                 $graph['params']['seriesDefaults']['markerOptions']['show'] = true;
             }

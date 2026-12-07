@@ -31,7 +31,7 @@ class GetScore extends Report
         $this->subcategoryId = CampaignScoreSubcategory::ID;
         $this->name = Piwik::translate('FeinwerkCampaignScore_ScoreEvolution');
         $this->documentation = Piwik::translate('FeinwerkCampaignScore_ScoreDocumentation');
-        // with the clean share of each field, so API clients find them in the report metadata (proposal b); source and
+        // with the clean share of each field, so API clients find them in the report metadata; source and
         // medium only with Marketing Campaigns Reporting (Matomo's processed reports show a missing metric as 0).
         // previous_score, checked_visits and new_findings feed the drop alert of the email report (Ui/ScoreAlert)
         $this->metrics = ['score', 'previous_score', 'checked_visits', 'new_findings', 'score_name'];
@@ -92,7 +92,7 @@ class GetScore extends Report
     public function configureWidgets(WidgetsList $widgetsList, ReportWidgetFactory $factory)
     {
         // under the findings (report widgets get 100 + the report order: the findings 103, all websites 200), so the list
-        // of what to fix follows the score card directly (Peter, 2026-12-02: "4 bis 7 auch go", item 5)
+        // of what to fix follows the score card directly
         $widgetsList->addWidgetConfig(
             $factory->createWidget()->forceViewDataTable(Evolution::ID)->setIsWide()->setOrder(150)
         );

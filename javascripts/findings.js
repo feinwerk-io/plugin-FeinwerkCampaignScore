@@ -30,7 +30,7 @@
         var type = chip.getAttribute('data-fwcs-type') || '';
         dataTable.param.findingType = type;
         dataTable.param.filter_offset = 0;
-        // the keyboard focus stays on the chip of the same type in the reloaded table (UI review 2026-11-26 F5)
+        // the keyboard focus stays on the chip of the same type in the reloaded table
         dataTable.reloadAjaxDataTable(true, function (response) {
             dataTable.dataTableLoaded(response, dataTable.workingDivId);
             var root = document.getElementById(dataTable.workingDivId) || document;
@@ -48,7 +48,7 @@
 /*
  * A findings table narrower than 600 px on a wide screen (a dashboard widget) gets the phone layout too: the class
  * fwcs-findings--narrow from the table's own width (stylesheets/campaignscore.css). Container queries would do this in CSS,
- * but Matomo 5's LESS compiler stops at them (UI review 2026-12-01 F3; Peter, 2026-12-01: "Jetzt mitbeheben").
+ * but Matomo 5's LESS compiler stops at them.
  */
 (function () {
     'use strict';
@@ -106,7 +106,7 @@
 
 /*
  * The card's next step (Ui/ScoreCard::nextStep): its button scrolls to the findings table of the page and puts the
- * keyboard focus there (Peter, 2026-12-02, item 6). Without a findings table on the page (an embedded card) nothing happens.
+ * keyboard focus there. Without a findings table on the page (an embedded card) nothing happens.
  */
 (function () {
     'use strict';
@@ -143,7 +143,7 @@
         event.preventDefault();
         var calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         // the report's card with its heading in view, the focus on the heading (it reads the report's name); without a
-        // card or heading the table itself, named for screen readers (UI review 2026-12-02 11:24 F2)
+        // card or heading the table itself, named for screen readers
         var card = findings.closest('.card') || findings.closest('.widget') || findings;
         var heading = card !== findings ? card.querySelector('.card-title, h2, .widgetName') : null;
         var target = heading || findings;
@@ -161,13 +161,12 @@
             }
         }
         target.focus({ preventScroll: true });
-        // the rows the sentence counts, marked for a moment (Peter, 2026-12-02: "go auch für d2 - d4", D2). Sorted otherwise
-        // or on another page, the table is shown by points from its first row first ("4-6 go", D4); with a filter chip
+        // the rows the sentence counts, marked for a moment. Sorted otherwise
+        // or on another page, the table is shown by points from its first row first; with a filter chip
         // pressed the counted rows are not all there: nothing is marked rather than other rows
         var dataTable = window.jQuery ? window.jQuery(findings).data('uiControlObject') : null;
         var param = dataTable && dataTable.param ? dataTable.param : {};
-        // a filter chip or a search narrows the rows: the reload shows all findings again (Peter, 2026-12-02: "4 und 5
-        // auch go", UI review 17:15 D3)
+        // a filter chip or a search narrows the rows: the reload shows all findings again
         var narrowed = param.findingType || param.filter_pattern || param.filter_pattern_recursive;
         var count = parseInt(button.getAttribute('data-rows') || '0', 10);
         var byPoints = !narrowed
@@ -219,46 +218,5 @@
                 }
             });
         }
-    });
-})();
-
-/*
- * The score widget's pointer (Ui/IdPatternUi::offerPointer, shown only where the findings widget beside carries the
- * offer): its button leads to that offer's button and puts the keyboard focus there (UI review 2026-12-02 17:15 D1).
- */
-(function () {
-    'use strict';
-
-    var POINTED_MS = 2400;
-
-    var TARGETS = {
-        markAll: '.fwcs-findings .fwcs-idpattern--numbers .fwcs-accept-all-btn',
-        pattern: '.fwcs-findings .fwcs-idpattern--question .fwcs-idpattern-btn'
-    };
-
-    document.addEventListener('click', function (event) {
-        var button = event.target && event.target.closest ? event.target.closest('.fwcs-pointer-btn') : null;
-        if (!button) {
-            return;
-        }
-        var selector = TARGETS[button.getAttribute('data-offer') || ''];
-        // a findings widget that is not minimised first, as the stylesheet decides where the pointer shows
-        var target = selector
-            ? (document.querySelector('.widget:not(.hiddenContent) ' + selector) || document.querySelector(selector))
-            : null;
-        if (!target) {
-            return;
-        }
-        event.preventDefault();
-        var calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        target.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'center' });
-        target.focus({ preventScroll: true });
-        // a focus moved by script shows no ring after a mouse click: the target is marked for a moment
-        target.classList.add('fwcs-pointed');
-        // a second click starts the moment again
-        window.clearTimeout(target.fwcsPointed);
-        target.fwcsPointed = window.setTimeout(function () {
-            target.classList.remove('fwcs-pointed');
-        }, POINTED_MS);
     });
 })();

@@ -21,11 +21,11 @@
         <div class="fwcs-card__meta">{{ 'FeinwerkCampaignScore_ScoreNoData'|translate }}</div>
     {% else %}
         {% if sites|default is empty %}
-            {# no website with campaign visits: said first, the websites only on request (UI review 2026-12-01 F3) #}
+            {# no website with campaign visits: said first, the websites only on request #}
             <div class="fwcs-card__meta">{{ 'FeinwerkCampaignScore_ScoreNoData'|translate }}</div>
         {% endif %}
         {% if compareUrl|default %}
-            {# the trend per website on request, above the table where Matomo puts a report's controls (D2); it reads the
+            {# the trend per website on request, above the table where Matomo puts a report's controls; it reads the
                period before of every website (javascripts/allsites.js) #}
             <div class="fwcs-allsites__compare-box">
                 <span class="fwcs-card__meta fwcs-allsites__status" aria-live="polite"></span>
@@ -47,7 +47,7 @@
                 {% for site in sites %}{{ fwcsAllSites.siteRow(site, compare|default) }}{% endfor %}
                 {% if emptySites|default is not empty %}
                     {# the line that opens the websites without campaign visits: the last row, they open below it, so it
-                       stays where it was clicked (UI review 2026-12-01 D2; javascripts/allsites.js) #}
+                       stays where it was clicked (javascripts/allsites.js) #}
                     <tr class="fwcs-allsites__fold">
                         <td colspan="4"><button type="button" class="fwcs-allsites__more" aria-expanded="false" aria-controls="{{ emptyId }}"
                                 data-show="{{ showEmpty }}" data-hide="{{ hideEmpty }}">{{ showEmpty }}</button></td>

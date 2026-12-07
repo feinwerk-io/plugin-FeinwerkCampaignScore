@@ -12,7 +12,7 @@ namespace Piwik\Plugins\FeinwerkCampaignScore\Promo;
 use Piwik\Plugins\FeinwerkCampaignScore\Data\ConventionExport;
 
 /**
- * Campaign Score's primary placement (Peter, 2026-11-13; plugin CLAUDE.md "Primary ad placements"): beside the score card
+ * Campaign Score's primary placement: beside the score card
  * on the report page, a banner that is a short guide to Feinwerk Campaigns: why (the missing points), then export the
  * convention, upload it, build clean links only. The exports meant for Feinwerk Campaigns live in this banner. Its x
  * hides it for 30 days; then the paid Feinwerk plugins follow in the same place (PremiumPromo, javascripts/promocard.js).
@@ -22,7 +22,7 @@ final class GuideBanner
 {
     /** localStorage fwpromo:<ID>:dismissed; differs from every message id of promo.js */
     public const ID = 'campaigns-guide';
-    /** one x empties the whole banner place for these days (Peter, 2026-11-24: "Ein × blendet alles 30 Tage aus") */
+    /** one x empties the whole banner place for these days */
     public const DAYS = 30;
     /**
      * each banner of the place (guide and paid plugins) stays away this long after its own x, longer than the pause, so
@@ -49,11 +49,11 @@ final class GuideBanner
         if (!$shown || $embedded) {
             return null;
         }
-        // the missing points as the score card shows them: 100 minus the rounded score (UI review 2026-11-29 F1)
+        // the missing points as the score card shows them: 100 minus the rounded score
         $gap = $score !== null ? 100 - (int) round($score) : 0;
         $url = self::url($language);
         // the steps follow the file of step 1: without a convention to export (no campaign visits in the period) the
-        // guide shows its text and link only (UI review 2026-11-23: "Upload it" named a file nobody was offered)
+        // guide shows its text and link only (else "Upload it" would name a file nobody was offered)
         $steps = [];
         if ($exportUrl !== null && $exportUrl !== '') {
             $steps[] = ['title' => $translate('FeinwerkCampaignScore_GuideStepExport', []),

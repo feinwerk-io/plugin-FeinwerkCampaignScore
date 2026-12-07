@@ -16,7 +16,7 @@ final class MediumList
 {
     /**
      * Every clean medium value that Feinwerk Channel Grouping's default grouping (DefaultGroupingV2) assigns to a
-     * channel, so both plugins agree on a clean medium (Peter, 2026-11-12).
+     * channel, so both plugins agree on a clean medium.
      */
     public const DEFAULTS = [
         'affiliate', 'app', 'audio', 'banner', 'cpa', 'cpc', 'cpm', 'cpv', 'display', 'e-mail', 'e_mail', 'email',

@@ -13,7 +13,7 @@
 /* --- Tip line under the plugin's own report (footer variant A, docs/footer.md): always exactly one line. The sentence
    ends with an ellipsis where it does not fit (full text in the DOM and in its title); link and hide stay visible.
    `[data-fwpromo-ready]` outranks the plain `.fwpromo-line` of older kit copies in other Feinwerk plugins, which may load
-   later in Matomo's merged CSS and allowed wrapping (seen on stats6, 2026-11-13). It must be the ready attribute: any
+   later in Matomo's merged CSS and allowed wrapping. It must be the ready attribute: any
    other selector of this weight would also beat the hidden rule above and show the line before promo.js has checked it
    (tests/Unit/Promo/PromoStylesheetTest.php). --- */
 .fwpromo-line,
@@ -28,7 +28,7 @@
     color: var(--theme-color-text-lighter, #646464);
 }
 
-/* the Feinwerk Plugins logo at the start of the tip line (Peter, 2026-11-17: "feinwerk logo immer dabei"), at text
+/* the Feinwerk Plugins logo at the start of the tip line, at text
    height; its colours and dark variants come from stylesheets/feinwerklogo.css. On narrow screens only the round mark (a
    media query: a size container would need containment, which can collapse the line in another plugin's layout); the
    sentence shortens as before. */
@@ -38,20 +38,19 @@
     align-self: center;
 }
 
-/* the link is never cut (UI review 2026-11-23): [data-fwpromo-fit] is set only by promo.js 3+, so these rules outrank
+/* the link is never cut: [data-fwpromo-fit] is set only by promo.js 3+, so these rules outrank
    the shrinking link of older kit copies in Matomo's merged CSS whatever the load order */
 .fwpromo-line[data-fwpromo-ready][data-fwpromo-fit] .fwpromo-line__link {
     flex: none;
     overflow: visible;
 }
 
-/* too short for the sentence: no sentence at all, logo mark, link and x stay (Peter, 2026-11-23: "Compact: logo,
-   link, x"; javascripts/promo.js fit()) */
+/* too short for the sentence: no sentence at all, logo mark, link and x stay */
 .fwpromo-line[data-fwpromo-ready].fwpromo-line--bare .fwpromo-line__text {
     display: none;
 }
 
-/* a link with a short form (Peter, 2026-11-25: "Kurzer Linktext"): the full text, the short one only where the full
+/* a link with a short form: the full text, the short one only where the full
    link does not fit even without the sentence (fwpromo-line--short, javascripts/promo.js 6) */
 .fwpromo-line .fwpromo-line__link-short {
     display: none;
@@ -120,15 +119,14 @@
     flex: none;
 }
 
-/* the hide control sits right after the link, also in wide reports (Peter, 2026-11-13); boxes and banner keep it at the
+/* the hide control sits right after the link, also in wide reports; boxes and banner keep it at the
    right edge. The attribute selector outranks the "margin-left: auto" of older kit copies. */
 .fwpromo-line[data-fwpromo-placement="line"] .fwpromo-line__dismiss {
     margin-left: 0;
 }
 
 /* Other plugins' CSS may style the tip line without the ready attribute, for example `.fwpromo-line { position:
-   relative; padding-right: 24px }` with an absolutely placed hide control at the right edge (Tracking Spam Score 5.0.1,
-   seen on stats 2026-11-15). In Matomo's merged CSS that moves every plugin's × away from the link; these rules outrank
+   relative; padding-right: 24px }` with an absolutely placed hide control at the right edge (Tracking Spam Score 5.0.1). In Matomo's merged CSS that moves every plugin's × away from the link; these rules outrank
    such class-only rules in any load order, so the × stays right after the link. */
 .fwpromo-line[data-fwpromo-ready] {
     position: static;

@@ -53,8 +53,8 @@ final class ScoreCard
         $withSourceMedium = !empty($score['with_source_medium']);
         $unchecked = (int) ($score['unchecked_visits'] ?? 0);
         $hasData = isset($score['score']);
-        // without a score: no campaign visits at all, or campaign visits none of which could be checked (release review
-        // 2026-11-24: the second case got the advice to add mtm_/utm_ parameters, which the links already carry)
+        // without a score: no campaign visits at all, or campaign visits none of which could be checked (the second
+        // case must not get the advice to add mtm_/utm_ parameters, which the links already carry)
         $campaignVisits = (int) ($score['campaign_visits'] ?? 0);
         $value = $hasData ? (float) $score['score'] : 0.0;
 
@@ -65,15 +65,15 @@ final class ScoreCard
             $gain = (float) ($finding['score_gain'] ?? 0);
             $topPoints += $gain;
             $problems[] = [
-                // the widget shows the points it is sorted by (UI review 2026-11-26 D3)
+                // the widget shows the points it is sorted by
                 'points' => FindingTexts::points($gain, $formatOneDecimal),
                 'problem' => FindingTexts::type($type, $translate),
                 'field' => FindingTexts::field((string) ($finding['field'] ?? ''), $translate),
                 'value' => FindingTexts::value($type, (string) ($finding['label'] ?? ''), (array) ($finding['values'] ?? []), $translate, $formatNumber),
                 'visits' => $formatNumber((int) ($finding['nb_visits'] ?? 0)),
-                // the fix right in the widget (UI review 2026-11-24, design D2); '' where none can be given
+                // the fix right in the widget; '' where none can be given
                 'suggestion' => (string) ($finding['suggestion'] ?? ''),
-                // and what to do where there is none, as in the table (Peter, 2026-12-01: "D1-D5 umsetzen", D1)
+                // and what to do where there is none, as in the table
                 'hint' => (string) ($finding['suggestion'] ?? '') === ''
                     ? FindingTexts::hint($type, (string) ($finding['field'] ?? ''), $translate)
                     : '',
@@ -91,8 +91,9 @@ final class ScoreCard
         }
 
         $level = $value >= self::GOOD_FROM ? 'good' : ($value >= self::OK_FROM ? 'ok' : 'poor');
-        // where the missing points are: the points of all findings per field, in the unit of the Points column (UI review
-        // 2026-11-26 D1); only with source and medium, where there is more than the campaign name
+        // where the missing points are: the points of all findings per field, in the unit of the Points column; only
+        // with
+        // source and medium, where there is more than the campaign name
         $lost = [];
         foreach ($findings as $finding) {
             $gain = (float) ($finding['score_gain'] ?? 0);
@@ -124,7 +125,7 @@ final class ScoreCard
 
         return [
             'hasData' => $hasData,
-            // the verdict as a word, so the level does not hang on colour alone (UI review proposal i)
+            // the verdict as a word, so the level does not hang on colour alone
             'verdict' => $hasData ? $translate('FeinwerkCampaignScore_Verdict' . ucfirst($level)) : '',
             'lostPoints' => $hasData && $withSourceMedium && $lostPoints !== [] ? $lostPoints : [],
             // one point or less (rounded like the score): no number in the sentence ("the missing 1 points")
@@ -239,7 +240,7 @@ final class ScoreCard
     }
 
     /**
-     * The next step in the score card on the report page (Peter, 2026-12-02, item 6): what fixing the NEXT_STEP largest
+     * The next step in the score card on the report page: what fixing the NEXT_STEP largest
      * findings brings, in the widget's unit; null without findings or points. The findings in getFindings' order (by
      * points). Pure.
      *

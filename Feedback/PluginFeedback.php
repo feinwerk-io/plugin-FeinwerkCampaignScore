@@ -144,8 +144,8 @@ class PluginFeedback
      * @param array<string, mixed> $section the plugin's config.ini section
      * @param bool $internetEnabled Matomo's [General] enable_internet_features: its HTTP client does not check it, so
      *                              with it off nothing may be sent
-     * @param bool $testMode PIWIK_TEST_MODE (Matomo's test framework): its runs never send a vote; fw-sandbox does not
-     *                       define it, sandboxes rely on feedback = 0
+     * @param bool $testMode PIWIK_TEST_MODE (Matomo's test framework): its runs never send a vote; test installations
+     *                       without it rely on feedback = 0
      */
     public static function enabledBy(array $section, bool $internetEnabled = true, bool $testMode = false): bool
     {

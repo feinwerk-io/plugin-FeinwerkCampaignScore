@@ -19,8 +19,8 @@ use Piwik\Widget\Widget;
 use Piwik\Widget\WidgetConfig;
 
 /**
- * An info box above the Campaign Score report while the free plugin Marketing Campaigns Reporting is not active
- * (Peter, 2026-11-13). Not on the dashboard.
+ * An info box above the Campaign Score report while the free plugin Marketing Campaigns Reporting is not active.
+ * Not on the dashboard.
  */
 class GetMcrHint extends Widget
 {
