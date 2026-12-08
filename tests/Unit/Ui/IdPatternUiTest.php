@@ -210,6 +210,11 @@ class IdPatternUiTest extends TestCase
         $this->assertSame('numbers', IdPatternUi::widgetKind($readable));
         $this->assertNull(IdPatternUi::widgetKind(['hasNumbers' => false] + $readable), 'no number among its findings');
         $this->assertNull(IdPatternUi::widgetKind(['acceptScores' => ['score' => 36.4, 'score_after' => 36.4]] + $readable), 'no rise');
+        // after its own "mark all" under a readable pattern: the way back where the click was
+        $this->assertSame('accepted', IdPatternUi::widgetKind(['hasNumbers' => false, 'accepted' => 3, 'acceptedIds' => true] + $readable));
+        $this->assertNull(IdPatternUi::widgetKind(['hasNumbers' => false, 'accepted' => 3, 'acceptedIds' => false] + $readable), 'not all IDs');
+        $this->assertNull(IdPatternUi::widgetKind(['hasNumbers' => false, 'accepted' => 1, 'acceptedIds' => true] + $readable), 'one value');
+        $this->assertSame('numbers', IdPatternUi::widgetKind(['accepted' => 3, 'acceptedIds' => true] + $readable), 'mark all first');
         $this->assertTrue(IdPatternUi::readablePattern('^summer'));
         $this->assertFalse(IdPatternUi::readablePattern('^[0-9]+$'));
         $this->assertFalse(IdPatternUi::readablePattern(''));
@@ -244,25 +249,6 @@ class IdPatternUiTest extends TestCase
         $hinted = IdPatternUi::problemHints($problems, $findings, 'markAll');
         $this->assertSame(['', 'readable', '', 'readable'], array_column($hinted, 'hint'), 'a covered row reads "Number only (...)"');
         $this->assertSame([], array_filter(array_column($hinted, 'offerHint')), 'no hint per row: the widget names the offer once (D1)');
-        // the widget's line carries the offer's own button: same label, list and period, so it opens the same confirmation
-        $page = ['period' => 'week', 'date' => '2026-11-17'];
-        $mixed = ['idNames' => ['987654', '555001'], 'acceptScores' => ['score' => 54.5, 'score_after' => 100.0]];
-        $this->assertSame('<div class="fwcs-card__meta fwcs-card__offerpointer">[WidgetOfferLead:2] '
-            . '<button type="button" class="fwcs-accept-all-btn fwcs-pointer-btn" data-values="[&quot;987654&quot;,&quot;555001&quot;]" '
-            . 'data-period="week" data-date="2026-11-17">[AcceptAllCardButton:2|100 %]</button></div>',
-            IdPatternUi::offerPointer('markAll', $mixed, self::translate(), self::percent(), $page));
-        $this->assertSame('<div class="fwcs-card__meta fwcs-card__offerpointer">[WidgetOfferLeadIds] '
-            . '<button type="button" class="fwcs-idpattern-btn fwcs-pointer-btn" data-period="week" data-date="2026-11-17">[IdPatternCardButton:100 %]</button></div>',
-            IdPatternUi::offerPointer('pattern', ['scores' => self::RISES], self::translate(), self::percent(), $page));
-        $this->assertSame('', IdPatternUi::offerPointer('', $mixed, self::translate(), self::percent()));
-        // escaped: the line goes out with |raw
-        $odd = static function (string $key, array $args = []): string {
-            return '<b>"&' . $key;
-        };
-        $html = IdPatternUi::offerPointer('markAll', $mixed, $odd, self::percent());
-        $this->assertStringContainsString('offerpointer">&lt;b&gt;&quot;&amp;FeinwerkCampaignScore_WidgetOfferLead <button', $html);
-        $this->assertStringContainsString('>&lt;b&gt;&quot;&amp;FeinwerkCampaignScore_AcceptAllCardButton</button>', $html);
-        $this->assertStringNotContainsString('<b>', $html);
         $this->assertSame($problems, IdPatternUi::problemHints($problems, $findings, ''), 'no offer');
     }
 
@@ -408,17 +394,15 @@ class IdPatternUiTest extends TestCase
             . "body:has(.fwcs-card .fwcs-idpattern--card) .fwcs-findings .fwcs-idpattern--numbers {\n    display: none;\n}",
             $css
         );
-        // one prompt on a dashboard
-        $this->assertStringContainsString(
-            "body:has(.widget:not(.hiddenContent) .fwcs-findings .fwcs-idpattern--question) .fwcs-card__idhint,\n"
-            . "body:has(.widget:not(.hiddenContent) .fwcs-findings .fwcs-idpattern--numbers) .fwcs-card__idhint,\n"
-            . "body:has(.widget:not(.hiddenContent) .fwcs-findings .fwcs-idpattern--status) .fwcs-card__idhint,\n"
-            . "body:has(.widget:not(.hiddenContent) .fwcs-findings .fwcs-idpattern--accepted) .fwcs-card__idhint {\n    display: none;\n}",
-            $css
-        );
+        // the score widget keeps its line next to a findings widget: its offer and, after its own click, its way back
+        $this->assertStringNotContainsString(') .fwcs-card__idhint', $css);
+        $this->assertStringNotContainsString('fwcs-card__offerpointer', $css);
+        $this->assertStringNotContainsString('fwcs-pointer-btn', $css);
+        $this->assertStringContainsString(".fwcs-card .fwcs-idpattern .fwcs-row-btn {\n    vertical-align: baseline;\n    text-align: left;\n}", $css,
+            'a wrapped button from the left in card and widget, as above the findings');
         // the way back where the click was (UI review 2026-12-02 proposal 1)
         $this->assertStringContainsString(
-            // only the report card: on a dashboard the score widget's line goes instead, the findings widget keeps its buttons
+            // only the report card: on a dashboard each widget keeps its own line and buttons
             "body:has(.fwcs-card:not(.fwcs-card--widget) .fwcs-idpattern--trace) .fwcs-findings .fwcs-idpattern--status .fwcs-pattern-remove-btn,\n"
             . "body:has(.fwcs-card:not(.fwcs-card--widget) .fwcs-idpattern--accepted-card) .fwcs-findings .fwcs-idpattern--accepted .fwcs-accepted-undo-btn {\n    display: none;\n}",
             $css
@@ -491,18 +475,18 @@ class IdPatternUiTest extends TestCase
     {
         $problem = ['points' => '+24.2', 'problem' => 'Number only', 'field' => 'Campaign name', 'value' => '987654', 'visits' => '40',
             'suggestion' => '', 'hint' => ''];
-        $pointer = IdPatternUi::offerPointer('markAll', ['idNames' => ['1', '2', '3']], self::translate(), self::percent());
-        $html = self::card(true, ['offerPointer' => $pointer,
+        $line = IdPatternUi::cardLine('numbers', ['idNames' => ['1', '2', '3'], 'acceptRoom' => 500], 'hint', self::translate(), self::percent(), []);
+        $this->assertStringContainsString('fwcs-accept-all-btn fwcs-row-btn', $line, 'the card\'s outlined button');
+        $html = self::card(true, ['idHint' => $line,
             'card' => ['hasData' => true, 'score' => '55%', 'level' => 'poor', 'verdict' => 'Poor', 'basis' => 'b', 'delta' => null,
             'fixed' => null, 'lostPoints' => [], 'lostTitle' => '', 'fields' => 'f', 'unchecked' => null, 'hint' => null,
             'topPoints' => null, 'noData' => '', 'noDataHint' => '', 'problems' => [$problem]]]);
-        $this->assertStringContainsString($pointer, $html, 'as built, not escaped twice');
+        $this->assertStringContainsString('<div class="fwcs-card__idhint">' . $line . '</div>', $html, 'as built, not escaped twice');
         $this->assertStringContainsString('Number only (Campaign name)</span>', $html, 'the row reads plainly');
-        $this->assertGreaterThan(strpos($html, '<span class="fwcs-card__problem">'), strpos($html, 'fwcs-card__offerpointer'), 'under the list (17:15 D1)');
-        $this->assertLessThan(strpos($html, 'fwcs-card__link'), strpos($html, 'fwcs-card__offerpointer'), 'above "Show all findings"');
+        $this->assertGreaterThan(strpos($html, '<span class="fwcs-card__problem">'), strpos($html, 'fwcs-card__idhint'), 'under the list');
+        $this->assertLessThan(strpos($html, 'fwcs-card__link'), strpos($html, 'fwcs-card__idhint'), 'above "Show all findings"');
+        $this->assertSame(1, substr_count($html, 'fwcs-card__idhint'), 'one place');
         $css = (string) file_get_contents(__DIR__ . '/../../../stylesheets/campaignscore.css');
-        $this->assertStringContainsString(".fwcs-card__offerpointer {\n    display: none;\n}", $css);
-        $this->assertStringContainsString("body:has(.widget:not(.hiddenContent) .fwcs-findings .fwcs-idpattern--numbers) .fwcs-card__offerpointer {\n    display: block;\n}", $css);
         $this->assertStringContainsString(".fwcs-findings .fwcs-row-offer {\n    display: none;\n}", $css);
         $this->assertStringContainsString("body:has(.fwcs-card .fwcs-idpattern--card) .fwcs-findings .fwcs-row-offer {\n    display: inline;\n}", $css);
         $this->assertStringContainsString("body:has(.fwcs-card .fwcs-idpattern--card) .fwcs-findings .fwcs-row-single {\n    display: none;\n}", $css);
@@ -515,13 +499,10 @@ class IdPatternUiTest extends TestCase
         $this->assertStringContainsString(".fwcs-findings td .fwcs-row-btn {\n    min-height: 24px;", $css);
         $this->assertStringContainsString("    .fwcs-findings .fwcs-row-btn,\n    .fwcs-findings td .fwcs-row-btn,\n    .fwcs-card .fwcs-idpattern .fwcs-row-btn {\n        min-height: 32px;", $css,
             'on phones 32px, also for the row buttons');
-        $this->assertStringContainsString("body:has(.widget:not(.hiddenContent) .fwcs-findings .fwcs-idpattern--question) .fwcs-card__offerpointer,", $css);
         $this->assertStringContainsString(".fwcs-findings .fwcs-row-btn[disabled],", $css, 'the row buttons look busy too');
         $widget = (string) file_get_contents(__DIR__ . '/../../../Ui/ScoreWidget.php');
         $this->assertStringContainsString('$view->nextStepRows = min(ScoreCard::NEXT_STEP, count($findings));', $widget);
-        $this->assertStringContainsString("\$offerPointer = (string) (\$idUi['pointer'] ?? '');", $widget);
-        $this->assertStringContainsString("'pointer' => IdPatternUi::offerPointer(IdPatternUi::idOffer([\$kind]), \$state, \$translate, \$percent, \$pageQuery)];", $widget);
-        $this->assertStringContainsString('$view->offerPointer = $offerPointer;', $widget);
+        $this->assertStringNotContainsString('pointer', $widget);
         $this->assertStringContainsString("if (\$offer !== '') {\n            \$card['problems'] = IdPatternUi::problemHints(", $widget);
         $js = (string) file_get_contents(__DIR__ . '/../../../javascripts/findings.js');
         $this->assertStringContainsString("var count = parseInt(button.getAttribute('data-rows') || '0', 10);", $js);
@@ -556,16 +537,22 @@ class IdPatternUiTest extends TestCase
         $this->assertStringNotContainsString('fwcs-idpattern', self::card(false, []), 'nothing without it');
     }
 
-    /** D3: the widget's answer above its findings, so the rows below do not contradict it; under the basis line (09:26 W3). */
-    public function test_the_widget_answers_above_its_findings(): void
+    /** The widget's answer in one place, under its top findings where the numbers stand, with or without a findings widget beside it. */
+    public function test_the_widget_answers_under_its_top_findings(): void
     {
         $answer = IdPatternUi::answer(3, '100 %', true, 'hint', self::translate(), ['period' => 'day']);
         $html = self::card(true, ['idHint' => $answer]);
         $this->assertStringContainsString('<div class="fwcs-card__idhint">' . $answer . '</div>', $html);
-        $this->assertLessThan(strpos($html, 'fwcs-card__problems-title'), strpos($html, 'fwcs-card__idhint'));
-        $this->assertGreaterThan(strpos($html, 'fwcs-card__basis'), strpos($html, 'fwcs-card__idhint'));
-        $this->assertLessThan(strpos($html, 'fwcs-card__meta'), strpos($html, 'fwcs-card__idhint'), 'before the checked field');
+        $this->assertGreaterThan(strpos($html, 'fwcs-card__problems-title'), strpos($html, 'fwcs-card__idhint'));
+        $this->assertGreaterThan(strpos($html, '<span class="fwcs-card__problem">'), strpos($html, 'fwcs-card__idhint'));
+        $this->assertLessThan(strpos($html, 'fwcs-card__link'), strpos($html, 'fwcs-card__idhint'));
         $this->assertStringNotContainsString('fwcs-card__idhint', self::card(true, []));
+        $this->assertStringNotContainsString('fwcs-card__idhint', self::card(false, ['idHint' => $answer]), 'only in the widget');
+        $noData = self::card(true, ['idHint' => $answer, 'card' => ['hasData' => false, 'noData' => 'No campaign visits', 'noDataHint' => '', 'hint' => null,
+            'problems' => [], 'score' => '', 'level' => '', 'verdict' => '', 'basis' => '', 'delta' => null, 'fixed' => null, 'lostPoints' => [],
+            'lostTitle' => '', 'fields' => '', 'unchecked' => null, 'topPoints' => null]]);
+        $this->assertStringContainsString('No campaign visits', $noData);
+        $this->assertStringNotContainsString('fwcs-card__idhint', $noData, 'no line without campaign visits');
     }
 
     /** ScoreWidget feeds the decision with the real admin check, the rules and this request's analysis. */

@@ -109,8 +109,6 @@
         "HintChangeInLinks": "Cambiarlo en los enlaces de campaña",
         "HintIncomplete": "Añadir el valor en los enlaces de campaña",
         "HintNumeric": "Usar un nombre de campaña legible",
-        "WidgetOfferLead": "Los %s nombres de campaña de solo dígitos:",
-        "WidgetOfferLeadIds": "Los nombres de campaña de solo dígitos:",
         "HintPattern": "Cambiar el nombre según el patrón",
         "HintSimilar": "Revisar la ortografía",
         "HintUnusualMedium": "Usar un medio de la lista o añadir el suyo",

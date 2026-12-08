@@ -1,5 +1,10 @@
 # Changelog
 
+## 5.22.0
+
+- The Campaign Score dashboard widget shows its line for campaign names of digits only in one place, under its top findings, with the same sentence and button as the score card, also when the findings widget stands beside it.
+- After "Mark all as correct" or "Count IDs as intended" in the Campaign Score widget, the widget itself offers the way back: "Remove" for the ID pattern, "Take back" where the values marked as correct are all campaign IDs.
+
 ## 5.21.0
 
 - The button under the top findings of the Campaign Score widget now marks the campaign names of digits only as correct (or counts IDs as intended) after the same confirmation as in the findings widget, instead of scrolling to it.

@@ -816,7 +816,7 @@ body:has(.fwcs-card:not(.fwcs-card--widget) .fwcs-idpattern--accepted-card) .fwc
 
 
 /* the question in the score card, the button as the one above the findings */
-/* also the widget's answer above its findings: 8px from the text above, the findings title keeps its own 12px */
+/* also the widget's line under its top findings: 8px from the list above */
 .fwcs-card .fwcs-idpattern {
     margin: 8px 0 0;
     font-size: 13px;
@@ -829,8 +829,10 @@ body:has(.fwcs-card:not(.fwcs-card--widget) .fwcs-idpattern--accepted-card) .fwc
     margin-top: 4px;
 }
 
+/* a wrapped button in the card and the widget from the left, as above the findings */
 .fwcs-card .fwcs-idpattern .fwcs-row-btn {
     vertical-align: baseline;
+    text-align: left;
 }
 
 /* the plugin's dialogs on phones: the footer grows with its buttons, labels wrap, the action first and Cancel last,
@@ -862,20 +864,10 @@ body:has(.fwcs-card:not(.fwcs-card--widget) .fwcs-idpattern--accepted-card) .fwc
     text-align: center;
 }
 
-/* one prompt on a dashboard: where a findings widget that is not minimised asks already, the score widget's line goes
-   (minimised widgets: .widget.hiddenContent, Matomo 5.0 to 6.x) */
-body:has(.widget:not(.hiddenContent) .fwcs-findings .fwcs-idpattern--question) .fwcs-card__idhint,
-body:has(.widget:not(.hiddenContent) .fwcs-findings .fwcs-idpattern--numbers) .fwcs-card__idhint,
-body:has(.widget:not(.hiddenContent) .fwcs-findings .fwcs-idpattern--status) .fwcs-card__idhint,
-body:has(.widget:not(.hiddenContent) .fwcs-findings .fwcs-idpattern--accepted) .fwcs-card__idhint {
-    display: none;
-}
-
 /* the ID question's buttons while their dry run reads the reports: a busy look */
 .fwcs-findings .fwcs-idpattern .fwcs-row-btn[disabled],
 .fwcs-findings .fwcs-row-btn[disabled],
-.fwcs-card .fwcs-idpattern .fwcs-row-btn[disabled],
-.fwcs-card .fwcs-pointer-btn[disabled] {
+.fwcs-card .fwcs-idpattern .fwcs-row-btn[disabled] {
     opacity: .6;
     cursor: progress;
 }
@@ -1084,30 +1076,3 @@ body:has(.fwcs-card .fwcs-idpattern--card) .fwcs-findings .fwcs-row-single {
     text-decoration: underline;
 }
 
-/* the score widget names the offer once, only where its button sits in the findings widget beside it */
-.fwcs-card__offerpointer {
-    display: none;
-}
-
-/* the pointer's button: the offer's own button, in the look of a link */
-.fwcs-card .fwcs-pointer-btn {
-    min-height: 24px;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    color: var(--theme-color-link, #1976d2);
-    font: inherit;
-    text-decoration: underline;
-    text-align: left;
-    cursor: pointer;
-}
-
-.fwcs-card .fwcs-pointer-btn:focus-visible {
-    outline: 2px solid var(--theme-color-focus-ring, var(--theme-color-link, #1976d2));
-    outline-offset: 2px;
-}
-
-body:has(.widget:not(.hiddenContent) .fwcs-findings .fwcs-idpattern--question) .fwcs-card__offerpointer,
-body:has(.widget:not(.hiddenContent) .fwcs-findings .fwcs-idpattern--numbers) .fwcs-card__offerpointer {
-    display: block;
-}

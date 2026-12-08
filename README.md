@@ -162,20 +162,21 @@ value of your choice.
   `^[0-9]+$`, or switches the check off. Admins of a website can set `^[0-9]+$` in one click too. Where the click
   raises the score, Campaign Score says so first ("Your 3 campaign names are IDs") with the score the click reaches on
   the button: in the score card where numbers cause most of the missing points, above the findings, and in the
-  dashboard widget above its findings; else it asks. On a website that also uses readable campaign names, where the
+  dashboard widget under its top findings; else it asks. On a website that also uses readable campaign names, where the
   pattern would lower the score, or under a readable pattern, Campaign Score offers to mark all campaign
   names of digits only (IDs) as correct instead, in the score card where numbers cause most of the missing points and
   in the dashboard widget, else above the findings, each with the score the click reaches. Spellings that share a
   finding with another spelling (202611 beside 2026-11) are left out: that finding keeps its own button. These
   confirmations show the score of the period before and after. Where the website's own ID pattern is in force, the
   score card shows it with Remove; where no pattern is in force and two or more values are marked as correct, all of
-  them IDs, the score card shows them with Take back; the dashboard widget does the same where no findings widget on
-  the dashboard shows these lines. Otherwise the line above the findings offers these buttons. It names the pattern
+  them IDs, the score card shows them with Take back; the dashboard widget shows the same under its top findings after
+  its own click, with or without the findings widget beside it. Otherwise the line above the findings offers these
+  buttons. It names the pattern
   in force and the values marked as correct, each of which can be taken back in one click (the values marked as
   correct all at once, also those marked one by one earlier), and always links to the website settings. Where the
   page offers a way for IDs, the "Number only" findings it covers carry that button in their row where the score
-  card carries the offer ("Only this value" beside it marks a single value); the dashboard widget names it once under its
-  top findings with the offer's own button, which opens the same confirmation.
+  card carries the offer ("Only this value" beside it marks a single value); the dashboard widget carries it once, in
+  its line under its top findings.
 
 **Settings per website** (admins of the website, **Administration → Websites → Manage**, edit the website; each
 description starts with "Feinwerk Campaign Score:"): *Campaign values marked as correct*, *Additional usual campaign

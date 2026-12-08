@@ -90,13 +90,11 @@ final class ScoreWidget
         // for the card on the report page and the dashboard widget (Ui/IdPatternUi)
         $idUi = self::idPatternUi($asDashboardWidget, $embedded, $idSite, $findings, $formatter,
             ['period' => $period, 'date' => $date, 'segment' => $params['segment']]);
-        // where the widget offers a way for IDs, its top findings read "Number only (...)" and one line under them carries
-        // the offer's button for where the offer sits in the findings widget beside it
+        // where the widget offers a way for IDs, its top findings read "Number only (...)" and the line under them carries
+        // the offer
         $offer = $asDashboardWidget ? IdPatternUi::idOffer([$idUi['kind']]) : '';
-        $offerPointer = '';
         if ($offer !== '') {
             $card['problems'] = IdPatternUi::problemHints($card['problems'], $findings, $offer);
-            $offerPointer = (string) ($idUi['pointer'] ?? '');
         }
         // nothing to download without campaign visits
         $downloads = $asDashboardWidget || empty($card['hasData'])
@@ -142,7 +140,6 @@ final class ScoreWidget
         $view->reportUrl = $embedded ? '' : self::reportUrl($idSite, $period, $date, $params['segment']);
         // teams that name campaigns by ID and the values marked as correct: computed before the guide
         $view->idHint = $idUi['hint'];
-        $view->offerPointer = $offerPointer;
         $view->idQuestion = $idUi['card'];
         // the next step on the report page where the card has nothing else to offer and no field bars (without Marketing
         // Campaigns Reporting): what the largest findings bring, and a button to them
@@ -205,8 +202,7 @@ final class ScoreWidget
      * @param list<array<string, mixed>> $findings the findings the card shows (all on the report page, the top ones in
      *                                            the widget)
      * @param array{period: string, date: string, segment: string} $pageQuery
-     * @return array{kind: string|null, card: string, hint: string, pointer?: string} pointer: the widget's line with the
-     *     offer's button under its top findings
+     * @return array{kind: string|null, card: string, hint: string} hint: the widget's line under its top findings
      */
     private static function idPatternUi(bool $asDashboardWidget, bool $embedded, int $idSite, array $findings, NumberFormatter $formatter, array $pageQuery): array
     {
@@ -260,8 +256,7 @@ final class ScoreWidget
                     'acceptedIds' => IdPatternUi::allIds($acceptedValues), 'acceptedValues' => $acceptedValues];
                 $kind = IdPatternUi::widgetKind($state);
 
-                return ['kind' => $kind, 'card' => '', 'hint' => IdPatternUi::cardLine($kind, $state, 'hint', $translate, $percent, $pageQuery),
-                    'pointer' => IdPatternUi::offerPointer(IdPatternUi::idOffer([$kind]), $state, $translate, $percent, $pageQuery)];
+                return ['kind' => $kind, 'card' => '', 'hint' => IdPatternUi::cardLine($kind, $state, 'hint', $translate, $percent, $pageQuery)];
             }
 
             $idNames = IdPatternUi::idNames($findings);
