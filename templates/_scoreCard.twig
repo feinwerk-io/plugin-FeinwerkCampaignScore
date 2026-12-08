@@ -71,7 +71,6 @@
                         {% endif %}
                     </div>
                 {% endif %}
-                {% if card.hint and asDashboardWidget %}<div class="fwcs-card__meta">{{ card.hint }}</div>{% endif %}
             </div>
         </div>
     {% else %}
@@ -103,7 +102,10 @@
            pattern with Remove, or the values marked as correct with Take back. Built and escaped by
            Ui/IdPatternUi::cardLine() #}
         {% if idHint|default %}<div class="fwcs-card__idhint">{{ idHint|raw }}</div>{% endif %}
-        {% if reportUrl %}<a class="fwcs-card__link" href="{{ reportUrl }}">{{ 'FeinwerkCampaignScore_ShowAllFindings'|translate }}</a>{% endif %}
+        {# the note on Marketing Campaigns Reporting after the findings and the action, so they come first in a narrow widget #}
+        {% if card.hint %}<div class="fwcs-card__meta">{{ card.hint }}</div>{% endif %}
+        {# the link to all findings only where there are findings #}
+        {% if reportUrl and card.problems is not empty %}<a class="fwcs-card__link" href="{{ reportUrl }}">{{ 'FeinwerkCampaignScore_ShowAllFindings'|translate }}</a>{% endif %}
     {% endif %}
 
     {% if promoCard|default %}{% include '@FeinwerkCampaignScore/_promoCard.twig' %}{% endif %}

@@ -1,5 +1,12 @@
 # Changelog
 
+## 5.23.0
+
+- Where the Campaign Score widget offers a click for campaign names of digits only, its button names the score the click reaches and the points line above the top findings is left out: one figure for the gain.
+- In the Campaign Score widget the note on Marketing Campaigns Reporting stands after the findings and the line for IDs, so findings and action come first, also in narrow widgets.
+- After "Mark all as correct", "Count IDs as intended" or their way back, the keyboard focus goes to the button that follows (the way back, or the offer again) instead of the top of the page, unless you have already moved on.
+- The Campaign Score widget shows "Show all findings" only where there are findings.
+
 ## 5.22.0
 
 - The Campaign Score dashboard widget shows its line for campaign names of digits only in one place, under its top findings, with the same sentence and button as the score card, also when the findings widget stands beside it.
