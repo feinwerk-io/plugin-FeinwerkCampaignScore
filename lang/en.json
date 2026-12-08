@@ -109,8 +109,6 @@
         "HintChangeInLinks": "Change it in the campaign links",
         "HintIncomplete": "Add the value to the campaign links",
         "HintNumeric": "Use a readable campaign name",
-        "WidgetOfferLead": "The %s campaign names of digits only:",
-        "WidgetOfferLeadIds": "The campaign names of digits only:",
         "HintPattern": "Rename it to fit the pattern",
         "HintSimilar": "Check the spelling",
         "HintUnusualMedium": "Use a medium from the list, or add yours",

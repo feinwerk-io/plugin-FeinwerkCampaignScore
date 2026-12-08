@@ -129,16 +129,14 @@ final class IdPatternUi
     }
 
     /**
-     * What the dashboard widget shows under its basis line, as the score card on the report page: the trace of the
-     * website's own ID pattern with Remove; else without a pattern, where a number is among its findings, the answer where
-     * the ID pattern raises the score or on a mixed website the names of digits only to mark as correct where that
+     * What the dashboard widget shows under its top findings, with or without a findings widget beside it: the trace of
+     * the website's own ID pattern with Remove; else without a pattern, where a number is among its findings, the answer
+     * where the ID pattern raises the score or on a mixed website the names of digits only to mark as correct where that
      * raises it (the names from all findings, not the widget's top ones); else the values marked as correct with Take
-     * back where there are ACCEPT_ALL_MIN at least, all IDs (the way back after its own click); else null. The
-     * stylesheet hides the line
-     * where a findings widget on the dashboard shows its own.
+     * back where there are ACCEPT_ALL_MIN at least, all IDs (the way back after its own click); else null.
      *
      * Under a readable pattern it offers "mark all" as the findings header does, where a number is among its findings
-     * (the two widgets of a dashboard never advise differently).
+     * (the two widgets of a dashboard never advise differently), and after that click the same way back.
      *
      * @param array{noPattern: bool, hasNumbers: bool, scores: array|null, idNames?: list<string>, acceptRoom?: int|null,
      *     acceptScores?: array|null, ownIdPattern?: bool, accepted?: int, acceptedIds?: bool, readablePattern?: bool} $s
@@ -149,7 +147,11 @@ final class IdPatternUi
             return 'trace';
         }
         if (!empty($s['readablePattern'])) {
-            return !empty($s['hasNumbers']) && self::markAllRises($s) ? 'numbers' : null;
+            if (!empty($s['hasNumbers']) && self::markAllRises($s)) {
+                return 'numbers';
+            }
+
+            return self::acceptedBack($s) ? 'accepted' : null;
         }
         if (empty($s['noPattern'])) {
             return null;
@@ -166,11 +168,19 @@ final class IdPatternUi
                 return 'numbers';
             }
         }
-        if ((int) ($s['accepted'] ?? 0) >= self::ACCEPT_ALL_MIN && !empty($s['acceptedIds'])) {
-            return 'accepted';
-        }
 
-        return null;
+        return self::acceptedBack($s) ? 'accepted' : null;
+    }
+
+    /**
+     * Whether the values marked as correct read as one "mark all" to take back: ACCEPT_ALL_MIN at least, all of them IDs.
+     * Pure.
+     *
+     * @param array{accepted?: int, acceptedIds?: bool} $s
+     */
+    private static function acceptedBack(array $s): bool
+    {
+        return (int) ($s['accepted'] ?? 0) >= self::ACCEPT_ALL_MIN && !empty($s['acceptedIds']);
     }
 
     /** Whether "mark all" fits (two names at least, room) and raises the score in whole percent. Pure. */
@@ -244,9 +254,8 @@ final class IdPatternUi
      * @param bool $withValues false for a row: its "mark all" takes the names of the line above the findings
      *     (javascripts/accept.js), so a page of rows does not carry the list in every row and its metadata
      */
-    public static function offerButton(string $offer, array $s, callable $translate, callable $formatPercent, array $pageQuery = [], bool $withValues = true, string $class = 'fwcs-row-btn'): string
+    public static function offerButton(string $offer, array $s, callable $translate, callable $formatPercent, array $pageQuery = [], bool $withValues = true): string
     {
-        $class = htmlspecialchars($class, ENT_QUOTES);
         if ($offer === 'markAll') {
             $names = array_values((array) ($s['idNames'] ?? []));
             $accept = $s['acceptScores'] ?? null;
@@ -254,7 +263,7 @@ final class IdPatternUi
                 ? $translate('FeinwerkCampaignScore_AcceptAllCardButton', [count($names), $formatPercent((float) $accept['score_after'])])
                 : $translate('FeinwerkCampaignScore_AcceptAllButton', [count($names)]);
 
-            return '<button type="button" class="fwcs-accept-all-btn ' . $class . '"' . ($withValues ? self::valuesAttribute($names) : '')
+            return '<button type="button" class="fwcs-accept-all-btn fwcs-row-btn"' . ($withValues ? self::valuesAttribute($names) : '')
                 . self::dataAttributes($pageQuery) . '>' . htmlspecialchars($label, ENT_QUOTES) . '</button>';
         }
         if ($offer === 'pattern') {
@@ -263,7 +272,7 @@ final class IdPatternUi
                 ? $translate('FeinwerkCampaignScore_IdPatternCardButton', [$formatPercent((float) $scores['score_with_id_pattern'])])
                 : $translate('FeinwerkCampaignScore_IdPatternButton');
 
-            return '<button type="button" class="fwcs-idpattern-btn ' . $class . '"' . self::dataAttributes($pageQuery) . '>'
+            return '<button type="button" class="fwcs-idpattern-btn fwcs-row-btn"' . self::dataAttributes($pageQuery) . '>'
                 . htmlspecialchars($label, ENT_QUOTES) . '</button>';
         }
 
@@ -272,8 +281,8 @@ final class IdPatternUi
 
     /**
      * The widget's top findings (ScoreCard::variables() 'problems', in the order of $findings): where the offer covers a
-     * finding (rowHintKey()) and the problem shows a hint (no suggestion), the hint goes, so the row reads "Number only (Campaign name)"; the
-     * widget names the offer once (offerPointer()). Pure.
+     * finding (rowHintKey()) and the problem shows a hint (no suggestion), the hint goes, so the row reads "Number only
+     * (Campaign name)"; the widget's line under them names the offer once. Pure.
      *
      * @param list<array<string, mixed>> $problems
      * @param list<array<string, mixed>> $findings getFindings rows, columns and metadata merged
@@ -292,35 +301,9 @@ final class IdPatternUi
     }
 
     /**
-     * The dashboard widget's one line under its top findings for where the offer sits in the findings widget beside it
-     * (the stylesheet shows it only there): "The 3 campaign names of digits only: [Mark all 3 as correct: 100%]". Its
-     * button is the offer's own, with the same label and confirmation, so one click there does what it says. HTML,
-     * escaped; '' without an offer. Pure.
-     *
-     * @param string $offer idOffer()
-     * @param array{idNames?: list<string>, acceptScores?: array|null, scores?: array|null} $s the widget's state
-     * @param callable(string, array=): string $translate
-     * @param callable(float): string $formatPercent
-     * @param array{period?: string, date?: string, segment?: string} $pageQuery
-     */
-    public static function offerPointer(string $offer, array $s, callable $translate, callable $formatPercent, array $pageQuery = []): string
-    {
-        if ($offer === 'markAll') {
-            $lead = $translate('FeinwerkCampaignScore_WidgetOfferLead', [count((array) ($s['idNames'] ?? []))]);
-        } elseif ($offer === 'pattern') {
-            $lead = $translate('FeinwerkCampaignScore_WidgetOfferLeadIds');
-        } else {
-            return '';
-        }
-
-        return '<div class="fwcs-card__meta fwcs-card__offerpointer">' . htmlspecialchars($lead, ENT_QUOTES) . ' '
-            . self::offerButton($offer, $s, $translate, $formatPercent, $pageQuery, true, 'fwcs-pointer-btn') . '</div>';
-    }
-
-    /**
      * The line of the score card ($modifier "card") or of the dashboard widget ("hint") for a kind of cardKind() or
      * widgetKind(), as HTML; '' for null. The modifier decides what the stylesheet hides: the findings header hides its
-     * own line where the card carries one (--card), the widget's line goes where a findings widget asks (--hint).
+     * own line where the card carries one (--card); the widget's line (--hint) always stays.
      *
      * @param string|null $kind 'trace', 'answer', 'numbers' or 'accepted' (cardKind(), widgetKind()), null for nothing
      * @param array{scores?: array|null, idNames?: list<string>, acceptScores?: array|null, pattern?: string,

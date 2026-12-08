@@ -29,11 +29,6 @@
                    and the way to change it read as one. Built and escaped by
                    Ui/IdPatternUi::cardLine() #}
                 {% if idQuestion|default %}{{ idQuestion|raw }}{% endif %}
-                {# the dashboard widget: a number among its top findings and no pattern: the answer where the ID pattern raises
-                   the score, or on a mixed website the names of digits only to mark as correct, under the basis line as in
-                   the card on the report page; built and
-                   escaped by Ui/IdPatternUi::cardLine() #}
-                {% if idHint|default %}<div class="fwcs-card__idhint">{{ idHint|raw }}</div>{% endif %}
                 {# the next step where the card offers nothing else and has no field bars: what the largest findings bring,
                    and a button that scrolls to them (javascripts/findings.js) #}
                 {% if nextStep|default %}
@@ -102,9 +97,12 @@
                 {% endfor %}
             </ul>
         {% endif %}
-        {# under the list: the offer's own button with the same confirmation, for where the offer sits in the findings
-           widget beside (shown by the stylesheet only there). Built and escaped by Ui/IdPatternUi::offerPointer() #}
-        {% if offerPointer|default %}{{ offerPointer|raw }}{% endif %}
+        {# the dashboard widget's one line for teams that name campaigns by ID, under the top findings where the numbers
+           stand, the same with or without the findings widget beside it: the answer where the ID pattern raises the
+           score, or on a mixed website the names of digits only to mark as correct; after the click the website's ID
+           pattern with Remove, or the values marked as correct with Take back. Built and escaped by
+           Ui/IdPatternUi::cardLine() #}
+        {% if idHint|default %}<div class="fwcs-card__idhint">{{ idHint|raw }}</div>{% endif %}
         {% if reportUrl %}<a class="fwcs-card__link" href="{{ reportUrl }}">{{ 'FeinwerkCampaignScore_ShowAllFindings'|translate }}</a>{% endif %}
     {% endif %}
 
