@@ -91,11 +91,10 @@ final class ScoreWidget
         $idUi = self::idPatternUi($asDashboardWidget, $embedded, $idSite, $findings, $formatter,
             ['period' => $period, 'date' => $date, 'segment' => $params['segment']]);
         // where the widget offers a way for IDs, its top findings read "Number only (...)" and the line under them carries
-        // the offer
+        // the offer; its button names the score the click reaches, so the points of the top findings above the list go
+        // (one figure for the gain, as in the card on the report page)
         $offer = $asDashboardWidget ? IdPatternUi::idOffer([$idUi['kind']]) : '';
-        if ($offer !== '') {
-            $card['problems'] = IdPatternUi::problemHints($card['problems'], $findings, $offer);
-        }
+        $card = IdPatternUi::withOffer($card, $findings, $offer);
         // nothing to download without campaign visits
         $downloads = $asDashboardWidget || empty($card['hasData'])
             ? []

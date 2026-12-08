@@ -589,13 +589,148 @@
                 showError(answer && answer.message ? decode(answer.message) : '', failedKey);
                 return;
             }
-            // score card and findings change together: load the page again
+            // score card and findings change together: load the page again, the focus then goes back to the line
+            // where the click was (its way back, or the offer again)
+            rememberPlace(opener, method);
             window.location.reload();
         }).catch(function () {
             busy = false;
             showError('', failedKey);
         });
     }
+
+    // the lines for teams that name campaigns by ID, by place: the dashboard widget, the score card on the report page,
+    // the line above the findings
+    var PLACES = {
+        widget: '.fwcs-card--widget .fwcs-card__idhint button',
+        card: '.fwcs-card:not(.fwcs-card--widget) .fwcs-idpattern:not(.fwcs-idpattern--next) button',
+        header: '.fwcs-findings .fwcs-idpattern button'
+    };
+    var PLACE_KEY = 'fwcs:focusplace';
+
+    function placeOf(element) {
+        if (!element || typeof element.closest !== 'function') {
+            return null;
+        }
+        if (element.closest('.fwcs-card--widget .fwcs-card__idhint')) {
+            return 'widget';
+        }
+        if (element.closest('.fwcs-card .fwcs-idpattern')) {
+            return 'card';
+        }
+        if (element.closest('.fwcs-findings .fwcs-idpattern')) {
+            return 'header';
+        }
+        // a row's copy of the offer: its way back stands where the line's would, in the score card or above the findings
+        if (element.closest('.fwcs-findings tr') && element.classList
+            && (element.classList.contains('fwcs-accept-all-btn') || element.classList.contains('fwcs-idpattern-btn'))) {
+            return 'header';
+        }
+        return null;
+    }
+
+    // the button that follows a save, by its method: the way back after an offer, the offer again after the way back
+    // (a line can hold more than one button, such as the website's own pattern beside the values marked as correct)
+    var NEXT = {
+        acceptValues: ['fwcs-accepted-undo-btn'],
+        removeAcceptedValues: ['fwcs-accept-all-btn', 'fwcs-idpattern-btn'],
+        useIdPattern: ['fwcs-pattern-remove-btn'],
+        removeNamePattern: ['fwcs-idpattern-btn', 'fwcs-accept-all-btn']
+    };
+
+    function rememberPlace(element, method) {
+        var place = placeOf(element);
+        try {
+            if (place) {
+                window.sessionStorage.setItem(PLACE_KEY, place + '|' + (NEXT.hasOwnProperty(method) ? method : ''));
+            }
+        } catch (e) {
+            // no storage (private mode, blocked): the page simply starts at the top
+        }
+    }
+
+    // where the button can stand after the reload, in order: on the report page the score card takes over the way back
+    // from the line above the findings (the stylesheet then hides the line's own button); where the card has no way back
+    // of its own (under a website's readable pattern) it stands in the line above the findings
+    var TARGETS = { widget: ['widget'], card: ['card', 'header'], header: ['card', 'header'] };
+    // what the person does meanwhile ends the wait: the focus never moves under someone who already went on
+    var GONE_ON = ['keydown', 'mousedown', 'touchstart', 'wheel'];
+
+    // the button that follows the save in view (the stylesheet hides a line where another carries it); never another
+    // action in its place; the first one in view only where the save is not known
+    function nextButton(place, next) {
+        var visible = [];
+        for (var t = 0; t < TARGETS[place].length; t++) {
+            var buttons = document.querySelectorAll(PLACES[TARGETS[place][t]]);
+            for (var i = 0; i < buttons.length; i++) {
+                if (buttons[i].offsetParent !== null && typeof buttons[i].focus === 'function') {
+                    visible.push(buttons[i]);
+                }
+            }
+        }
+        if (!next.length) {
+            return visible.length ? visible[0] : null;
+        }
+        for (var n = 0; n < next.length; n++) {
+            for (var v = 0; v < visible.length; v++) {
+                if (visible[v].classList && visible[v].classList.contains(next[n])) {
+                    return visible[v];
+                }
+            }
+        }
+        return null;
+    }
+
+    // after the reload: the button that follows the save, once Matomo has loaded the widget or report; for 20 s it
+    // also follows a line that a later report hides, replaces or takes over, unless something else has the focus
+    function focusPlace() {
+        var stored = null;
+        try {
+            stored = window.sessionStorage.getItem(PLACE_KEY);
+            window.sessionStorage.removeItem(PLACE_KEY);
+        } catch (e) {
+            return;
+        }
+        var parts = String(stored || '').split('|');
+        var place = parts[0];
+        var next = NEXT.hasOwnProperty(parts[1] || '') ? NEXT[parts[1]] : [];
+        if (!place || !TARGETS.hasOwnProperty(place)) {
+            return;
+        }
+        var focused = null;
+        var tries = 0;
+        var timer = null;
+        var i;
+        function stop() {
+            window.clearInterval(timer);
+            for (var j = 0; j < GONE_ON.length; j++) {
+                window.removeEventListener(GONE_ON[j], stop, true);
+            }
+        }
+        for (i = 0; i < GONE_ON.length; i++) {
+            window.addEventListener(GONE_ON[i], stop, { capture: true, passive: true });
+        }
+        timer = window.setInterval(function () {
+            if (++tries > 80) {
+                stop();
+                return;
+            }
+            // what a script focused meanwhile (a dialog that opens on load) keeps the focus
+            var active = document.activeElement;
+            if (active && active !== focused && active !== document.body && active !== document.documentElement) {
+                stop();
+                return;
+            }
+            // a card that comes after the findings takes over, a hidden button hands on
+            var button = nextButton(place, next);
+            if (button && button !== active) {
+                focused = button;
+                button.focus();
+            }
+        }, 250);
+    }
+
+    focusPlace();
 
     window.DataTable_RowActions_Registry.register({
         name: NAME,

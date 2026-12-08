@@ -301,6 +301,28 @@ final class IdPatternUi
     }
 
     /**
+     * The widget's score card where it shows an offer for IDs: the rows the offer covers lose their rename advice
+     * (problemHints()), and the points of the top findings above the list go, because the offer's button names the score
+     * the click reaches (one figure for the gain). Without an offer ('') the card stays as it is. Pure.
+     *
+     * @param array{problems?: list<array{hint?: string}>, topPoints?: string|null} $card the widget's score card
+     *     (ScoreCard, with its top findings)
+     * @param list<array{type?: string, accept?: list<string>}> $findings the findings behind those rows, in the same order
+     * @param string $offer idOffer(): "pattern", "markAll" or '' for none
+     * @return array the card with problems and topPoints adjusted
+     */
+    public static function withOffer(array $card, array $findings, string $offer): array
+    {
+        if ($offer === '') {
+            return $card;
+        }
+        $card['problems'] = self::problemHints((array) ($card['problems'] ?? []), $findings, $offer);
+        $card['topPoints'] = null;
+
+        return $card;
+    }
+
+    /**
      * The line of the score card ($modifier "card") or of the dashboard widget ("hint") for a kind of cardKind() or
      * widgetKind(), as HTML; '' for null. The modifier decides what the stylesheet hides: the findings header hides its
      * own line where the card carries one (--card); the widget's line (--hint) always stays.

@@ -503,7 +503,7 @@ class IdPatternUiTest extends TestCase
         $widget = (string) file_get_contents(__DIR__ . '/../../../Ui/ScoreWidget.php');
         $this->assertStringContainsString('$view->nextStepRows = min(ScoreCard::NEXT_STEP, count($findings));', $widget);
         $this->assertStringNotContainsString('pointer', $widget);
-        $this->assertStringContainsString("if (\$offer !== '') {\n            \$card['problems'] = IdPatternUi::problemHints(", $widget);
+        $this->assertStringContainsString("\$card = IdPatternUi::withOffer(\$card, \$findings, \$offer);", $widget);
         $js = (string) file_get_contents(__DIR__ . '/../../../javascripts/findings.js');
         $this->assertStringContainsString("var count = parseInt(button.getAttribute('data-rows') || '0', 10);", $js);
         $this->assertStringContainsString("dataTable.param.filter_sort_column = 'score_gain';", $js, 'D4: sorted by points first');
@@ -555,6 +555,56 @@ class IdPatternUiTest extends TestCase
         $this->assertStringNotContainsString('fwcs-card__idhint', $noData, 'no line without campaign visits');
     }
 
+    /**
+     * The widget's order: findings, the ID line, the note on Marketing Campaigns Reporting, the link to all findings
+     * (only where there are findings); with an offer no points of the top findings above the list.
+     */
+    public function test_the_widget_reads_findings_action_note(): void
+    {
+        $base = ['hasData' => true, 'score' => '55%', 'level' => 'poor', 'verdict' => 'Poor', 'basis' => 'b', 'delta' => null,
+            'fixed' => null, 'lostPoints' => [], 'lostTitle' => '', 'fields' => 'f', 'unchecked' => null,
+            'hint' => 'With the free plugin Marketing Campaigns Reporting ...', 'topPoints' => null, 'noData' => '', 'noDataHint' => ''];
+        $problem = ['points' => '+24.2', 'problem' => 'Number only', 'field' => 'Campaign name', 'value' => '987654', 'visits' => '40',
+            'suggestion' => '', 'hint' => ''];
+        $html = self::card(true, ['idHint' => '<p class="fwcs-idpattern fwcs-idpattern--hint">line</p>', 'card' => $base + ['problems' => [$problem]]]);
+        $positions = [];
+        foreach (['title' => 'fwcs-card__problems-title', 'list' => '<span class="fwcs-card__problem">', 'line' => 'fwcs-card__idhint',
+            'note' => 'With the free plugin Marketing Campaigns Reporting', 'link' => 'fwcs-card__link'] as $name => $needle) {
+            $positions[$name] = strpos($html, $needle);
+            $this->assertNotFalse($positions[$name], $name . ' is there');
+        }
+        $sorted = $positions;
+        asort($sorted);
+        $this->assertSame(['title', 'list', 'line', 'note', 'link'], array_keys($sorted), 'findings, action, note, link');
+        $this->assertSame(1, substr_count($html, 'With the free plugin Marketing Campaigns Reporting'), 'the note once');
+        $css = (string) file_get_contents(__DIR__ . '/../../../stylesheets/campaignscore.css');
+        $this->assertStringContainsString(".fwcs-card--widget .fwcs-card__problems + .fwcs-card__meta {\n    margin-top: 8px;", $css, 'the note as far from the list as the line');
+        $this->assertStringContainsString(".fwcs-idpattern .fwcs-row-btn + .fwcs-idpattern__link {\n    margin-left: 3px;", $css, 'the focus ring clears the link');
+        // no findings: no link to them
+        $clean = self::card(true, ['card' => $base + ['problems' => []]]);
+        $this->assertStringContainsString('[FeinwerkCampaignScore_NoProblems]', $clean);
+        $this->assertStringNotContainsString('fwcs-card__link', $clean);
+        $this->assertStringContainsString('With the free plugin Marketing Campaigns Reporting', $clean);
+        // the report page shows the note in its own place, not in the card
+        $this->assertStringNotContainsString('With the free plugin Marketing Campaigns Reporting', self::card(false, ['card' => $base + ['problems' => [$problem]]]));
+    }
+
+    /** One figure for the gain: with an offer the button names it, the points of the top findings above the list go. */
+    public function test_with_an_offer_the_points_line_goes(): void
+    {
+        $card = ['topPoints' => 'Fixing these 2 brings up to +40 points.', 'score' => '55%',
+            'problems' => [['hint' => 'readable', 'value' => '987654'], ['hint' => 'readable', 'value' => 'Summer']]];
+        $findings = [['type' => 'numeric', 'accept' => ['987654']], ['type' => 'case', 'accept' => ['Summer']]];
+        foreach (['markAll', 'pattern'] as $offer) {
+            $withOffer = IdPatternUi::withOffer($card, $findings, $offer);
+            $this->assertNull($withOffer['topPoints'], $offer . ': no points line');
+            $this->assertSame(['', 'readable'], array_column($withOffer['problems'], 'hint'), $offer . ': only the covered row loses its advice');
+            $this->assertSame('55%', $withOffer['score'], $offer . ': the rest stays');
+        }
+        $this->assertSame($card, IdPatternUi::withOffer($card, $findings, ''), 'without an offer the card stays as it is');
+        $this->assertSame(['topPoints' => null, 'problems' => []], IdPatternUi::withOffer(['topPoints' => 'x'], [], 'markAll'), 'no top findings');
+    }
+
     /** ScoreWidget feeds the decision with the real admin check, the rules and this request's analysis. */
     public function test_the_widget_renderer_wires_the_decision(): void
     {
@@ -566,7 +616,7 @@ class IdPatternUiTest extends TestCase
             "'ownIdPattern' => \$ownIdPattern, 'readablePattern' => \$readable, 'pattern' => \$pattern, 'accepted' => count(\$acceptedValues),",
             "'hasNumbers' => IdPatternUi::hasNumbers(\$findings),",
             '$offer = $asDashboardWidget ? IdPatternUi::idOffer([$idUi[\'kind\']]) : \'\';',
-            "\$card['problems'] = IdPatternUi::problemHints(\$card['problems'], \$findings, \$offer);",
+            "\$card = IdPatternUi::withOffer(\$card, \$findings, \$offer);",
                         // the next step only on the report page where the card offers nothing else and has no field bars (item 6)
             "\$view->nextStep = !\$asDashboardWidget && !\$embedded && \$idUi['kind'] === null && !empty(\$card['hasData'])\n            && empty(\$card['lostPoints'])",
             '$rules = ConventionFactory::rulesForSite($idSite);',
