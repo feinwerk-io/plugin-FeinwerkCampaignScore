@@ -14,7 +14,7 @@
     {% elseif loadUrl|default %}
         {# many websites: loaded on a click (javascripts/allsites.js replaces this box with the table) #}
         <p class="fwcs-card__meta">{{ loadHint }}</p>
-        <button type="button" class="btn fwcs-allsites__load" data-url="{{ loadUrl }}"
+        <button type="button" class="btn fwcs-primary fwcs-allsites__load" data-url="{{ loadUrl }}"
                 data-loading="{{ 'General_LoadingData'|translate }}" data-error="{{ 'FeinwerkCampaignScore_ErrorLoading'|translate }}">{{ loadLabel }}</button>
         <span class="fwcs-card__meta fwcs-allsites__status" aria-live="polite"></span>
     {% elseif sites|default is empty and emptySites|default is empty %}

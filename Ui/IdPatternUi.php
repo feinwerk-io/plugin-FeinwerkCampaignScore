@@ -430,10 +430,13 @@ final class IdPatternUi
     {
         $own = $source === 'website';
 
-        return '<p class="fwcs-idpattern fwcs-idpattern--status">'
-            . self::withCode($translate($own ? 'FeinwerkCampaignScore_PatternStatusSite' : 'FeinwerkCampaignScore_PatternStatusAll', ["\x01"]), $pattern)
+        $text = self::withCode($translate($own ? 'FeinwerkCampaignScore_PatternStatusSite' : 'FeinwerkCampaignScore_PatternStatusAll', ["\x01"]), $pattern);
+        // only a website's own pattern has a button that the sentence describes
+        [$sentence, $describedBy] = $own ? self::described($text) : [$text, ''];
+
+        return '<p class="fwcs-idpattern fwcs-idpattern--status">' . $sentence
             . ($own
-                ? ' <button type="button" class="fwcs-pattern-remove-btn fwcs-row-btn"' . self::dataAttributes($pageQuery) . '>'
+                ? ' <button type="button" class="fwcs-pattern-remove-btn fwcs-row-btn"' . $describedBy . self::dataAttributes($pageQuery) . '>'
                     . htmlspecialchars($translate('FeinwerkCampaignScore_PatternRemove'), ENT_QUOTES) . '</button>'
                 : '')
             . ' <a class="fwcs-idpattern__link" href="' . htmlspecialchars($settingsUrl, ENT_QUOTES) . '">'
@@ -449,9 +452,10 @@ final class IdPatternUi
      */
     public static function trace(string $pattern, callable $translate, array $pageQuery = []): string
     {
-        return '<p class="fwcs-idpattern fwcs-idpattern--trace">'
-            . self::withCode($translate('FeinwerkCampaignScore_IdPatternTrace', ["\x01"]), $pattern)
-            . ' <button type="button" class="fwcs-pattern-remove-btn fwcs-row-btn"' . self::dataAttributes($pageQuery) . '>'
+        [$sentence, $describedBy] = self::described(self::withCode($translate('FeinwerkCampaignScore_IdPatternTrace', ["\x01"]), $pattern));
+
+        return '<p class="fwcs-idpattern fwcs-idpattern--trace">' . $sentence
+            . ' <button type="button" class="fwcs-pattern-remove-btn fwcs-row-btn"' . $describedBy . self::dataAttributes($pageQuery) . '>'
             . htmlspecialchars($translate('FeinwerkCampaignScore_PatternRemove'), ENT_QUOTES) . '</button></p>';
     }
 
@@ -476,9 +480,10 @@ final class IdPatternUi
      */
     public static function question(string $modifier, callable $translate, array $pageQuery = []): string
     {
-        return '<p class="fwcs-idpattern fwcs-idpattern--' . htmlspecialchars($modifier, ENT_QUOTES) . '">'
-            . htmlspecialchars($translate('FeinwerkCampaignScore_IdPatternQuestion'), ENT_QUOTES)
-            . ' <button type="button" class="fwcs-idpattern-btn fwcs-row-btn"' . self::dataAttributes($pageQuery) . '>'
+        [$sentence, $describedBy] = self::described(htmlspecialchars($translate('FeinwerkCampaignScore_IdPatternQuestion'), ENT_QUOTES));
+
+        return '<p class="fwcs-idpattern fwcs-idpattern--' . htmlspecialchars($modifier, ENT_QUOTES) . '">' . $sentence
+            . ' <button type="button" class="fwcs-idpattern-btn fwcs-row-btn"' . $describedBy . self::dataAttributes($pageQuery) . '>'
             . htmlspecialchars($translate('FeinwerkCampaignScore_IdPatternButton'), ENT_QUOTES) . '</button></p>';
     }
 
@@ -504,9 +509,10 @@ final class IdPatternUi
                 : $translate('FeinwerkCampaignScore_IdPatternCardAnswer', [$idNames]);
         }
 
-        return '<p class="fwcs-idpattern fwcs-idpattern--' . htmlspecialchars($modifier, ENT_QUOTES) . '"><span class="fwcs-idpattern__answer">'
-            . htmlspecialchars($answer, ENT_QUOTES) . '</span>'
-            . ' <button type="button" class="fwcs-idpattern-btn fwcs-row-btn"' . self::dataAttributes($pageQuery) . '>'
+        [$sentence, $describedBy] = self::described(htmlspecialchars($answer, ENT_QUOTES), 'fwcs-idpattern__answer');
+
+        return '<p class="fwcs-idpattern fwcs-idpattern--' . htmlspecialchars($modifier, ENT_QUOTES) . '">' . $sentence
+            . ' <button type="button" class="fwcs-idpattern-btn fwcs-row-btn"' . $describedBy . self::dataAttributes($pageQuery) . '>'
             . htmlspecialchars($translate('FeinwerkCampaignScore_IdPatternCardButton', [$scoreAfter]), ENT_QUOTES) . '</button></p>';
     }
 
@@ -522,9 +528,10 @@ final class IdPatternUi
     {
         $count = count($names);
 
-        return '<p class="fwcs-idpattern fwcs-idpattern--' . htmlspecialchars($modifier, ENT_QUOTES) . '"><span class="fwcs-idpattern__answer">'
-            . htmlspecialchars($translate('FeinwerkCampaignScore_NumbersLine', [$count]), ENT_QUOTES) . '</span>'
-            . ' <button type="button" class="fwcs-accept-all-btn fwcs-row-btn"' . self::valuesAttribute($names) . self::dataAttributes($pageQuery) . '>'
+        [$sentence, $describedBy] = self::described(htmlspecialchars($translate('FeinwerkCampaignScore_NumbersLine', [$count]), ENT_QUOTES), 'fwcs-idpattern__answer');
+
+        return '<p class="fwcs-idpattern fwcs-idpattern--' . htmlspecialchars($modifier, ENT_QUOTES) . '">' . $sentence
+            . ' <button type="button" class="fwcs-accept-all-btn fwcs-row-btn"' . $describedBy . self::valuesAttribute($names) . self::dataAttributes($pageQuery) . '>'
             . htmlspecialchars($translate('FeinwerkCampaignScore_AcceptAllCardButton', [$count, $scoreAfter]), ENT_QUOTES) . '</button></p>';
     }
 
@@ -544,9 +551,10 @@ final class IdPatternUi
             ? $translate('FeinwerkCampaignScore_AcceptAllCardButton', [$count, $scoreAfter])
             : $translate('FeinwerkCampaignScore_AcceptAllButton', [$count]);
 
-        return '<p class="fwcs-idpattern fwcs-idpattern--numbers">'
-            . htmlspecialchars($translate('FeinwerkCampaignScore_NumbersLine', [$count]), ENT_QUOTES)
-            . ' <button type="button" class="fwcs-accept-all-btn fwcs-row-btn"' . self::valuesAttribute($names) . self::dataAttributes($pageQuery) . '>'
+        [$sentence, $describedBy] = self::described(htmlspecialchars($translate('FeinwerkCampaignScore_NumbersLine', [$count]), ENT_QUOTES));
+
+        return '<p class="fwcs-idpattern fwcs-idpattern--numbers">' . $sentence
+            . ' <button type="button" class="fwcs-accept-all-btn fwcs-row-btn"' . $describedBy . self::valuesAttribute($names) . self::dataAttributes($pageQuery) . '>'
             . htmlspecialchars($label, ENT_QUOTES) . '</button></p>';
     }
 
@@ -561,9 +569,13 @@ final class IdPatternUi
     {
         $count = count($values);
 
-        return '<p class="fwcs-idpattern fwcs-idpattern--accepted">'
-            . htmlspecialchars($count === 1 ? $translate('FeinwerkCampaignScore_AcceptedLineOne') : $translate('FeinwerkCampaignScore_AcceptedLine', [$count]), ENT_QUOTES)
-            . ' <button type="button" class="fwcs-accepted-undo-btn fwcs-row-btn"' . self::valuesAttribute($values) . self::dataAttributes($pageQuery) . '>'
+        [$sentence, $describedBy] = self::described(htmlspecialchars(
+            $count === 1 ? $translate('FeinwerkCampaignScore_AcceptedLineOne') : $translate('FeinwerkCampaignScore_AcceptedLine', [$count]),
+            ENT_QUOTES
+        ));
+
+        return '<p class="fwcs-idpattern fwcs-idpattern--accepted">' . $sentence
+            . ' <button type="button" class="fwcs-accepted-undo-btn fwcs-row-btn"' . $describedBy . self::valuesAttribute($values) . self::dataAttributes($pageQuery) . '>'
             . htmlspecialchars($translate('FeinwerkCampaignScore_AcceptedUndo'), ENT_QUOTES) . '</button>'
             . ' <a class="fwcs-idpattern__link" href="' . htmlspecialchars($settingsUrl, ENT_QUOTES) . '">'
             . htmlspecialchars($translate('FeinwerkCampaignScore_PatternChange'), ENT_QUOTES) . '</a></p>';
@@ -581,10 +593,39 @@ final class IdPatternUi
     {
         $count = count($values);
 
-        return '<p class="fwcs-idpattern fwcs-idpattern--accepted-card">'
-            . htmlspecialchars($count === 1 ? $translate('FeinwerkCampaignScore_AcceptedLineOne') : $translate('FeinwerkCampaignScore_AcceptedLine', [$count]), ENT_QUOTES)
-            . ' <button type="button" class="fwcs-accepted-undo-btn fwcs-row-btn"' . self::valuesAttribute($values) . self::dataAttributes($pageQuery) . '>'
+        [$sentence, $describedBy] = self::described(htmlspecialchars(
+            $count === 1 ? $translate('FeinwerkCampaignScore_AcceptedLineOne') : $translate('FeinwerkCampaignScore_AcceptedLine', [$count]),
+            ENT_QUOTES
+        ));
+
+        return '<p class="fwcs-idpattern fwcs-idpattern--accepted-card">' . $sentence
+            . ' <button type="button" class="fwcs-accepted-undo-btn fwcs-row-btn"' . $describedBy . self::valuesAttribute($values) . self::dataAttributes($pageQuery) . '>'
             . htmlspecialchars($translate('FeinwerkCampaignScore_AcceptedUndo'), ENT_QUOTES) . '</button></p>';
+    }
+
+    /** A new id for a line's sentence (see described()), also for the card's next step. */
+    public static function lineId(): string
+    {
+        return 'fwcs-line-' . bin2hex(random_bytes(5));
+    }
+
+    /**
+     * A line's sentence in a span with an id of its own, and the attribute that names it as the description of the
+     * line's button: a screen reader then reads the result where the focus lands ("Take back, 3 campaign values are
+     * marked as correct"). The id is random, because widgets and reports load in requests of their own and a counter
+     * would repeat on the same page.
+     *
+     * @param string $sentenceHtml the sentence, already escaped
+     * @return array{0: string, 1: string} the span, and ' aria-describedby="..."' for the button
+     */
+    private static function described(string $sentenceHtml, string $class = ''): array
+    {
+        $id = self::lineId();
+
+        return [
+            '<span id="' . $id . '"' . ($class !== '' ? ' class="' . $class . '"' : '') . '>' . $sentenceHtml . '</span>',
+            ' aria-describedby="' . $id . '"',
+        ];
     }
 
     /** @param list<string> $values */

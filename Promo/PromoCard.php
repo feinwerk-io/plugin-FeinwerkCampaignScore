@@ -10,8 +10,7 @@
 namespace Piwik\Plugins\FeinwerkCampaignScore\Promo;
 
 /**
- * The card in a dashboard widget (the shared design for dashboard widgets, docs/promotions.md "Dashboard widgets: the
- * card").
+ * The card in a dashboard widget, in the design all Feinwerk dashboard widgets share for it.
  * A small tinted card after the widget's own link and before the feedback row: the product's mark, its name, one
  * sentence, a link and a x that hides only the card for 30 days in that browser (javascripts/promocard.js; markup in
  * templates/_promoCard.twig, styles in stylesheets/promocard.css). Shown under the same conditions as the rest of the

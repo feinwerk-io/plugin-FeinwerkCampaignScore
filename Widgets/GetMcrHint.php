@@ -48,17 +48,40 @@ class GetMcrHint extends Widget
             return '';
         }
         $isSuperUser = Piwik::hasUserSuperUserAccess();
-        $link = McrHint::link(
-            $state,
-            $isSuperUser,
-            $manager->isPluginActivated('Marketplace'),
-            PromoLine::isWordPress(),
-            ConnectorInstaller::wordpressUrl()
-        );
+        $link = self::linkFor($state, $isSuperUser);
         return $this->renderTemplate('_mcrHint', [
             'text' => Piwik::translate($state === McrHint::ACTIVATE ? 'FeinwerkCampaignScore_McrHintActivate' : 'FeinwerkCampaignScore_McrHintInstall'),
             'askSuperUser' => !$isSuperUser ? Piwik::translate('FeinwerkCampaignScore_McrHintAskSuperUser') : null,
             'link' => $link === null ? null : ['url' => $link['url'], 'label' => Piwik::translate($link['label']), 'external' => $link['external']],
         ]);
+    }
+
+    /**
+     * Where Marketing Campaigns Reporting is reached from for the current user (McrHint::link()), also for the note in
+     * the dashboard widget; null while the plugin is active or where no one but a super user could act.
+     *
+     * @return array{url: string, label: string, external: bool}|null label is a translation key
+     */
+    public static function currentLink(): ?array
+    {
+        try {
+            $manager = PluginManager::getInstance();
+            $state = McrHint::state($manager->isPluginInFilesystem(McrHint::PLUGIN), $manager->isPluginActivated(McrHint::PLUGIN));
+            return $state === null ? null : self::linkFor($state, Piwik::hasUserSuperUserAccess());
+        } catch (\Throwable $e) {
+            return null;
+        }
+    }
+
+    /** @return array{url: string, label: string, external: bool}|null */
+    private static function linkFor(string $state, bool $isSuperUser): ?array
+    {
+        return McrHint::link(
+            $state,
+            $isSuperUser,
+            PluginManager::getInstance()->isPluginActivated('Marketplace'),
+            PromoLine::isWordPress(),
+            ConnectorInstaller::wordpressUrl()
+        );
     }
 }

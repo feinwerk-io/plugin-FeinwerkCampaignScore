@@ -1,5 +1,5 @@
 /*
- * Feinwerk promotion kit (docs/promo-kit.md; markup in templates/_promo.twig and templates/_promoBox.twig): the tip
+ * Feinwerk promotion kit (markup in templates/_promo.twig and templates/_promoBox.twig): the tip
  * line, the admin home banner and the context boxes.
  * - "Hide" keeps a message out of this browser for 30 days (localStorage fwpromo:<id>:dismissed holds the time of the
  *   dismissal) and removes every notice of that message on the page.
@@ -10,8 +10,7 @@
  * Several Feinwerk plugins ship this file, in different versions. window.fwpromoKit holds the version that runs: an equal
  * or newer copy leaves the page to it. This copy (version 3) also runs after an older one (version 2: "the first copy
  * wins", without the compact logo or session-only hiding in demo), fits the lines that copy showed, takes out demo
- * notices hidden this session, and takes the clicks on the x first (capture phase), so no load order loses them
- * (tests/js/run-promo-check.sh).
+ * notices hidden this session, and takes the clicks on the x first (capture phase), so no load order loses them.
  * Version 4: a line too short for its sentence drops the sentence entirely and keeps logo mark, link and x,
  * the link is never cut, the focus moves on after an x, and
  * the admin home banner moves below Matomo's own notices.

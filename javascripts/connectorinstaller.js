@@ -9,13 +9,13 @@
  *   read it and cancelled the navigation when a second copy had bound);
  * - the first handler marks the click (fwciHandled); later handlers of the same click leave it alone;
  * - the busy state is the element property fwciBusy at once; the attribute, class and label follow after this click's
- *   dispatch, so an older copy that runs later in the same click (version 1, or the unguarded one in fe32b50) still
- *   finds the button free and does not cancel the navigation.
+ *   dispatch, so an older copy that runs later in the same click (version 1, or the first copy without any version
+ *   guard) still finds the button free and does not cancel the navigation.
  * Version 3, whichever copy handles the click: the capture listener keeps
  * the button's label (data-fwci-label) and fills the status region ([data-fwci-status], role=status) with the progress
  * label for screen readers; a page restored from the browser's back-forward cache (pageshow, persisted) gets its
  * button back instead of a stuck progress label.
- * Check: tests/js/run-connectorinstaller-check.sh (1 to 20 copies, mixed with older and newer versions).
+ * Tested with 1 to 20 copies, mixed with older and newer versions.
  */
 (function ($) {
     'use strict';

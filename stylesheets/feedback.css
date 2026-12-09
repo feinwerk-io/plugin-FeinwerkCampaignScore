@@ -1,5 +1,5 @@
 /*
- * Feedback question, footer variant A: one low row under Matomo's pager, separated
+ * Feedback question: one low row under Matomo's pager, separated
  * by a hairline: question (ends with an ellipsis when it does not fit), borderless thumbs, and at the end a quiet grey
  * support link with a help icon. The row never wraps, also in narrow dashboard widgets. After a vote the thanks takes the
  * place of question and thumbs. Colours are Matomo's CSS custom properties with light fallbacks (no Matomo LESS

@@ -32,8 +32,8 @@
                 {# the next step where the card offers nothing else and has no field bars: what the largest findings bring,
                    and a button that scrolls to them (javascripts/findings.js) #}
                 {% if nextStep|default %}
-                    <p class="fwcs-idpattern fwcs-idpattern--next"><span class="fwcs-idpattern__answer">{{ nextStep }}</span>
-                        <button type="button" class="fwcs-show-findings fwcs-row-btn" data-label="{{ 'FeinwerkCampaignScore_FindingsReport'|translate }}" data-rows="{{ nextStepRows|default(3) }}">{{ 'FeinwerkCampaignScore_CardNextStepShow'|translate }}</button></p>
+                    <p class="fwcs-idpattern fwcs-idpattern--next"><span class="fwcs-idpattern__answer"{% if nextStepId|default %} id="{{ nextStepId }}"{% endif %}>{{ nextStep }}</span>
+                        <button type="button" class="fwcs-show-findings fwcs-row-btn"{% if nextStepId|default %} aria-describedby="{{ nextStepId }}"{% endif %} data-label="{{ 'FeinwerkCampaignScore_FindingsReport'|translate }}" data-rows="{{ nextStepRows|default(3) }}">{{ 'FeinwerkCampaignScore_CardNextStepShow'|translate }}</button></p>
                 {% endif %}
                 {% if card.delta %}<div class="fwcs-card__delta fwcs-card__delta--{{ card.deltaDirection }}">{{ card.delta }}</div>{% endif %}
                 {% if card.fixed %}<div class="fwcs-card__fixed"><span aria-hidden="true">&#10003;</span> {{ card.fixed }}</div>{% endif %}
@@ -77,7 +77,7 @@
         <div class="fwcs-card__meta">{{ card.noData }}</div>
         <div class="fwcs-card__meta">{{ card.noDataHint }}</div>
         {% if longerPeriodUrl|default %}<a class="fwcs-card__link" href="{{ longerPeriodUrl }}">{{ longerPeriodLabel }}</a>{% endif %}
-        {% if card.hint and asDashboardWidget %}<div class="fwcs-card__meta">{{ card.hint }}</div>{% endif %}
+        {% if card.hint and asDashboardWidget %}<div class="fwcs-card__meta">{{ card.hint|raw }}</div>{% endif %}
     {% endif %}
 
     {% if asDashboardWidget and card.hasData %}
@@ -102,8 +102,9 @@
            pattern with Remove, or the values marked as correct with Take back. Built and escaped by
            Ui/IdPatternUi::cardLine() #}
         {% if idHint|default %}<div class="fwcs-card__idhint">{{ idHint|raw }}</div>{% endif %}
-        {# the note on Marketing Campaigns Reporting after the findings and the action, so they come first in a narrow widget #}
-        {% if card.hint %}<div class="fwcs-card__meta">{{ card.hint }}</div>{% endif %}
+        {# the note on Marketing Campaigns Reporting after the findings and the action, so they come first in a narrow widget;
+           escaped HTML with the plugin's name as its link (Ui/McrHint::noteHtml) #}
+        {% if card.hint %}<div class="fwcs-card__meta">{{ card.hint|raw }}</div>{% endif %}
         {# the link to all findings only where there are findings #}
         {% if reportUrl and card.problems is not empty %}<a class="fwcs-card__link" href="{{ reportUrl }}">{{ 'FeinwerkCampaignScore_ShowAllFindings'|translate }}</a>{% endif %}
     {% endif %}

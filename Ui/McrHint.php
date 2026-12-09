@@ -18,6 +18,8 @@ final class McrHint
     public const INSTALL = 'install';
     public const ACTIVATE = 'activate';
     public const PLUGIN = 'MarketingCampaignsReporting';
+    /** the plugin's name as every language file writes it */
+    public const NAME = 'Marketing Campaigns Reporting';
     public const PLUGIN_PAGE = 'https://plugins.matomo.org/MarketingCampaignsReporting';
 
     /** null when the plugin is active: then there is nothing to say */
@@ -61,5 +63,27 @@ final class McrHint
             ];
         }
         return ['url' => self::PLUGIN_PAGE, 'label' => 'FeinwerkCampaignScore_McrHintPluginPage', 'external' => true];
+    }
+
+    /**
+     * The dashboard widget's note as HTML: the sentence escaped, the plugin's name in it as the link of link(), so the
+     * note leads where the box above the report does (an external page in a new tab). The plain sentence without a
+     * link, or where the sentence does not name the plugin.
+     *
+     * @param string $sentence the translated note (FeinwerkCampaignScore_HintSourceMedium), not escaped
+     * @param array{url: string, label: string, external: bool}|null $link link(), null for none
+     */
+    public static function noteHtml(string $sentence, ?array $link): string
+    {
+        $html = htmlspecialchars($sentence, ENT_QUOTES);
+        $name = htmlspecialchars(self::NAME, ENT_QUOTES);
+        $at = strpos($html, $name);
+        if ($link === null || $at === false) {
+            return $html;
+        }
+        $anchor = '<a class="fwcs-card__mcr-link" href="' . htmlspecialchars($link['url'], ENT_QUOTES) . '"'
+            . (!empty($link['external']) ? ' target="_blank" rel="noopener"' : '') . '>' . $name . '</a>';
+
+        return substr_replace($html, $anchor, $at, strlen($name));
     }
 }

@@ -27,6 +27,7 @@ use Piwik\Plugins\FeinwerkCampaignScore\Promo\GuideBanner;
 use Piwik\Plugins\FeinwerkCampaignScore\Promo\PremiumPromo;
 use Piwik\Plugins\FeinwerkCampaignScore\Promo\PromoCard;
 use Piwik\Plugins\FeinwerkCampaignScore\Promo\PromoLine;
+use Piwik\Plugins\FeinwerkCampaignScore\Widgets\GetMcrHint;
 use Piwik\Site;
 use Piwik\Url;
 use Piwik\View;
@@ -95,6 +96,11 @@ final class ScoreWidget
         // (one figure for the gain, as in the card on the report page)
         $offer = $asDashboardWidget ? IdPatternUi::idOffer([$idUi['kind']]) : '';
         $card = IdPatternUi::withOffer($card, $findings, $offer);
+        // the note on Marketing Campaigns Reporting (only in the dashboard widget) as escaped HTML: the plugin's name
+        // leads where the box above the report does; an embedded widget has no one who could act on it
+        if ($card['hint'] !== null) {
+            $card['hint'] = $embedded || !$asDashboardWidget ? null : McrHint::noteHtml($card['hint'], GetMcrHint::currentLink());
+        }
         // nothing to download without campaign visits
         $downloads = $asDashboardWidget || empty($card['hasData'])
             ? []
@@ -155,6 +161,8 @@ final class ScoreWidget
             : null;
         // the rows the next step counts, tinted after the jump
         $view->nextStepRows = min(ScoreCard::NEXT_STEP, count($findings));
+        // its sentence describes its button for screen readers, as on the lines for IDs
+        $view->nextStepId = $view->nextStep !== null ? IdPatternUi::lineId() : '';
         // no campaign visits: one click to a score. The latest of the periods before that has
         // a score, else the month (only when it has campaign visits) or the year of the same date
         $view->longerPeriodUrl = '';
