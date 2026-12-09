@@ -1,5 +1,5 @@
 /*
- * Feinwerk promotion kit (docs/promo-kit.md): tip line, admin home banner and context boxes. Identical in every Feinwerk
+ * Feinwerk promotion kit: tip line, admin home banner and context boxes. Identical in every Feinwerk
  * plugin. Colours are Matomo's CSS custom properties with light fallbacks: compiles on Matomo 5.0 to 6.x (no Matomo LESS
  * variables or mixins) and follows dark mode where Matomo has one (5.12+).
  */
@@ -10,12 +10,11 @@
     display: none;
 }
 
-/* --- Tip line under the plugin's own report (footer variant A, docs/footer.md): always exactly one line. The sentence
+/* --- Tip line under the plugin's own report: always exactly one line. The sentence
    ends with an ellipsis where it does not fit (full text in the DOM and in its title); link and hide stay visible.
    `[data-fwpromo-ready]` outranks the plain `.fwpromo-line` of older kit copies in other Feinwerk plugins, which may load
-   later in Matomo's merged CSS and allowed wrapping. It must be the ready attribute: any
-   other selector of this weight would also beat the hidden rule above and show the line before promo.js has checked it
-   (tests/Unit/Promo/PromoStylesheetTest.php). --- */
+   later in Matomo's merged CSS and allowed wrapping. It must be the ready attribute: any other selector of this
+   weight would also beat the hidden rule above and show the line before promo.js has checked it. --- */
 .fwpromo-line,
 .fwpromo-line[data-fwpromo-ready] {
     display: flex;

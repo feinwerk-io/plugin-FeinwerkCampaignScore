@@ -22,7 +22,7 @@ use Piwik\Translation\Translator;
 use Piwik\View;
 
 /**
- * The Feinwerk promotion kit (docs/promo-kit.md): the messages, their conditions and
+ * The Feinwerk promotion kit: the messages, their conditions and
  * off switches, and the tip line under the plugin's own report. The free placements (admin home banner, context boxes
  * on Matomo's reports) live in PromoPlacements and use the same messages. Everything is shown only to users with admin
  * access to at least one website and to super users, in Matomo's HTML interface only (not in Widgetize embeds, API
@@ -108,14 +108,13 @@ final class PromoLine
     ];
 
     /**
-     * Paid plugins prefer this message for their tip line, free plugins rotate (null; docs/promotions.md). Campaign
+     * The message the tip line prefers (paid plugins: campaigns; null = no preference, the messages rotate). Campaign
      * Score is free, but its line always shows the campaigns tip, with the kit's texts and Campaign Manager steps.
      */
     public const PREFERRED = 'campaigns';
 
     /**
-     * Demo mode for Feinwerk's test instances, where the conditions would hide the promotions (docs/promotions.md "Demo
-     * mode for test instances"): `promotions_demo = 1` in
+     * Demo mode for Feinwerk's test instances: `promotions_demo = 1` in
      * [FeinwerkMarketplaceConnector] of config.ini.php, also without the connector. Every off switch still wins and the
      * audience stays admins and super users; demo only lifts the conditions (installed products, build floors) and
      * keeps a hidden notice away for the browser session instead of 30 days.
@@ -148,7 +147,7 @@ final class PromoLine
     private const CAMPAIGNS_CACHE = 'fwpromo.campaigns.';
 
     /**
-     * The off switches, in this order (docs/promo-kit.md, "Off switches"): promotions = 0 in the plugin's own config
+     * The off switches, in this order: promotions = 0 in the plugin's own config
      * section, promotions = 0 in [FeinwerkMarketplaceConnector] (all Feinwerk plugins, read even without the
      * connector), then the connector's setting in Matomo's UI. A failing connector switch counts as on.
      *

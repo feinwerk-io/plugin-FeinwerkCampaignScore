@@ -1,5 +1,12 @@
 # Changelog
 
+## 5.24.0
+
+- The buttons for campaign names of digits only, their way back and "Go to the findings" in the score card carry the sentence of their line for screen readers, so the result is read where the keyboard focus lands.
+- In the note of the Campaign Score widget, the name Marketing Campaigns Reporting is a link to the same place as the box above the report: super users go to where they install or activate the plugin, other users to its plugin page while it is not installed. Embedded widgets leave the note out.
+- The filled buttons of the plugin ("Show scores" for all websites and the buttons on the page that installs the Feinwerk Marketplace Connector) use a darker shade of Matomo's colour with white text in light mode and dark text on Matomo's colour in dark mode, so their text is easy to read. Matomo's own buttons stay as they are.
+- On tablets the findings table fits its card again in French and Spanish: the button for a single value moves under the offer, so the visits stay in view.
+
 ## 5.23.0
 
 - Where the Campaign Score widget offers a click for campaign names of digits only, its button names the score the click reaches and the points line above the top findings is left out: one figure for the gain.

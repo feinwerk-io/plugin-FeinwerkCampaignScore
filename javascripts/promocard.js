@@ -1,5 +1,5 @@
 /*
- * Feinwerk promotion kit: the card in dashboard widgets and rotating promotions (docs/footer.md, docs/promo-kit.md).
+ * Feinwerk promotion kit: the card in dashboard widgets and rotating promotions.
  *
  * - A single card (.fwpromo-card outside a rotation group, Campaign Score's first form): shown unless its x was clicked
  *   in the last data-fwpromo-days days; one card per page, the first that arrives stays.

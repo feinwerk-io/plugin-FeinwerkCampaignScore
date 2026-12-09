@@ -5,8 +5,8 @@
  */
 
 /*
- * Feedback question under the Campaign Score report and in its dashboard widget (Feinwerk feedback kit,
- * FeinwerkEmailReportsPro/docs/feedback-kit.md; markup in templates/_feedback.twig): thumbs up or down go to the API
+ * Feedback question under the Campaign Score report and in its dashboard widget (Feinwerk feedback kit;
+ * markup in templates/_feedback.twig): thumbs up or down go to the API
  * method sendFeedback, the Matomo server talks to Feinwerk, never the browser. Plain script without a build and
  * without jQuery. Reports arrive and reload after the page (widgets, sorting, goal views), so new bars are prepared
  * through a MutationObserver and clicks are caught at the document.

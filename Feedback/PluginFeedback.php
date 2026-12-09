@@ -17,7 +17,7 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Feedback thumbs under the Campaign Score report and in its dashboard widget, and the support link next to them: the server
- * side of the Feinwerk feedback kit (FeinwerkEmailReportsPro/docs/feedback-kit.md). The vote goes from the Matomo
+ * side of the Feinwerk feedback kit, which every Feinwerk plugin ships. The vote goes from the Matomo
  * server to Feinwerk's store (POST /api/v1/feedback, privacy policy clause 7d): plugin, versions, question, vote,
  * browser family and interface language, nothing about the user, the website or its visitors. config.ini
  * [FeinwerkCampaignScore] feedback = 0 switches it off. PHP 7.4 syntax (the 5.x line).
