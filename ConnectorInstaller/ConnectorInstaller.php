@@ -158,6 +158,20 @@ final class ConnectorInstaller
         }
     }
 
+    /**
+     * Drops the request's snapshot, so the next environment() reads the situation again: after an install attempt the
+     * page and the admin menu built later in the same request show its outcome (after a failed activation: Activate, not
+     * Install). Never throws.
+     */
+    public static function forgetEnvironment(): void
+    {
+        try {
+            Cache::getTransientCache()->delete(self::ENV_CACHE);
+        } catch (\Throwable $e) {
+            // no cache (a script or a test): environment() reads anew anyway
+        }
+    }
+
     /** @return array<string, bool> */
     private static function readEnvironment(): array
     {

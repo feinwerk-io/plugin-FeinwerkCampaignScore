@@ -1,5 +1,16 @@
 # Changelog
 
+## 5.25.0
+
+- On phones the findings follow the score directly; the guide to Feinwerk Campaigns comes after them.
+- On the report page "Show scores" for all websites is a quiet outlined button, so the button in the score card that raises the score stands out. On the dashboard it stays filled.
+- Where room is short (narrow dashboard columns, phones), "Campaign Score of all websites" leaves out the campaign visits, so the table fits without scrolling sideways.
+- In dark mode the focus rings on the plugin's own buttons and links use one light blue, which is easy to see on the dark background. The ring of the banner's button sits outside the button.
+- After "Show scores" the loaded table shows no frame when the button was clicked with the mouse (it keeps one for the keyboard), and the loading note sits under the button without an indent.
+- In French a colon, semicolon, exclamation or question mark stays on the line of the word before it (a no-break space before it).
+- Tracking Advisor Pro joins the other paid Feinwerk plugins in the banners beside the score card (admins only, with the promotion switches).
+- After a failed activation, the page that installs the Feinwerk Marketplace Connector offers "Activate" right away, and the admin menu shows the same state.
+
 ## 5.24.0
 
 - The buttons for campaign names of digits only, their way back and "Go to the findings" in the score card carry the sentence of their line for screen readers, so the result is read where the keyboard focus lands.

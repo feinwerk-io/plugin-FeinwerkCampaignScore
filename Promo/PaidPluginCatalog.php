@@ -38,6 +38,7 @@ final class PaidPluginCatalog
         'FeinwerkTrackingRouter' => ['TrackingRouter', '5.0.0', '6.0.0-b1', '7.4.0'],
         'FeinwerkSentinelPro' => ['SentinelPro', '5.0.0', '6.0.0-b1', '8.1.0'],
         'FeinwerkUptimeMonitorPro' => ['UptimeMonitorPro', '5.0.0', '6.0.0-b1', '8.1.0'],
+        'FeinwerkTrackingAdvisorPro' => ['TrackingAdvisorPro', '5.0.0', '6.0.0-b1', '8.1.0'],
         'FeinwerkVisitJourney' => ['VisitJourney', '5.12.0', '6.0.0-b1', '8.1.0'],
         'FeinwerkEmailReportsPro' => ['EmailReportsPro', '5.0.0', '6.0.0-b1', '8.1.0'],
         'FeinwerkAuthSaml' => ['AuthSaml', '5.0.0', '6.0.0-b1', '8.1.0'],

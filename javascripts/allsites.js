@@ -26,8 +26,10 @@
     });
 
     // the table on a click (many websites), and the trend per website on a second click (fwcs_compare)
-    $(document).on('click', '.fwcs-allsites__load, .fwcs-allsites__compare', function () {
+    $(document).on('click', '.fwcs-allsites__load, .fwcs-allsites__compare', function (event) {
         var $button = $(this);
+        // a mouse or touch click counts its clicks (detail), a key that presses the button does not
+        var byPointer = !!(event && event.originalEvent ? event.originalEvent.detail : event && event.detail);
         var compare = $button.hasClass('fwcs-allsites__compare');
         var $box = $button.closest('.fwcs-allsites');
         var $status = $box.find('.fwcs-allsites__status');
@@ -46,8 +48,10 @@
                 return;
             }
             $box.replaceWith($table);
-            // the keyboard focus moves to the new table instead of the start of the page
+            // the keyboard focus moves to the new table instead of the start of the page; after a mouse click without
+            // Matomo's frame (it marks every focus)
             $table.attr('tabindex', '-1');
+            $table.toggleClass('fwcs-allsites--quiet-focus', byPointer);
             $table.trigger('focus');
         }
 

@@ -157,8 +157,14 @@
 
 /* the convention export is a step of the guide: hidden here only while the guide shows, so it stays reachable when the
    guide is hidden, not offered, or a browser lacks :has() or the script */
-.fwcs-split:has(.fwcs-banner--guide[data-fwpromo-ready]) .fwcs-card__export-alt {
+.fwcs-split:has(.fwcs-banner--guide[data-fwpromo-ready]) .fwcs-card__export-alt,
+.reporting-page:has(.fwcs-split__side--after .fwcs-banner--guide[data-fwpromo-ready]) .fwcs-split .fwcs-card__export-alt {
     display: none;
+}
+
+/* on phones the place follows the findings (javascripts/scoresplit.js): the space of Matomo's cards below it */
+.fwcs-split__side--after {
+    margin: 0 0 16px;
 }
 
 @media (max-width: 1000px) {
@@ -287,6 +293,12 @@
     background-color: var(--fwcs-brand-hover);
 }
 
+/* the ring outside the button, on the banner: inside it, the blue would hardly show on the mint of dark mode */
+.fwcs-banner a.btn.fwcs-banner__cta:focus-visible {
+    outline: 2px solid var(--theme-color-focus-ring, #0969da);
+    outline-offset: 2px;
+}
+
 .fwcs-banner .fwcs-banner__close {
     position: absolute;
     top: 10px;
@@ -312,6 +324,30 @@
 .fwcs-banner .fwcs-banner__close:focus-visible {
     outline: 2px solid var(--theme-color-focus-ring, var(--fwcs-brand));
     outline-offset: 2px;
+}
+
+/* dark mode: the lighter ring of the plugin's other buttons (campaignscore.css), also on the links Matomo draws the
+   ring of */
+[data-theme-mode="dark"] .fwcs-banner a.btn.fwcs-banner__cta:focus-visible,
+[data-theme-mode="dark"] .fwcs-banner .fwcs-banner__close:focus-visible {
+    outline-color: #8fc0f5;
+}
+
+[data-theme-mode="dark"] .fwcs-step__link:focus-visible,
+[data-theme-mode="dark"] .fwcs-footlink:focus-visible {
+    outline-color: #8fc0f5;
+}
+
+@media (prefers-color-scheme: dark) {
+    [data-theme-mode="auto"] .fwcs-banner a.btn.fwcs-banner__cta:focus-visible,
+    [data-theme-mode="auto"] .fwcs-banner .fwcs-banner__close:focus-visible {
+        outline-color: #8fc0f5;
+    }
+
+    [data-theme-mode="auto"] .fwcs-step__link:focus-visible,
+    [data-theme-mode="auto"] .fwcs-footlink:focus-visible {
+        outline-color: #8fc0f5;
+    }
 }
 
 /* the guide: why, then export, upload, build links */

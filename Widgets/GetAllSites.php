@@ -78,6 +78,7 @@ class GetAllSites extends Widget
                 'loadUrl' => 'index.php?' . Url::getQueryStringFromParameters($query) . ($segment !== '' ? '&segment=' . $segment : ''),
                 'loadHint' => self::loadHint($count, [Piwik::class, 'translate'], [$formatter, 'formatNumber']),
                 'loadLabel' => Piwik::translate('FeinwerkCampaignScore_AllSitesLoad'),
+                'loadClass' => self::loadButtonClass(Common::getRequestVar('widget', 0, 'int') === 1),
             ]);
         }
 
@@ -175,6 +176,19 @@ class GetAllSites extends Widget
             }
         }
         return [$with, $without];
+    }
+
+    /**
+     * The look of "Show scores": filled on the dashboard, where it is the widget's only action; on the report page the
+     * quiet outlined button of the score card, so the card's offer stays the action that raises the score. Matomo loads
+     * dashboard widgets with widget=1, the widgets of a report page without it.
+     *
+     * @param bool $onDashboard the request comes from a dashboard (widget=1)
+     * @return string the button's classes: 'btn fwcs-primary' or 'fwcs-row-btn'
+     */
+    public static function loadButtonClass(bool $onDashboard): string
+    {
+        return $onDashboard ? 'btn fwcs-primary' : 'fwcs-row-btn';
     }
 
     /**

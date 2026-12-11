@@ -3,7 +3,7 @@
     <tr>
         <td><a href="{{ site.url }}">{{ site.name|rawSafeDecoded }}</a></td>
         <td class="fwcs-allsites__num">{% if site.score %}<span class="fwcs-card__score--{{ site.level }}">{{ site.score }}</span>{% endif %}{% if compare and site.change %} <span class="fwcs-allsites__change fwcs-card__delta--{{ site.changeDirection }}" title="{{ 'FeinwerkCampaignScore_ColumnChange'|translate }}">{{ site.change }}</span>{% endif %}</td>
-        <td class="fwcs-allsites__num">{{ site.visits }}</td>
+        <td class="fwcs-allsites__num fwcs-allsites__visits">{{ site.visits }}</td>
         <td class="fwcs-allsites__num">{{ site.findings }}</td>
     </tr>
 {% endmacro %}
@@ -14,9 +14,11 @@
     {% elseif loadUrl|default %}
         {# many websites: loaded on a click (javascripts/allsites.js replaces this box with the table) #}
         <p class="fwcs-card__meta">{{ loadHint }}</p>
-        <button type="button" class="btn fwcs-primary fwcs-allsites__load" data-url="{{ loadUrl }}"
-                data-loading="{{ 'General_LoadingData'|translate }}" data-error="{{ 'FeinwerkCampaignScore_ErrorLoading'|translate }}">{{ loadLabel }}</button>
-        <span class="fwcs-card__meta fwcs-allsites__status" aria-live="polite"></span>
+        <div class="fwcs-allsites__loadrow">
+            <button type="button" class="{{ loadClass|default('btn fwcs-primary') }} fwcs-allsites__load" data-url="{{ loadUrl }}"
+                    data-loading="{{ 'General_LoadingData'|translate }}" data-error="{{ 'FeinwerkCampaignScore_ErrorLoading'|translate }}">{{ loadLabel }}</button>
+            <span class="fwcs-card__meta fwcs-allsites__status" aria-live="polite"></span>
+        </div>
     {% elseif sites|default is empty and emptySites|default is empty %}
         <div class="fwcs-card__meta">{{ 'FeinwerkCampaignScore_ScoreNoData'|translate }}</div>
     {% else %}
@@ -39,7 +41,7 @@
                 <tr>
                     <th>{{ 'FeinwerkCampaignScore_ColumnWebsite'|translate }}</th>
                     <th class="fwcs-allsites__num">{{ 'FeinwerkCampaignScore_ScoreMetric'|translate }}</th>
-                    <th class="fwcs-allsites__num">{{ 'FeinwerkCampaignScore_ColumnCampaignVisits'|translate }}</th>
+                    <th class="fwcs-allsites__num fwcs-allsites__visits">{{ 'FeinwerkCampaignScore_ColumnCampaignVisits'|translate }}</th>
                     <th class="fwcs-allsites__num">{{ 'FeinwerkCampaignScore_ColumnFindings'|translate }}</th>
                 </tr>
             </thead>

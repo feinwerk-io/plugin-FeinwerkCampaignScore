@@ -27,3 +27,75 @@
         // blocked storage: nothing was stored either
     }
 })();
+
+/*
+ * On phones the findings come before the banner place: up to 600px the place (the guide and the banners that follow it)
+ * moves from beside the score card to the end of the findings widget, so the list of what to fix starts right under the
+ * score; on wider screens it goes back beside the card. The place itself moves (not a copy), with its rotation and its x.
+ * Matomo announces every loaded widget (widget:loaded); the findings and the score card arrive in either order.
+ */
+(function () {
+    'use strict';
+
+    // the width of the plugin's phone layout (stylesheets: max-width 600px)
+    var NARROW = '(max-width: 600px)';
+    var AFTER = 'fwcs-split__side--after';
+
+    function findingsContent(split) {
+        var page = split.closest('.reporting-page');
+        var findings = page ? page.querySelector('.fwcs-findings') : null;
+
+        return findings ? findings.closest('.theWidgetContent') : null;
+    }
+
+    function place(narrow) {
+        var split = document.querySelector('.reporting-page .fwcs-split');
+        var page = split ? split.closest('.reporting-page') : null;
+        var side = page ? page.querySelector('.fwcs-split__side') : null;
+        if (!side) {
+            return;
+        }
+        if (narrow) {
+            var content = findingsContent(split);
+            if (content && side.parentNode !== content) {
+                // a score card loaded again brings its own place: one place on the page
+                Array.prototype.forEach.call(content.querySelectorAll('.' + AFTER), function (old) {
+                    old.parentNode.removeChild(old);
+                });
+                side.classList.add(AFTER);
+                content.appendChild(side);
+            }
+        } else if (side.parentNode !== split) {
+            side.classList.remove(AFTER);
+            split.appendChild(side);
+        }
+    }
+
+    if (!window.matchMedia) {
+        return;
+    }
+    var query = window.matchMedia(NARROW);
+    var update = function () {
+        try {
+            place(query.matches);
+        } catch (e) {
+            // the page keeps the banner beside the score card
+        }
+    };
+    if (query.addEventListener) {
+        query.addEventListener('change', update);
+    } else if (query.addListener) {
+        query.addListener(update);
+    }
+    var listen = function () {
+        if (window.piwik && typeof window.piwik.on === 'function') {
+            window.piwik.on('widget:loaded', update);
+        }
+        update();
+    };
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', listen);
+    } else {
+        listen();
+    }
+})();
