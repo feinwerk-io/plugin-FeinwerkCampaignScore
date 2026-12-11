@@ -47,13 +47,15 @@
 
 /*
  * A findings table narrower than 600 px on a wide screen (a dashboard widget) gets the phone layout too: the class
- * fwcs-findings--narrow from the table's own width (stylesheets/campaignscore.css). Container queries would do this in CSS,
- * but Matomo 5's LESS compiler stops at them.
+ * fwcs-findings--narrow from the table's own width (stylesheets/campaignscore.css). The same for All websites: with less
+ * than 300 px of room for its table (a three or four column dashboard) the class fwcs-allsites--narrow leaves out the
+ * campaign visits. Container queries would do this in CSS, but Matomo 5's LESS compiler stops at them.
  */
 (function () {
     'use strict';
 
     var NARROW = 600;
+    var NARROW_SITES = 300;
     var observer = typeof window.ResizeObserver === 'function' ? new window.ResizeObserver(function (entries) {
         entries.forEach(function (entry) {
             apply(entry.target);
@@ -61,6 +63,15 @@
     }) : null;
 
     function apply(element) {
+        if (element.classList.contains('fwcs-allsites')) {
+            // the room inside the box's padding (20px each side on the dashboard, none in the report card)
+            var style = window.getComputedStyle(element);
+            var room = element.clientWidth - parseFloat(style.paddingLeft || '0') - parseFloat(style.paddingRight || '0');
+            if (room > 0) {
+                element.classList.toggle('fwcs-allsites--narrow', room < NARROW_SITES);
+            }
+            return;
+        }
         var width = element.clientWidth;
         // a hidden table (0 px) keeps its class until it is shown again
         if (width > 0) {
@@ -72,7 +83,7 @@
 
     function scan() {
         scheduled = false;
-        var tables = document.querySelectorAll('.fwcs-findings:not([data-fwcs-width])');
+        var tables = document.querySelectorAll('.fwcs-findings:not([data-fwcs-width]), .fwcs-allsites:not([data-fwcs-width])');
         for (var i = 0; i < tables.length; i++) {
             tables[i].setAttribute('data-fwcs-width', '1');
             apply(tables[i]);
@@ -95,7 +106,7 @@
     }
     if (!observer) {
         window.addEventListener('resize', function () {
-            var tables = document.querySelectorAll('.fwcs-findings[data-fwcs-width]');
+            var tables = document.querySelectorAll('.fwcs-findings[data-fwcs-width], .fwcs-allsites[data-fwcs-width]');
             for (var i = 0; i < tables.length; i++) {
                 apply(tables[i]);
             }

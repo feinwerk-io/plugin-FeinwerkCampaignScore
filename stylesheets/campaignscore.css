@@ -357,7 +357,7 @@
 
 /* All websites with many websites: loaded on a click */
 /* the label may take two lines on phones: Matomo's .btn has a fixed height of 36px */
-.fwcs-allsites .fwcs-allsites__load {
+.fwcs-allsites .btn.fwcs-allsites__load {
     height: auto;
     min-height: 36px;
     margin: 4px 0 8px;
@@ -366,8 +366,59 @@
     line-height: 1.4;
 }
 
+/* on the report page the score card's quiet outlined button (GetAllSites::loadButtonClass), a 24px target (32px on
+   phones, further down) */
+.fwcs-allsites .fwcs-row-btn {
+    min-height: 24px;
+}
+
+.fwcs-allsites .fwcs-row-btn.fwcs-allsites__load {
+    margin: 4px 0 8px;
+    text-align: left;
+}
+
+/* little room (a three or four column dashboard, a phone; javascripts/findings.js sets the class below 300px of room): the
+   table keeps website, score and findings, without the campaign visits, so it fits without scrolling sideways */
+.fwcs-allsites.fwcs-allsites--narrow .fwcs-allsites__table .fwcs-allsites__visits {
+    display: none;
+}
+
+/* and tighter cells: the numbers flush with the right edge as the names are with the left; the headers one size
+   smaller, so single long words ("Anomalies") fit */
+.fwcs-allsites.fwcs-allsites--narrow .fwcs-allsites__table th,
+.fwcs-allsites.fwcs-allsites--narrow .fwcs-allsites__table td {
+    padding-left: 4px;
+    padding-right: 4px;
+}
+
+.fwcs-allsites.fwcs-allsites--narrow .fwcs-allsites__table th {
+    font-size: 12px;
+}
+
+.fwcs-allsites.fwcs-allsites--narrow .fwcs-allsites__table th:first-child,
+.fwcs-allsites.fwcs-allsites--narrow .fwcs-allsites__table td:first-child {
+    padding-left: 0;
+}
+
+.fwcs-allsites.fwcs-allsites--narrow .fwcs-allsites__table th:last-child,
+.fwcs-allsites.fwcs-allsites--narrow .fwcs-allsites__table td:last-child {
+    padding-right: 0;
+}
+
 .fwcs-allsites__status {
     margin-left: 12px;
+}
+
+/* "Show scores" and its status in one row that wraps without an indent (the filled button may take the width) */
+.fwcs-allsites__loadrow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 12px;
+}
+
+.fwcs-allsites__loadrow .fwcs-allsites__status {
+    margin: 0 0 8px;
 }
 
 /* Info box above the report while Marketing Campaigns Reporting is not active: Matomo's info alert without the widget
@@ -397,9 +448,10 @@
 }
 
 /* the visible "Accept value" in rows without a suggestion (admins): a quiet text button in Matomo's link colour */
-/* the buttons in the rows, and the ID question's button in the score card */
+/* the buttons in the rows, the ID question's button in the score card, and "Show scores" on the report page */
 .fwcs-findings .fwcs-row-btn,
-.fwcs-card .fwcs-idpattern .fwcs-row-btn {
+.fwcs-card .fwcs-idpattern .fwcs-row-btn,
+.fwcs-allsites .fwcs-row-btn {
     /* breaks only between words, never inside "akzeptieren" (the suggestion cell may break anywhere on phones) */
     overflow-wrap: normal;
     word-break: normal;
@@ -430,13 +482,16 @@
 .fwcs-findings .fwcs-row-btn:hover,
 .fwcs-findings .fwcs-row-btn:focus,
 .fwcs-card .fwcs-idpattern .fwcs-row-btn:hover,
-.fwcs-card .fwcs-idpattern .fwcs-row-btn:focus {
+.fwcs-card .fwcs-idpattern .fwcs-row-btn:focus,
+.fwcs-allsites .fwcs-row-btn:hover,
+.fwcs-allsites .fwcs-row-btn:focus {
     background: transparent;
     text-decoration: underline;
 }
 
 .fwcs-findings .fwcs-row-btn:focus-visible,
-.fwcs-card .fwcs-idpattern .fwcs-row-btn:focus-visible {
+.fwcs-card .fwcs-idpattern .fwcs-row-btn:focus-visible,
+.fwcs-allsites .fwcs-row-btn:focus-visible {
     outline: 2px solid var(--theme-color-focus-ring, var(--theme-color-link, #1976d2));
     outline-offset: 2px;
 }
@@ -891,10 +946,11 @@ body:has(.fwcs-card:not(.fwcs-card--widget) .fwcs-idpattern--accepted-card) .fwc
     text-align: center;
 }
 
-/* the ID question's buttons while their dry run reads the reports: a busy look */
+/* the ID question's buttons while their dry run reads the reports, and "Show scores" while it loads: a busy look */
 .fwcs-findings .fwcs-idpattern .fwcs-row-btn[disabled],
 .fwcs-findings .fwcs-row-btn[disabled],
-.fwcs-card .fwcs-idpattern .fwcs-row-btn[disabled] {
+.fwcs-card .fwcs-idpattern .fwcs-row-btn[disabled],
+.fwcs-allsites .fwcs-row-btn[disabled] {
     opacity: .6;
     cursor: progress;
 }
@@ -912,6 +968,12 @@ body:has(.fwcs-card:not(.fwcs-card--widget) .fwcs-idpattern--accepted-card) .fwc
 
 /* the heading the card's next step leads to: focused for screen readers, no frame (it is no control) */
 .fwcs-focus-target:focus {
+    outline: none;
+}
+
+/* the loaded All websites table takes the focus (javascripts/allsites.js): a frame only when the keyboard pressed the
+   button, not after a mouse click */
+.fwcs-allsites.fwcs-allsites--quiet-focus:focus {
     outline: none;
 }
 
@@ -994,7 +1056,8 @@ body:has(.fwcs-card:not(.fwcs-card--widget) .fwcs-idpattern--accepted-card) .fwc
         display: none;
     }
 
-    /* easier to hit with a finger, also over the 24px of the row's buttons */
+    /* easier to hit with a finger, also over the 24px of the row's buttons and of "Show scores" on the report page */
+    .fwcs-allsites .fwcs-row-btn,
     .fwcs-findings .fwcs-row-btn,
     .fwcs-findings td .fwcs-row-btn,
     .fwcs-card .fwcs-idpattern .fwcs-row-btn {
@@ -1007,7 +1070,7 @@ body:has(.fwcs-card:not(.fwcs-card--widget) .fwcs-idpattern--accepted-card) .fwc
     margin-bottom: 4px;
 }
 
-/* the change inside the score cell, so phones keep four columns */
+/* the change inside the score cell, so it needs no column of its own */
 .fwcs-allsites__change {
     margin-left: 4px;
     font-size: 12px;
@@ -1106,6 +1169,51 @@ body:has(.fwcs-card .fwcs-idpattern--card) .fwcs-findings .fwcs-row-single {
     padding-left: 2px;
     padding-right: 2px;
     text-decoration: underline;
+}
+
+/* dark mode: the focus rings of the plugin's own controls in the lighter blue of the primary button, one ring colour on
+   its own buttons (Matomo's ring colour reaches about 3:1 on the dark card, this one about 8:1) */
+[data-theme-mode="dark"] .fwcs-findings .fwcs-row-btn:focus-visible,
+[data-theme-mode="dark"] .fwcs-card .fwcs-idpattern .fwcs-row-btn:focus-visible,
+[data-theme-mode="dark"] .fwcs-allsites .fwcs-row-btn:focus-visible,
+[data-theme-mode="dark"] .fwcs-card .fwcs-card__email-btn:focus-visible,
+[data-theme-mode="dark"] .fwcs-filter__chip:focus-visible,
+[data-theme-mode="dark"] .fwcs-allsites .fwcs-allsites__more:focus-visible,
+[data-theme-mode="dark"] .fwcs-allsites .fwcs-allsites__compare:focus-visible {
+    outline-color: #8fc0f5;
+}
+
+@media (prefers-color-scheme: dark) {
+    [data-theme-mode="auto"] .fwcs-findings .fwcs-row-btn:focus-visible,
+    [data-theme-mode="auto"] .fwcs-card .fwcs-idpattern .fwcs-row-btn:focus-visible,
+    [data-theme-mode="auto"] .fwcs-allsites .fwcs-row-btn:focus-visible,
+    [data-theme-mode="auto"] .fwcs-card .fwcs-card__email-btn:focus-visible,
+    [data-theme-mode="auto"] .fwcs-filter__chip:focus-visible,
+    [data-theme-mode="auto"] .fwcs-allsites .fwcs-allsites__more:focus-visible,
+    [data-theme-mode="auto"] .fwcs-allsites .fwcs-allsites__compare:focus-visible {
+        outline-color: #8fc0f5;
+    }
+}
+
+/* and on the plugin's links, whose ring Matomo draws */
+[data-theme-mode="dark"] .fwcs-card__link:focus-visible,
+[data-theme-mode="dark"] .fwcs-card__downloads a:focus-visible,
+[data-theme-mode="dark"] .fwcs-card__export-alt:focus-visible,
+[data-theme-mode="dark"] .fwcs-card__mcr-link:focus-visible,
+[data-theme-mode="dark"] .fwcs-idpattern__link:focus-visible,
+[data-theme-mode="dark"] .fwcs-allsites__table a:focus-visible {
+    outline-color: #8fc0f5;
+}
+
+@media (prefers-color-scheme: dark) {
+    [data-theme-mode="auto"] .fwcs-card__link:focus-visible,
+    [data-theme-mode="auto"] .fwcs-card__downloads a:focus-visible,
+    [data-theme-mode="auto"] .fwcs-card__export-alt:focus-visible,
+    [data-theme-mode="auto"] .fwcs-card__mcr-link:focus-visible,
+    [data-theme-mode="auto"] .fwcs-idpattern__link:focus-visible,
+    [data-theme-mode="auto"] .fwcs-allsites__table a:focus-visible {
+        outline-color: #8fc0f5;
+    }
 }
 
 /* The primary button of the plugin's own screens: Matomo's btn plus the class fwcs-primary (the same rules as the kit's
