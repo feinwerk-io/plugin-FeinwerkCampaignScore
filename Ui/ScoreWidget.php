@@ -21,6 +21,8 @@ use Piwik\Plugins\FeinwerkCampaignScore\Data\CampaignReader;
 use Piwik\Plugins\FeinwerkCampaignScore\Data\AnalysisRegistry;
 use Piwik\Plugins\FeinwerkCampaignScore\Data\ConventionFactory;
 use Piwik\Plugins\FeinwerkCampaignScore\Data\IdPatternState;
+use Piwik\Plugins\FeinwerkCampaignScore\Data\PeriodGroups;
+use Piwik\Plugins\FeinwerkCampaignScore\Data\PreviousPeriod;
 use Piwik\Plugins\FeinwerkCampaignScore\Feedback\FeedbackBar;
 use Piwik\Plugins\FeinwerkCampaignScore\MeasurableSettings;
 use Piwik\Plugins\FeinwerkCampaignScore\Promo\GuideBanner;
@@ -163,8 +165,8 @@ final class ScoreWidget
         $view->nextStepRows = min(ScoreCard::NEXT_STEP, count($findings));
         // its sentence describes its button for screen readers, as on the lines for IDs
         $view->nextStepId = $view->nextStep !== null ? IdPatternUi::lineId() : '';
-        // no campaign visits: one click to a score. The latest of the periods before that has
-        // a score, else the month (only when it has campaign visits) or the year of the same date
+        // no campaign visits: one click to a score. The latest of the periods before that has a score, else the month or
+        // the year of the same date, each only when it has campaign visits (else no button)
         $view->longerPeriodUrl = '';
         $view->longerPeriodLabel = '';
         if (!$embedded && empty($card['hasData']) && !($scoreRow && (int) $scoreRow->getColumn('campaign_visits') > 0)
@@ -175,10 +177,9 @@ final class ScoreWidget
                 $view->longerPeriodUrl = self::reportUrl($idSite, $period, $history['dates'][$last], $params['segment']);
                 $view->longerPeriodLabel = Piwik::translate('FeinwerkCampaignScore_ScoreShowLastPeriod');
             } else {
-                $longer = ScoreCard::longerPeriod($period);
-                if ($longer === 'month' && !self::hasCampaignVisits($idSite, 'month', $date, $params['segment'])) {
-                    $longer = 'year';
-                }
+                $longer = ScoreCard::longerPeriodWithVisits($period, static function (string $longer) use ($idSite, $date, $params): bool {
+                    return self::hasCampaignVisits($idSite, $longer, $date, $params['segment']);
+                });
                 if ($longer !== null) {
                     $view->longerPeriodUrl = self::reportUrl($idSite, $longer, $date, $params['segment']);
                     $view->longerPeriodLabel = Piwik::translate(
@@ -340,7 +341,7 @@ final class ScoreWidget
             ) {
                 return null;
             }
-            $end = Date::factory($date, (string) Site::getTimezoneFor($idSite));
+            $end = PreviousPeriod::date($date, (string) Site::getTimezoneFor($idSite));
             $start = $end->subPeriod(self::SPARK_PERIODS - 1, $period);
             $table = Request::processRequest('FeinwerkCampaignScore.getScore', [
                 'idSite' => $idSite,
@@ -390,19 +391,25 @@ final class ScoreWidget
         }
     }
 
-    /** Whether the period has campaign visits (one archived score); true when it cannot be read, so the link stays. */
+    /**
+     * Whether the period has campaign visits: only Matomo's small referrer type report of that one period (no campaign
+     * tables, no previous period); true when it cannot be read, so the link stays.
+     */
     private static function hasCampaignVisits(int $idSite, string $period, string $date, string $segment): bool
     {
         try {
-            $table = self::lastTable(Request::processRequest('FeinwerkCampaignScore.getScore', [
+            $table = self::lastTable(Request::processRequest('Referrers.getReferrerType', [
                 'idSite' => $idSite,
                 'period' => $period,
                 'date' => $date,
                 'segment' => $segment,
+                'filter_limit' => -1,
+                'disable_generic_filters' => 1,
+                'format_metrics' => 0,
+                'totals' => 0,
             ], []));
-            $row = $table ? $table->getFirstRow() : false;
 
-            return !$row || (int) $row->getColumn('campaign_visits') > 0;
+            return $table === null || CampaignReader::campaignVisitsIn($table) > 0;
         } catch (\Throwable $e) {
             return true;
         }
@@ -416,7 +423,7 @@ final class ScoreWidget
      */
     private static function downloads(int $idSite, string $period, string $date, string $segment): array
     {
-        if ($period !== 'range' && (strpos($date, ',') !== false || preg_match('/^(last|previous)\d+$/', $date))) {
+        if (PeriodGroups::isSeveral($period, $date)) {
             return [];
         }
         $query = ['module' => 'FeinwerkCampaignScore', 'idSite' => $idSite, 'period' => $period, 'date' => $date];

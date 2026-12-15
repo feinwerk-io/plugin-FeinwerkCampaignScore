@@ -30,6 +30,10 @@ use Piwik\View;
  * switches says so (enabledBy()). Nothing is loaded from outside.
  *
  * Runs on PHP 7.4 and Matomo 5.0 to 6.x (the widest floor of the Feinwerk plugins).
+ *
+ * This plugin does not call forReport(): under its findings a footer link takes the tip line's place, so the tip line
+ * parts (forReport(), current(), render(), templates/_promo.twig) are unused here. promo.js and promo.css stay, they
+ * serve the lines of other plugins on the same page.
  */
 final class PromoLine
 {
@@ -43,7 +47,7 @@ final class PromoLine
     /**
      * message id => what it says and where it leads. product: technical name of an advertised plugin (shown only while
      * it is not installed), null for a website. urls: landing page per language, en is the fallback. placement: where a
-     * free plugin shows it besides the tip line (PromoPlacements::PLACEMENTS). ecommerce: only for websites with
+     * free plugin shows it besides the tip line (PromoPlacements::PAGES, PromoPlacements::BANNER). ecommerce: only for websites with
      * ecommerce.
      */
     public const MESSAGES = [
@@ -248,7 +252,8 @@ final class PromoLine
             $isActivated = $isActivated ?? static function (): bool {
                 return PluginManager::getInstance()->isPluginActivated(self::CONNECTOR);
             };
-            if (!class_exists($class) || !method_exists($class, 'areEnabled') || !$isActivated()) {
+            // activated first: a deactivated connector's class is not even loaded
+            if (!$isActivated() || !class_exists($class) || !method_exists($class, 'areEnabled')) {
                 return null;
             }
             return static function () use ($class): bool {

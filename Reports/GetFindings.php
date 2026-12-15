@@ -97,7 +97,9 @@ class GetFindings extends Report
             'suggestion' => Piwik::translate('FeinwerkCampaignScore_ColumnSuggestion'),
         ]);
         // an empty table means "clean" only when there were campaign visits to check
-        $view->config->no_data_message = Piwik::translate(self::emptyMessageKey(self::checkBasis()));
+        // on the report page the score card above says it and offers a longer period: the findings do not repeat it
+        $besideTheCard = Common::getRequestVar('widget', 0, 'int') !== 1 && Piwik::getModule() !== 'Widgetize';
+        $view->config->no_data_message = Piwik::translate(self::emptyMessageKey(self::checkBasis(), $besideTheCard));
         $view->config->datatable_css_class = 'fwcs-findings';
         // what to fix first: the most points first (Matomo's view falls back to visits otherwise); a click on a column
         // header still sorts by that column
@@ -117,7 +119,9 @@ class GetFindings extends Report
         $view->config->disable_row_evolution = true;
         $view->config->disable_row_actions = false;
         $idSite = Common::getRequestVar('idSite', 0, 'int');
-        $canAccept = $idSite > 0 && Piwik::isUserHasAdminAccess($idSite);
+        // embedded tables (Widgetize, disableLink) have no session to save with: no buttons there
+        $canAccept = $idSite > 0 && Piwik::isUserHasAdminAccess($idSite)
+            && !FeedbackBar::isEmbedded(Piwik::getModule(), Common::getRequestVar('disableLink', 0, 'int'));
         $view->config->custom_parameters['fwcs_can_accept'] = $canAccept ? 1 : 0;
         $acceptLabel = Piwik::translate('FeinwerkCampaignScore_AcceptRowAction');
         $acceptTitle = Piwik::translate('FeinwerkCampaignScore_AcceptRowActionTooltip');
@@ -149,7 +153,7 @@ class GetFindings extends Report
         $idOffer = '';
         $offerButton = '';
         $onlyLabel = Piwik::translate('FeinwerkCampaignScore_AcceptOnlyThis');
-        if ($canAccept && !FeedbackBar::isEmbedded(Piwik::getModule(), Common::getRequestVar('disableLink', 0, 'int'))) {
+        if ($canAccept) {
             $period = Common::getRequestVar('period', 'day', 'string');
             $date = Common::getRequestVar('date', 'yesterday', 'string');
             $acceptRoom = null;
@@ -429,11 +433,9 @@ class GetFindings extends Report
      * How many findings of each type the period has (for the filter); [] for several periods and on any error. The
      * analysis is the one the table reads next (the API keeps it for the request).
      *
-     * @return array<string, int>
-     */
-    /**
      * @param list<string> $idNames set to the campaign names of digits only (IDs) of the "Number only" findings, for
      *                              "mark all" (2026-11 or 24/7 are no IDs: their rows keep their own buttons)
+     * @return array<string, int>
      */
     private static function typeCounts(array &$idNames = []): array
     {
@@ -470,17 +472,23 @@ class GetFindings extends Report
 
     /**
      * The empty table's message for the basis of the score (checkBasis()): "no campaign visits", "none could be checked"
-     * or, when there were checked visits or the basis is unknown, "no problems found". Pure.
+     * or, when there were checked visits or the basis is unknown, "no problems found". Beside the score card (the report
+     * page) a period without campaign visits only says "no findings": the card above says why and offers a longer
+     * period. Pure.
      *
      * @param array{campaign: int, checked: int}|null $basis
+     * @param bool $besideTheCard the table is on the report page, under the score card (not a dashboard or embedded widget)
      */
-    public static function emptyMessageKey(?array $basis): string
+    public static function emptyMessageKey(?array $basis, bool $besideTheCard = false): string
     {
         if ($basis === null || $basis['checked'] > 0) {
             return 'FeinwerkCampaignScore_NoProblems';
         }
+        if ($basis['campaign'] > 0) {
+            return 'FeinwerkCampaignScore_ScoreNoneChecked';
+        }
 
-        return $basis['campaign'] > 0 ? 'FeinwerkCampaignScore_ScoreNoneChecked' : 'FeinwerkCampaignScore_ScoreNoData';
+        return $besideTheCard ? 'FeinwerkCampaignScore_FindingsNoDataPeriod' : 'FeinwerkCampaignScore_ScoreNoData';
     }
 
     /**

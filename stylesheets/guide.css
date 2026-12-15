@@ -110,7 +110,8 @@
     padding-bottom: 24px;
 }
 
-/* the empty card: both lines as one centred block */
+/* the empty card: the sentence and the hint as one centred block */
+.fwcs-split__main > .card-content > .fwcs-card > .fwcs-card__nodata,
 .fwcs-split__main > .card-content > .fwcs-card > .fwcs-card__meta {
     max-width: 60ch;
     text-align: center;
@@ -162,9 +163,16 @@
     display: none;
 }
 
-/* on phones the place follows the findings (javascripts/scoresplit.js): the space of Matomo's cards below it */
+/* where card and place stack the place follows the findings (javascripts/scoresplit.js): the space of Matomo's cards
+   below it */
 .fwcs-split__side--after {
     margin: 0 0 16px;
+}
+
+/* one Feinwerk Campaigns note at a time under the findings: their footer link hides while the guide follows directly
+   (it comes back after the guide's x, or when a banner for another plugin follows) */
+.reporting-page:has(.fwcs-split__side--after .fwcs-banner--guide[data-fwpromo-ready]) .fwcs-findings .fwcs-footlink {
+    display: none;
 }
 
 @media (max-width: 1000px) {

@@ -1,8 +1,9 @@
 {# The score of every website the user can view (Widgets/GetAllSites.php). Website names are escaped by Twig. #}
 {% macro siteRow(site, compare) %}
     <tr>
-        <td><a href="{{ site.url }}">{{ site.name|rawSafeDecoded }}</a></td>
-        <td class="fwcs-allsites__num">{% if site.score %}<span class="fwcs-card__score--{{ site.level }}">{{ site.score }}</span>{% endif %}{% if compare and site.change %} <span class="fwcs-allsites__change fwcs-card__delta--{{ site.changeDirection }}" title="{{ 'FeinwerkCampaignScore_ColumnChange'|translate }}">{{ site.change }}</span>{% endif %}</td>
+        {# little room (javascripts/findings.js): the campaign visits as a quiet line under the name instead of a column #}
+        <td><a href="{{ site.url }}">{{ site.name|rawSafeDecoded }}</a>{% if site.campaignVisits|default(0) > 0 %}<span class="fwcs-allsites__visits-line">{{ (site.campaignVisits == 1 ? 'FeinwerkCampaignScore_AllSitesVisitsLineOne' : 'FeinwerkCampaignScore_AllSitesVisitsLine')|translate(site.visits) }}</span>{% endif %}</td>
+        <td class="fwcs-allsites__num">{% if site.score %}<span class="fwcs-card__score--{{ site.level }}">{{ site.score }}</span>{% endif %}{% if compare and site.change is not same as('') %} <span class="fwcs-allsites__change fwcs-card__delta--{{ site.changeDirection }}" title="{{ 'FeinwerkCampaignScore_ColumnChange'|translate }}">{{ site.change }}</span>{% endif %}</td>
         <td class="fwcs-allsites__num fwcs-allsites__visits">{{ site.visits }}</td>
         <td class="fwcs-allsites__num">{{ site.findings }}</td>
     </tr>
@@ -36,7 +37,7 @@
             </div>
         {% endif %}
         <div class="fwcs-allsites__scroll">
-        <table class="fwcs-allsites__table">
+        <table class="fwcs-allsites__table{% if sites|default is empty %} fwcs-allsites__table--none{% endif %}">
             <thead>
                 <tr>
                     <th>{{ 'FeinwerkCampaignScore_ColumnWebsite'|translate }}</th>

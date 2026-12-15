@@ -60,8 +60,9 @@ final class PremiumPromo
         if (self::$current === null) {
             try {
                 // shownToCurrentUser(): every off switch, the connector's setting included, and the audience
-                $demo = PromoLine::shownToCurrentUser() && PromoLine::demo();
-                self::$current = PromoLine::shownToCurrentUser()
+                $shown = PromoLine::shownToCurrentUser();
+                $demo = $shown && PromoLine::demo();
+                self::$current = $shown
                     ? self::choose(self::valid(self::fromConnector(self::MAX)), static function () use ($demo): array {
                         return self::fromCatalog($demo);
                     }, intdiv(time(), 86400), $demo, PromoLine::isWordPress())

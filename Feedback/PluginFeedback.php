@@ -182,12 +182,17 @@ class PluginFeedback
      * The store the connector talks to (a test store too), else Feinwerk's store.
      *
      * @param string $factoryClass the connector's factory; another class only in tests
+     * @param (callable(): bool)|null $isActivated whether the connector is activated (null: ask Matomo)
      */
-    public static function endpoint(string $factoryClass = self::CONNECTOR_FACTORY): string
+    public static function endpoint(string $factoryClass = self::CONNECTOR_FACTORY, ?callable $isActivated = null): string
     {
         $base = '';
         try {
-            if (class_exists($factoryClass) && method_exists($factoryClass, 'url')) {
+            $isActivated = $isActivated ?? static function (): bool {
+                return \Piwik\Plugin\Manager::getInstance()->isPluginActivated('FeinwerkMarketplaceConnector');
+            };
+            // a deactivated connector's settings do not count (and its class is not loaded)
+            if ($isActivated() && class_exists($factoryClass) && method_exists($factoryClass, 'url')) {
                 $base = (string) $factoryClass::url();
             }
         } catch (\Throwable $e) {

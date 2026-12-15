@@ -140,6 +140,11 @@
     var resizeObserver = typeof window.ResizeObserver === 'function'
         ? new window.ResizeObserver(function (entries) {
             entries.forEach(function (entry) {
+                // a line that left the page (its widget reloaded) is no longer watched
+                if (entry.target.isConnected === false) {
+                    resizeObserver.unobserve(entry.target);
+                    return;
+                }
                 fit(entry.target);
             });
         })

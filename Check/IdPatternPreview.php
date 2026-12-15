@@ -30,7 +30,7 @@ final class IdPatternPreview
      */
     public static function scores(Result $now, CampaignData $data, Convention $convention, ?string $plan): array
     {
-        $after = $plan === null || $now->score === null ? null : Analyzer::analyze($data, $convention->withNamePattern($plan));
+        $after = $plan === null || $now->score === null ? null : Analyzer::analyze($data, $convention->withNamePattern($plan)->withoutTypoHints());
         $afterScore = $after === null ? $now->score : $after->score;
 
         return [
@@ -70,7 +70,7 @@ final class IdPatternPreview
      */
     public static function compare(Result $now, CampaignData $data, Convention $after): array
     {
-        $then = $now->score === null ? null : Analyzer::analyze($data, $after)->score;
+        $then = $now->score === null ? null : Analyzer::analyze($data, $after->withoutTypoHints())->score;
 
         return [
             'score' => $now->score === null ? null : round($now->score * 100, 1),

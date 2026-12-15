@@ -12,6 +12,8 @@
 (function () {
     'use strict';
 
+    var RELOAD_GUARD_MS = 30000;
+
     document.addEventListener('click', function (event) {
         var chip = event.target && event.target.closest ? event.target.closest('.fwcs-filter__chip') : null;
         if (!chip || !window.jQuery) {
@@ -23,23 +25,39 @@
             return;
         }
         event.preventDefault();
-        if (chip.getAttribute('aria-pressed') === 'true') {
+        // one reload at a time: a second click while the table loads would be lost
+        if (chip.getAttribute('aria-pressed') === 'true' || element.getAttribute('data-fwcs-reloading')) {
             return;
         }
+        element.setAttribute('data-fwcs-reloading', '1');
+        window.setTimeout(function () {
+            element.removeAttribute('data-fwcs-reloading');
+        }, RELOAD_GUARD_MS);
         // an empty value is left out of the request: all findings
         var type = chip.getAttribute('data-fwcs-type') || '';
+        var keep = {findingType: dataTable.param.findingType, filter_offset: dataTable.param.filter_offset};
+        // Matomo puts the reloaded table in the old one's place under a new id: found again through its parent
+        var holder = element.parentNode;
         dataTable.param.findingType = type;
         dataTable.param.filter_offset = 0;
         // the keyboard focus stays on the chip of the same type in the reloaded table
         dataTable.reloadAjaxDataTable(true, function (response) {
             dataTable.dataTableLoaded(response, dataTable.workingDivId);
-            var root = document.getElementById(dataTable.workingDivId) || document;
-            var chips = root.querySelectorAll('.fwcs-filter__chip');
+            var chips = (holder || document).querySelectorAll('.fwcs-filter__chip');
             for (var i = 0; i < chips.length; i++) {
                 if ((chips[i].getAttribute('data-fwcs-type') || '') === type) {
                     chips[i].focus();
                     break;
                 }
+            }
+        });
+        // Matomo read the parameters when the request started; the table keeps its own until a new one replaces it, so a
+        // failed request leaves it as it was
+        Object.keys(keep).forEach(function (key) {
+            if (keep[key] === undefined) {
+                delete dataTable.param[key];
+            } else {
+                dataTable.param[key] = keep[key];
             }
         });
     });
@@ -48,14 +66,14 @@
 /*
  * A findings table narrower than 600 px on a wide screen (a dashboard widget) gets the phone layout too: the class
  * fwcs-findings--narrow from the table's own width (stylesheets/campaignscore.css). The same for All websites: with less
- * than 300 px of room for its table (a three or four column dashboard) the class fwcs-allsites--narrow leaves out the
- * campaign visits. Container queries would do this in CSS, but Matomo 5's LESS compiler stops at them.
+ * than 360 px of room for its table (a dashboard column, a phone) the class fwcs-allsites--narrow moves the campaign
+ * visits under the website's name. Container queries would do this in CSS, but Matomo 5's LESS compiler stops at them.
  */
 (function () {
     'use strict';
 
     var NARROW = 600;
-    var NARROW_SITES = 300;
+    var NARROW_SITES = 360;
     var observer = typeof window.ResizeObserver === 'function' ? new window.ResizeObserver(function (entries) {
         entries.forEach(function (entry) {
             apply(entry.target);
@@ -79,18 +97,46 @@
         }
     }
 
+    var WATCHED = '.fwcs-findings, .fwcs-allsites';
     var scheduled = false;
+    var observed = [];
 
     function scan() {
         scheduled = false;
+        // tables that paging, sorting or a reload replaced are no longer watched
+        observed = observed.filter(function (table) {
+            if (document.documentElement.contains(table)) {
+                return true;
+            }
+            if (observer) {
+                observer.unobserve(table);
+            }
+            return false;
+        });
         var tables = document.querySelectorAll('.fwcs-findings:not([data-fwcs-width]), .fwcs-allsites:not([data-fwcs-width])');
         for (var i = 0; i < tables.length; i++) {
             tables[i].setAttribute('data-fwcs-width', '1');
             apply(tables[i]);
             if (observer) {
                 observer.observe(tables[i]);
+                observed.push(tables[i]);
             }
         }
+    }
+
+    // whether a change of the page added a findings table or an All websites box (else the page is not searched: Matomo
+    // changes its pages all the time, on every hover over a table row too)
+    function addsWatched(mutations) {
+        for (var i = 0; i < mutations.length; i++) {
+            var added = mutations[i].addedNodes;
+            for (var j = 0; j < added.length; j++) {
+                var node = added[j];
+                if (node.nodeType === 1 && ((node.matches && node.matches(WATCHED)) || (node.querySelector && node.querySelector(WATCHED)))) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     // tables arrive later (widgets, paging and sorting replace them): one scan per frame at most
@@ -102,7 +148,11 @@
     }
 
     if (typeof window.MutationObserver === 'function') {
-        new window.MutationObserver(schedule).observe(document.documentElement, {childList: true, subtree: true});
+        new window.MutationObserver(function (mutations) {
+            if (addsWatched(mutations)) {
+                schedule();
+            }
+        }).observe(document.documentElement, {childList: true, subtree: true});
     }
     if (!observer) {
         window.addEventListener('resize', function () {

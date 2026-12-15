@@ -104,7 +104,8 @@ class API extends \Piwik\Plugin\API
      * value, never a finding itself; for keyword and content a clean spelling that is in use, else the most visited
      * one; empty where none can be given), values (value => visits), contexts (campaign name, source and medium where
      * the values occur), new (1: not in the previous period), accept (the values an admin can accept with
-     * acceptValues) and segment (a segment for exactly these visits, for the Visits Log).
+     * acceptValues) and segment (a segment for these visits, for the Visits Log; it names at most 20 values, and the one
+     * for a missing value also matches visits Marketing Campaigns Reporting has no values for).
      *
      * Over HTTP Matomo returns at most 100 rows unless the request says otherwise: filter_limit=-1 returns all rows,
      * filter_limit and filter_offset page through them.
@@ -183,13 +184,22 @@ class API extends \Piwik\Plugin\API
      */
     public function getConvention($idSite, $period, $date, $segment = false)
     {
+        // several periods are refused before anything is read
+        if (PeriodGroups::isSeveral((string) $period, (string) $date)) {
+            Piwik::checkUserHasViewAccess($this->oneSite($idSite));
+            throw new InvalidInputException(ApiErrors::onePeriod($date, [Piwik::class, 'translate']));
+        }
         $periods = $this->analyze($idSite, $period, $date, $segment);
         if (count($periods) !== 1) {
             throw new InvalidInputException(ApiErrors::onePeriod($date, [Piwik::class, 'translate']));
         }
         $entry = reset($periods);
         $idSite = (int) $idSite;
-        $periodObject = \Piwik\Period\Factory::build((string) $period, (string) $date, Site::getTimezoneFor($idSite));
+        // the period Matomo read (today and yesterday in the website's timezone), else built the same way
+        $periodObject = $entry['metadata']['period'] ?? null;
+        if (!$periodObject instanceof \Piwik\Period) {
+            $periodObject = \Piwik\Period\Factory::makePeriodFromQueryParams(Site::getTimezoneFor($idSite), (string) $period, (string) $date);
+        }
 
         return ConventionExport::build(
             $entry['data'],
@@ -242,6 +252,9 @@ class API extends \Piwik\Plugin\API
                 : ApiErrors::onePeriod($date, [Piwik::class, 'translate'], false));
         }
         $segment = $segment === false || $segment === null ? '' : (string) $segment;
+        // today and yesterday as one plain date (UTC, as Matomo reads them for several websites): a batch of one website
+        // would read them in its own timezone, and the period before must be counted from the same day
+        $date = PreviousPeriod::date($date, 'UTC')->toString();
         $compare = ApiErrors::flag($withPreviousPeriod);
         if ($compare === null) {
             throw new InvalidInputException(ApiErrors::badValue('withPreviousPeriod', $withPreviousPeriod, ApiErrors::FLAG_VALUES, [Piwik::class, 'translate']));
@@ -253,15 +266,25 @@ class API extends \Piwik\Plugin\API
         }
         $idSites = array_keys($names);
         $byVisits = false;
+        $cache = Cache::getLazyCache();
         if (count($idSites) > self::MAX_SITES) {
-            $visits = self::visitsBySite($period, $date);
-            // without visits (the visits overview failed) the websites are chosen by ID
-            $byVisits = $visits !== [];
-            $idSites = AllSites::pick($idSites, $visits, self::MAX_SITES);
+            // the choice is kept as long as the table, so a cached table reads no visits overview of all websites
+            $pickKey = AllSites::cacheKey(Piwik::getCurrentUserLogin(), $idSites, $period, $date, '', gmdate('Y-m-d'), 'pick');
+            $picked = $cache->fetch($pickKey);
+            if (!is_array($picked) || !isset($picked['ids'], $picked['byVisits'])) {
+                $visits = self::visitsBySite($period, $date);
+                // without visits (the visits overview failed) the websites are chosen by ID
+                $picked = ['ids' => AllSites::pick($idSites, $visits, self::MAX_SITES), 'byVisits' => $visits !== []];
+                // a choice by ID (the visits overview failed) is not kept: the next call tries the overview again
+                if ($visits !== []) {
+                    $cache->save($pickKey, $picked, AllSites::CACHE_SECONDS);
+                }
+            }
+            $idSites = array_map('intval', (array) $picked['ids']);
+            $byVisits = (bool) $picked['byVisits'];
         }
         $conventions = ConventionFactory::forSites($idSites);
 
-        $cache = Cache::getLazyCache();
         $key = AllSites::cacheKey(
             Piwik::getCurrentUserLogin(),
             $idSites,
@@ -292,7 +315,11 @@ class API extends \Piwik\Plugin\API
             // the trend per website: the period before, read the same way
             $previous = $compare ? PreviousPeriod::of($period, $date, 'UTC') : null;
             if ($previous !== null) {
-                $rows = AllSites::withPrevious($rows, $this->scoreRows($idSites, $conventions, $previous['period'], $previous['date'], $segment));
+                // only the score of the period before is used: no typo hints there
+                $withoutHints = array_map(static function (Convention $convention): Convention {
+                    return $convention->withoutTypoHints();
+                }, $conventions);
+                $rows = AllSites::withPrevious($rows, $this->scoreRows($idSites, $withoutHints, $previous['period'], $previous['date'], $segment));
                 $cache->save($key, $rows, AllSites::CACHE_SECONDS);
             }
         }
@@ -578,8 +605,8 @@ class API extends \Piwik\Plugin\API
      * Sets the pattern for campaign names of one website to ^[0-9]+$, for teams that name every campaign by ID (numbers
      * from an ad platform, for example): campaign names of digits only then count as intended and no longer lower the
      * score, and every other campaign name (with letters, or numbers with separators such as 2026-11) counts as
-     * "Outside the pattern". Use the dry run with a period first to see the score before and after. Undo it in the
-     * website setting "Pattern for campaign names" (empty it there).
+     * "Outside the pattern". Use the dry run with a period first to see the score before and after. Undo it with
+     * removeNamePattern (or empty the website setting "Pattern for campaign names").
      *
      * Admins of the website only; POST only. Where a pattern of the team's own is in force for the website (the
      * website's, or the one for all websites when the website has none), nothing changes and the request answers with
@@ -723,14 +750,16 @@ class API extends \Piwik\Plugin\API
      */
     private function previewEntry(int $idSite, $period, $date, $segment): ?array
     {
-        if ($period === false || $period === null || $period === '' || $date === false || $date === null || $date === '') {
+        $hasPeriod = !($period === false || $period === null || $period === '');
+        // a period that is no period is refused also without a date
+        if ($hasPeriod && !in_array((string) $period, self::PREVIEW_PERIODS, true)) {
+            throw new InvalidInputException(ApiErrors::badValue('period', (string) $period, implode(', ', self::PREVIEW_PERIODS), [Piwik::class, 'translate']));
+        }
+        if (!$hasPeriod || $date === false || $date === null || $date === '') {
             return null;
         }
         $period = (string) $period;
         $date = (string) $date;
-        if (!in_array($period, self::PREVIEW_PERIODS, true)) {
-            throw new InvalidInputException(ApiErrors::badValue('period', $period, implode(', ', self::PREVIEW_PERIODS), [Piwik::class, 'translate']));
-        }
         if (PeriodGroups::isSeveral($period, $date)) {
             return null;
         }
@@ -794,8 +823,9 @@ class API extends \Piwik\Plugin\API
      * rule, or to explain a finding (for example why a medium counts as unusual).
      *
      * Change the rules in the website settings or the settings for all websites (Matomo's SitesManager and
-     * CorePluginsAdmin settings APIs, plugin FeinwerkCampaignScore), and accepted values with acceptValues and
-     * removeAcceptedValues.
+     * CorePluginsAdmin settings APIs, plugin FeinwerkCampaignScore), accepted values with acceptValues and
+     * removeAcceptedValues, the website's usual mediums with addUsualMediums and removeUsualMediums, and the pattern for
+     * campaign names with useIdPattern and removeNamePattern.
      *
      * @param int $idSite the website: one website ID (view access needed)
      * @return array<string, mixed> separator {value: any, hyphen or underscore; source}, name_pattern {value: a regular
@@ -981,11 +1011,9 @@ class API extends \Piwik\Plugin\API
      *
      * @param mixed $idSite
      * @param mixed $segment
-     * @return array<string, array{metadata: array<string, mixed>, data: CampaignData, result: Result}>
-     */
-    /**
      * @param bool $scoreOnly for several periods: read only what the score needs (no findings of keyword, content,
-     *        group and placement)
+     *        group and placement, no typo hints)
+     * @return array<string, array{metadata: array<string, mixed>, data: CampaignData, result: Result}>
      */
     private function analyze($idSite, $period, $date, $segment, bool $scoreOnly = false): array
     {
@@ -1018,11 +1046,13 @@ class API extends \Piwik\Plugin\API
         }
 
         $periods = [];
+        // several periods are read for their score only (the score over time): no typo hints, which never lower it
+        $periodConvention = $scoreOnly ? $convention->withoutTypoHints() : $convention;
         foreach ($entries as $label => $entry) {
             $periods[$label] = [
                 'metadata' => $entry['metadata'],
                 'data' => $entry['data'],
-                'result' => Analyzer::analyze($entry['data'], $convention, $previous),
+                'result' => Analyzer::analyze($entry['data'], $periodConvention, $previous),
             ];
         }
         // a single period for the previews of the findings header and the score widget in this request

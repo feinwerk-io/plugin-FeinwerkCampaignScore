@@ -63,6 +63,8 @@
             if (status) {
                 status.textContent = (error && error.apiMessage) || translate('EmailReportFailed');
             }
+            // a disabled button loses the keyboard focus: it goes back where the click was
+            button.focus();
         });
     });
 })();

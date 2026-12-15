@@ -1,5 +1,33 @@
 # Changelog
 
+## 5.26.0
+
+- With Marketing Campaigns Reporting, campaign visits that have a source or a medium but no campaign name count as missing a campaign name. Before, they were left out of the score, which could then look better than it was.
+- The comparison with the previous period uses the right period for websites west of UTC, and for "today" and "yesterday" around midnight: before, it compared with one period too early, which also affected new and fixed findings, the score alert in the email report and the small score line of the dashboard widget. "Campaign Score of all websites" compares today and yesterday from the same day for every website.
+- Typo hints are found much faster on websites with many campaign values; they look at the 1000 most visited values of a field.
+- The line under Matomo's campaign names report reads only the period shown, which halves its work on every view of that report.
+- "Campaign Score of all websites" with more than 100 websites reuses its choice of websites while the table is kept, instead of reading the visits of all websites again.
+- With the trend, "Campaign Score of all websites" shows 0 for an unchanged score instead of an empty cell.
+- The findings table and "Campaign Score of all websites" look at the page only when a findings table or a button of their own arrives, not on every change Matomo makes to its pages (for example when the pointer moves over a table row).
+- A filter chip of the findings leaves the table as it was when its reload fails, and a second click waits for the first.
+- After a failed attempt, "Show scores" and the button for the weekly email take the keyboard focus again.
+- Embedded findings tables (Widgetize) no longer show buttons to mark values as correct, which cannot save there.
+- The help texts of the findings, the score and the website setting for values marked as correct describe exactly what the plugin checks (keywords and content, all campaign fields, the visits that cannot be checked).
+- The API refuses a preview period that is no period also when the date is missing, as its documentation says. The README lists an example for every method that saves and how to change the settings through the API.
+- The naming convention export names the period that was read, also for today and yesterday; several periods are refused before anything is read.
+- On tablets and in narrow windows too, the findings follow the score directly; the guide to Feinwerk Campaigns comes after them.
+- Under the findings, the link to Feinwerk Campaigns steps aside while the guide follows directly, so one note on Feinwerk Campaigns shows at a time.
+- Where room is short, "Campaign Score of all websites" shows the campaign visits as a line under each website's name, so the names stay readable.
+- On a dashboard "Show scores" is a quiet outlined button while another widget there offers the click that raises the score.
+- In a period without campaign visits the score card says so in large type and offers the month or year as a button where that period has campaign visits; the findings below no longer repeat it.
+- The outlined buttons and filter chips of the plugin have a clearer frame in light and dark mode.
+- The score alert of the email report is one short heading ("Campaign Score fell by 18 points"), which no longer runs into a second line; the score before and the new findings are rows of the table under it. In HTML and PDF emails the scores carry their percent sign.
+- In the top findings of the Campaign Score widget, a finding that brings no points (a keyword variant) shows "-" instead of its visits, and "Fixing these ..." counts only the findings that bring points.
+- In French emails "nouveau" and "(non défini)" take a no-break space before their colon.
+- "Campaign Score of all websites" in a period without campaign visits shows no column headings until the websites are opened; the link that opens them starts at the left when it wraps.
+- The Campaign Score widget says "No findings." in the words of the rest of the plugin.
+- The script that shows banners looks at the page only when a banner arrives; banners and tip lines are no longer watched after they leave the page. The page that installs the Feinwerk Marketplace Connector checks only the connector's own folder.
+
 ## 5.25.0
 
 - On phones the findings follow the score directly; the guide to Feinwerk Campaigns comes after them.

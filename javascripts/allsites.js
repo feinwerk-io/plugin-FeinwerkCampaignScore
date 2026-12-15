@@ -37,6 +37,8 @@
         function fail() {
             $status.text($button.attr('data-error') || '');
             $button.prop('disabled', false);
+            // a disabled button loses the keyboard focus: it goes back where the click was
+            $button.trigger('focus');
         }
 
         function show(html) {
@@ -79,3 +81,60 @@
         $.ajax({url: $button.attr('data-url'), dataType: 'html', cache: false}).done(show).fail(fail);
     });
 })(window.jQuery);
+
+/*
+ * On a dashboard "Show scores" is filled as the widget's only action. While a widget there offers the click that raises
+ * the score (the buttons for campaign names of digits only), it takes the quiet outlined look of the report page, so that
+ * offer stands out. Widgets arrive one by one: checked before the browser draws them.
+ */
+(function () {
+    'use strict';
+
+    var OFFER = '.fwcs-idpattern-btn, .fwcs-accept-all-btn';
+    // only a change that adds a button of the dashboard or an offer is looked at (Matomo changes its pages all the time)
+    var WATCHED = OFFER + ', .fwcs-allsites__load';
+    var scheduled = false;
+
+    function quiet() {
+        scheduled = false;
+        var area = document.getElementById('dashboardWidgetsArea');
+        if (!area || !area.querySelector(OFFER)) {
+            return;
+        }
+        var buttons = area.querySelectorAll('.fwcs-allsites__load.fwcs-primary');
+        for (var i = 0; i < buttons.length; i++) {
+            buttons[i].classList.remove('btn');
+            buttons[i].classList.remove('fwcs-primary');
+            buttons[i].classList.add('fwcs-row-btn');
+        }
+    }
+
+    function schedule() {
+        if (!scheduled) {
+            scheduled = true;
+            (window.requestAnimationFrame || window.setTimeout)(quiet);
+        }
+    }
+
+    function addsWatched(mutations) {
+        for (var i = 0; i < mutations.length; i++) {
+            var added = mutations[i].addedNodes;
+            for (var j = 0; j < added.length; j++) {
+                var node = added[j];
+                if (node.nodeType === 1 && ((node.matches && node.matches(WATCHED)) || (node.querySelector && node.querySelector(WATCHED)))) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    if (typeof window.MutationObserver === 'function') {
+        new window.MutationObserver(function (mutations) {
+            if (addsWatched(mutations)) {
+                schedule();
+            }
+        }).observe(document.documentElement, {childList: true, subtree: true});
+    }
+    schedule();
+})();

@@ -14,7 +14,8 @@ namespace Piwik\Plugins\FeinwerkCampaignScore\Ui;
  * getName; through Matomo's hook Template.afterCampaignsReport): the Campaign Score of the period with its findings and
  * a link to them.
  * For everyone with view access, not a promotion; read from the archived reports like the report
- * itself; only for a single period and only in the HTML table of the report (not in its subtables or exports). Pure.
+ * itself; only for a single period, under every view of the report (table and graphs), not in its subtables or exports.
+ * Pure.
  */
 final class CampaignsFooter
 {

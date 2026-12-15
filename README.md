@@ -145,7 +145,11 @@ opens them; *Compare with the previous period* sits above the table.
 
 **Alerts and email reports:** *Campaign Score over time* is a regular Matomo report, so you can add it to scheduled
 email reports, and, where the plugin Custom Alerts is installed, create an alert when the Campaign Score falls below a
-value of your choice.
+value of your choice. A period without campaign visits has no score, and Matomo fills a missing value with 0 in its
+processed reports: an alert can then also fire on a day without campaign visits.
+
+**Under Matomo's campaign report:** the campaign names report (Acquisition → Campaigns) shows one line with the
+Campaign Score of the same period and segment and a link to the findings, for everyone who can view the website.
 
 **Settings for all websites** (super users, **Administration → System → General settings → Feinwerk Campaign Score**):
 
@@ -244,8 +248,8 @@ switch the aliases off.
   spelling variants), `nb_visits`, `score_gain` (the score points the finding costs, up to four decimals), `type`
   (`variants`, `alias`, `format`, `unusual_medium`, `separator`, `pattern`, `numeric`, `incomplete`, `similar`),
   `field` (`name`, `keyword`, `source`, `medium`, `content`, `group`, `placement`), `suggestion`, `values` (the visits
-  per spelling), `contexts` (where the values occur), `new` and `segment`. `findingType` filters by type (comma
-  separated).
+  per spelling), `contexts` (where the values occur), `new`, `accept` (the values an admin can mark as correct with
+  `acceptValues`) and `segment`. `findingType` filters by type (comma separated).
 - `FeinwerkCampaignScore.getCorrections`: one row per value to fix with field, type, visits and suggestion.
 - `FeinwerkCampaignScore.getConvention`: the clean values as a starting convention (format
   `feinwerk-campaign-convention`, version 1).
@@ -302,7 +306,20 @@ the request body. With
 `dryRun=1` (or `true`) they save nothing and only report what would change; `dryRun` takes only `1`, `0`, `true` or
 `false`. They answer with the number of accepted values of the
 website afterwards (`accepted`) and the values that changed: `added` and `already` (accepted before), or `removed` and
-`not_found` (not accepted), and with a period `score` and `score_after` (0 to 100).
+`not_found` (not accepted), and with a period `score` and `score_after` (0 to 100). Examples for the request body:
+
+    module=API&method=FeinwerkCampaignScore.removeAcceptedValues&idSite=1&values=e-mail
+    module=API&method=FeinwerkCampaignScore.addUsualMediums&idSite=1&values=Facebook Ads&dryRun=1
+    module=API&method=FeinwerkCampaignScore.removeUsualMediums&idSite=1&values=facebook-ads
+    module=API&method=FeinwerkCampaignScore.useIdPattern&idSite=1&dryRun=1&period=month&date=yesterday
+    module=API&method=FeinwerkCampaignScore.removeNamePattern&idSite=1&dryRun=1&period=month&date=yesterday
+    module=API&method=FeinwerkCampaignScore.addEmailReport&idSite=1&period=week
+
+The settings themselves are Matomo settings of the plugin `FeinwerkCampaignScore`: a website's with
+`SitesManager.updateSite` (`settingValues[FeinwerkCampaignScore][0][name]=separator` and `[value]=...`; the names are
+`separator`, `namePattern`, `mediums`, `extraMediums` and `accepted`), those for all websites with
+`CorePluginsAdmin.setSystemSettings` (`mediums`, `separator`, `namePattern`, `sourceAliases`, `typoHints`,
+`numericNames`). Both need Matomo's password confirmation (`passwordConfirmation`).
 
 ## Privacy features
 
