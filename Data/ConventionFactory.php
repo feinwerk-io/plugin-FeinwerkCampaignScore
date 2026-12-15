@@ -88,8 +88,9 @@ final class ConventionFactory
         return $sites;
     }
 
-    /** The convention of one website, with Matomo's settings. */
     /**
+     * The convention of one website, with Matomo's settings.
+     *
      * @param array<string, mixed> $siteOverride website settings to use instead of the stored ones (removeNamePattern's
      *                                           preview: the website without its own pattern)
      */

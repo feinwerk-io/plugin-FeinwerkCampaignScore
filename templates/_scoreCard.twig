@@ -74,9 +74,10 @@
             </div>
         </div>
     {% else %}
-        <div class="fwcs-card__meta">{{ card.noData }}</div>
+        {# an empty period: the sentence as the card's headline, the longer period as its one action #}
+        <div class="fwcs-card__nodata">{{ card.noData }}</div>
         <div class="fwcs-card__meta">{{ card.noDataHint }}</div>
-        {% if longerPeriodUrl|default %}<a class="fwcs-card__link" href="{{ longerPeriodUrl }}">{{ longerPeriodLabel }}</a>{% endif %}
+        {% if longerPeriodUrl|default %}<a class="fwcs-card__link fwcs-card__longer" href="{{ longerPeriodUrl }}">{{ longerPeriodLabel }}</a>{% endif %}
         {% if card.hint and asDashboardWidget %}<div class="fwcs-card__meta">{{ card.hint|raw }}</div>{% endif %}
     {% endif %}
 
@@ -90,7 +91,7 @@
                 {% for problem in card.problems %}
                     <li>
                         <span class="fwcs-card__value">{{ problem.value|rawSafeDecoded }}</span>
-                        {% if problem.points %}<span class="fwcs-card__visits fwcs-card__points" title="{{ 'FeinwerkCampaignScore_ColumnScoreGain'|translate }}">{{ problem.points }}</span>{% else %}<span class="fwcs-card__visits" title="{{ 'General_ColumnNbVisits'|translate }}">{{ problem.visits }}</span>{% endif %}
+                        <span class="fwcs-card__visits fwcs-card__points" title="{{ 'FeinwerkCampaignScore_ColumnScoreGain'|translate }}">{{ problem.points ?: '-' }}</span>
                         <span class="fwcs-card__problem">{{ problem.problem }} ({{ problem.field }}){% if problem.suggestion %} <span aria-hidden="true">&rarr;</span>&nbsp;<span class="fwcs-card__suggestion">{{ problem.suggestion|rawSafeDecoded }}</span>{% elseif problem.hint %} <span aria-hidden="true">&rarr;</span>&nbsp;<span class="fwcs-card__hint">{{ problem.hint }}</span>{% endif %}</span>
                     </li>
                 {% endfor %}

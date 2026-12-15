@@ -78,6 +78,11 @@
     var resizeObserver = typeof window.ResizeObserver === 'function'
         ? new window.ResizeObserver(function (entries) {
             entries.forEach(function (entry) {
+                // a card that left the page (its widget reloaded) is no longer watched
+                if (entry.target.isConnected === false) {
+                    resizeObserver.unobserve(entry.target);
+                    return;
+                }
                 fit(entry.target);
             });
         })
@@ -360,8 +365,34 @@
         remove(anchor);
     }, true);
 
+    // Matomo pages change all the time (row hovers, tooltips, Live widgets): only added nodes that are or hold
+    // promotion markup start a look at the page, at most once per frame
+    var WATCHED = PAUSABLE + ', ' + GROUP + ', ' + ITEM + ', .fwpromo-card';
+    function brings(records) {
+        for (var i = 0; i < records.length; i++) {
+            var added = records[i].addedNodes;
+            for (var j = 0; j < added.length; j++) {
+                var node = added[j];
+                if (node.nodeType === 1 && ((node.matches && node.matches(WATCHED))
+                    || (node.querySelector && node.querySelector(WATCHED)))) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
     if (typeof window.MutationObserver === 'function') {
-        new window.MutationObserver(prepare).observe(document.documentElement, {childList: true, subtree: true});
+        var scheduled = false;
+        new window.MutationObserver(function (records) {
+            if (scheduled || !brings(records)) {
+                return;
+            }
+            scheduled = true;
+            (window.requestAnimationFrame || window.setTimeout)(function () {
+                scheduled = false;
+                prepare();
+            });
+        }).observe(document.documentElement, {childList: true, subtree: true});
     }
     document.addEventListener('DOMContentLoaded', prepare);
     prepare();

@@ -29,16 +29,17 @@
 })();
 
 /*
- * On phones the findings come before the banner place: up to 600px the place (the guide and the banners that follow it)
- * moves from beside the score card to the end of the findings widget, so the list of what to fix starts right under the
- * score; on wider screens it goes back beside the card. The place itself moves (not a copy), with its rotation and its x.
- * Matomo announces every loaded widget (widget:loaded); the findings and the score card arrive in either order.
+ * Where the score card and the banner place stack (up to 1000px: phones, tablets, narrow windows) the findings come
+ * before the place: it (the guide and the banners that follow it) moves from beside the score card to the end of the
+ * findings widget, so the list of what to fix starts right under the score; on wider screens it goes back beside the
+ * card. The place itself moves (not a copy), with its rotation and its x. Matomo announces every loaded widget
+ * (widget:loaded); the findings and the score card arrive in either order.
  */
 (function () {
     'use strict';
 
-    // the width of the plugin's phone layout (stylesheets: max-width 600px)
-    var NARROW = '(max-width: 600px)';
+    // the width up to which the score card and the place stack (stylesheets/guide.css: max-width 1000px)
+    var NARROW = '(max-width: 1000px)';
     var AFTER = 'fwcs-split__side--after';
 
     function findingsContent(split) {

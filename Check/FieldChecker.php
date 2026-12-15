@@ -34,6 +34,8 @@ final class FieldChecker
     /** typo hints: only for normalized values of at least this length, and at most this many per field */
     private const TYPO_MIN_LENGTH = 8;
     private const TYPO_MAX_FINDINGS = 50;
+    /** typo hints look at the most visited values only: Matomo's campaign report keeps 1000 rows by default */
+    private const TYPO_MAX_CANDIDATES = 1000;
 
     /**
      * @param array<string|int, int> $values value => visits (PHP turns numeric keys into integers)
@@ -279,19 +281,31 @@ final class FieldChecker
         usort($candidates, static function (array $a, array $b): int {
             return [$b['visits'], $a['value']] <=> [$a['visits'], $b['value']];
         });
+        $candidates = array_slice($candidates, 0, self::TYPO_MAX_CANDIDATES);
+        // what each pair needs, worked out once per value: its length, its form without digits, plain ASCII or not
+        foreach ($candidates as $i => $candidate) {
+            $candidates[$i]['length'] = mb_strlen($candidate['key'], 'UTF-8');
+            $candidates[$i]['digitless'] = (string) preg_replace('/[0-9]+/', '', $candidate['key']);
+            $candidates[$i]['ascii'] = !preg_match('/[^\x00-\x7F]/', $candidate['key']);
+            $candidates[$i]['chars'] = $candidates[$i]['ascii'] ? [] : (preg_split('//u', $candidate['key'], -1, PREG_SPLIT_NO_EMPTY) ?: []);
+        }
 
         $findings = [];
         $paired = [];
-        foreach ($candidates as $i => $common) {
-            foreach ($candidates as $j => $rare) {
-                if ($j <= $i || isset($paired[$j]) || isset($flagged[$rare['value']]) || count($findings) >= self::TYPO_MAX_FINDINGS) {
-                    continue;
-                }
-                if (!self::isLikelyTypo($common['key'], $rare['key'])) {
+        $count = count($candidates);
+        for ($i = 0; $i < $count && count($findings) < self::TYPO_MAX_FINDINGS; $i++) {
+            $common = $candidates[$i];
+            // a value without a spelling to point to is never the common half
+            if (!isset($preferred[$common['key']])) {
+                continue;
+            }
+            for ($j = $i + 1; $j < $count && count($findings) < self::TYPO_MAX_FINDINGS; $j++) {
+                $rare = $candidates[$j];
+                if (isset($paired[$j]) || isset($flagged[$rare['value']]) || !self::isLikelyTypo($common, $rare)) {
                     continue;
                 }
                 // both have the same spelling to use: that is said already
-                if (!isset($preferred[$common['key']]) || $preferred[$common['key']] === ($preferred[$rare['key']] ?? null)) {
+                if ($preferred[$common['key']] === ($preferred[$rare['key']] ?? null)) {
                     continue;
                 }
                 $paired[$j] = true;
@@ -311,18 +325,50 @@ final class FieldChecker
         return $findings;
     }
 
-    private static function isLikelyTypo(string $a, string $b): bool
+    /**
+     * @param array{key: string, length: int, digitless: string, ascii: bool, chars: list<string>} $a
+     * @param array{key: string, length: int, digitless: string, ascii: bool, chars: list<string>} $b
+     */
+    private static function isLikelyTypo(array $a, array $b): bool
     {
-        $lengthA = mb_strlen($a, 'UTF-8');
-        $lengthB = mb_strlen($b, 'UTF-8');
-        $allowed = min($lengthA, $lengthB) >= 12 ? 2 : 1;
-        if (abs($lengthA - $lengthB) > $allowed || $lengthA > 255 || $lengthB > 255) {
+        $allowed = min($a['length'], $b['length']) >= 12 ? 2 : 1;
+        if (abs($a['length'] - $b['length']) > $allowed || $a['length'] > 255 || $b['length'] > 255) {
             return false;
         }
-        if (preg_replace('/[0-9]+/', '', $a) === preg_replace('/[0-9]+/', '', $b)) {
+        if ($a['digitless'] === $b['digitless']) {
             return false;
         }
-        return self::distance($a, $b) <= $allowed;
+        if ($a['ascii'] && $b['ascii']) {
+            return levenshtein($a['key'], $b['key']) <= $allowed;
+        }
+        $charsA = $a['ascii'] ? str_split($a['key']) : $a['chars'];
+        $charsB = $b['ascii'] ? str_split($b['key']) : $b['chars'];
+
+        return self::charDistance($charsA, $charsB, $allowed) <= $allowed;
+    }
+
+    /**
+     * Levenshtein distance of two lists of characters; once it is above $limit it may stop early with a value above it.
+     *
+     * @param list<string> $x
+     * @param list<string> $y
+     */
+    private static function charDistance(array $x, array $y, int $limit): int
+    {
+        $previous = range(0, count($y));
+        foreach ($x as $i => $charA) {
+            $current = [$i + 1];
+            $smallest = $i + 1;
+            foreach ($y as $j => $charB) {
+                $current[$j + 1] = min($previous[$j + 1] + 1, $current[$j] + 1, $previous[$j] + ($charA === $charB ? 0 : 1));
+                $smallest = min($smallest, $current[$j + 1]);
+            }
+            if ($smallest > $limit) {
+                return $limit + 1;
+            }
+            $previous = $current;
+        }
+        return (int) $previous[count($y)];
     }
 
     /** Levenshtein distance in characters (PHP's levenshtein() counts bytes, so an umlaut would count twice). */

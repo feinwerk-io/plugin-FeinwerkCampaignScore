@@ -60,17 +60,19 @@ final class ScoreCard
 
         $problems = [];
         $topPoints = 0.0;
+        // the sentence above the list counts only the findings that bring points (a keyword variant brings none)
+        $withPoints = 0;
         foreach (array_slice($findings, 0, $topProblems) as $finding) {
             $type = (string) ($finding['type'] ?? '');
             $gain = (float) ($finding['score_gain'] ?? 0);
             $topPoints += $gain;
+            $withPoints += $gain > 0 ? 1 : 0;
             $problems[] = [
-                // the widget shows the points it is sorted by
+                // the widget shows the points it is sorted by; none shows "-", as in Matomo's tables
                 'points' => FindingTexts::points($gain, $formatOneDecimal),
                 'problem' => FindingTexts::type($type, $translate),
                 'field' => FindingTexts::field((string) ($finding['field'] ?? ''), $translate),
                 'value' => FindingTexts::value($type, (string) ($finding['label'] ?? ''), (array) ($finding['values'] ?? []), $translate, $formatNumber),
-                'visits' => $formatNumber((int) ($finding['nb_visits'] ?? 0)),
                 // the fix right in the widget; '' where none can be given
                 'suggestion' => (string) ($finding['suggestion'] ?? ''),
                 // and what to do where there is none, as in the table
@@ -92,8 +94,7 @@ final class ScoreCard
 
         $level = $value >= self::GOOD_FROM ? 'good' : ($value >= self::OK_FROM ? 'ok' : 'poor');
         // where the missing points are: the points of all findings per field, in the unit of the Points column; only
-        // with
-        // source and medium, where there is more than the campaign name
+        // with source and medium, where there is more than the campaign name
         $lost = [];
         foreach ($findings as $finding) {
             $gain = (float) ($finding['score_gain'] ?? 0);
@@ -133,10 +134,10 @@ final class ScoreCard
                 ? $translate('FeinwerkCampaignScore_LostPointsTitle', $formatNumber(100 - (int) round($value)))
                 : $translate('FeinwerkCampaignScore_LostPointsTitleFew')),
             // too little to name a number: no sentence ("up to +< 0.1 points")
-            'topPoints' => round($topPoints, 1) > 0 && count($problems) > 0
-                ? (count($problems) === 1
+            'topPoints' => round($topPoints, 1) > 0 && $withPoints > 0
+                ? ($withPoints === 1
                     ? $translate('FeinwerkCampaignScore_TopFindingsPointsOne', FindingTexts::points($topPoints, $formatOneDecimal, ''))
-                    : $translate('FeinwerkCampaignScore_TopFindingsPoints', $formatNumber(count($problems)), FindingTexts::points($topPoints, $formatOneDecimal, '')))
+                    : $translate('FeinwerkCampaignScore_TopFindingsPoints', $formatNumber($withPoints), FindingTexts::points($topPoints, $formatOneDecimal, '')))
                 : null,
             'fixed' => $hasData && $fixed > 0
                 ? ($fixed === 1 ? $translate('FeinwerkCampaignScore_FixedOne') : $translate('FeinwerkCampaignScore_FixedMany', $formatNumber($fixed)))
@@ -223,6 +224,28 @@ final class ScoreCard
             }
         }
         return null;
+    }
+
+    /**
+     * The longer period the empty card offers: the month for a day or a week, else (or when the month has no campaign
+     * visits either) the year; null when the year has none either, so the card's one action never leads to another empty
+     * card. Pure: $hasCampaignVisits(period) reads the selected date's month or year.
+     *
+     * @param string $period the selected period: day, week, month (year and ranges get null)
+     * @param callable(string): bool $hasCampaignVisits whether the given longer period has campaign visits
+     * @return string|null 'month', 'year' or null
+     */
+    public static function longerPeriodWithVisits(string $period, callable $hasCampaignVisits): ?string
+    {
+        $longer = self::longerPeriod($period);
+        if ($longer === 'month' && !$hasCampaignVisits('month')) {
+            $longer = 'year';
+        }
+        if ($longer === 'year' && !$hasCampaignVisits('year')) {
+            return null;
+        }
+
+        return $longer;
     }
 
     /**

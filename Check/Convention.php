@@ -12,7 +12,7 @@ namespace Piwik\Plugins\FeinwerkCampaignScore\Check;
 /**
  * The naming convention a website's campaign values are checked against: the usual mediums, values the admins
  * accepted, the separator inside values, an optional pattern for campaign names, and whether source aliases and typo
- * hints are on. Built from the system and website settings (Settings/ConventionSettings).
+ * hints are on. Built from the system and website settings (Data/ConventionFactory).
  */
 final class Convention
 {
@@ -70,6 +70,17 @@ final class Convention
             $this->typoHints,
             $this->numericNames
         );
+    }
+
+    /**
+     * The same convention without typo hints: for results whose findings nobody reads (the score over time, the scores
+     * of a preview), as typo hints never lower the score. Pure.
+     */
+    public function withoutTypoHints(): self
+    {
+        return $this->typoHints
+            ? new self($this->mediums, $this->accepted, $this->separator, $this->namePattern, $this->sourceAliases, false, $this->numericNames)
+            : $this;
     }
 
     /**

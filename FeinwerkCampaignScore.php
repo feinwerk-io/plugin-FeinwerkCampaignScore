@@ -69,14 +69,17 @@ class FeinwerkCampaignScore extends \Piwik\Plugin
             }
             $idSite = Common::getRequestVar('idSite', 0, 'int');
             $segment = (string) (\Piwik\API\Request::getRawSegmentFromRequest() ?: '');
-            $table = \Piwik\API\Request::processRequest('FeinwerkCampaignScore.getScore', [
-                'idSite' => $idSite,
-                'period' => $period,
-                'date' => $date,
-                'segment' => $segment,
-                'format' => 'original',
-            ], []);
-            $row = $table instanceof \Piwik\DataTable && $table->getRowsCount() === 1 ? $table->getFirstRow()->getColumns() : null;
+            // the line needs the score and the number of findings of this period only: no previous period is read
+            \Piwik\Piwik::checkUserHasViewAccess($idSite);
+            $entries = \Piwik\Plugins\FeinwerkCampaignScore\Data\CampaignReader::create()->read($idSite, $period, $date, $segment);
+            if (count($entries) !== 1) {
+                return;
+            }
+            $result = \Piwik\Plugins\FeinwerkCampaignScore\Check\Analyzer::analyze(
+                reset($entries)['data'],
+                \Piwik\Plugins\FeinwerkCampaignScore\Data\ConventionFactory::forSite($idSite)
+            );
+            $row = \Piwik\Plugins\FeinwerkCampaignScore\Data\ResultTables::score($result)->getFirstRow()->getColumns();
             $formatter = \Piwik\NumberFormatter::getInstance();
             // first, right under the table: other plugins add to the same hook (Matomo's "Did you know?" box)
             $out = \Piwik\Plugins\FeinwerkCampaignScore\Ui\CampaignsFooter::html(
@@ -112,9 +115,10 @@ class FeinwerkCampaignScore extends \Piwik\Plugin
             $processedReports = \Piwik\Plugins\FeinwerkCampaignScore\Ui\ScoreAlert::apply(
                 $processedReports,
                 [\Piwik\Piwik::class, 'translate'],
-                static function ($percent) use ($formatter): string {
-                    return (string) $formatter->formatPercent($percent, 0);
-                },
+                // a percent sign for people (HTML, PDF); CSV and TSV keep the plain numbers
+                \Piwik\Plugins\FeinwerkCampaignScore\Ui\ScoreAlert::forPeople($report) ? static function ($percent) use ($formatter): string {
+                    return (string) $formatter->formatPercent($percent, 1);
+                } : null,
                 static function ($number) use ($formatter): string {
                     return (string) $formatter->formatNumber($number);
                 }

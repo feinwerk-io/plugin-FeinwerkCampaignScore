@@ -42,6 +42,7 @@ class GetMcrHint extends Widget
 
     public function render()
     {
+        Piwik::checkUserHasSomeViewAccess();
         $manager = PluginManager::getInstance();
         $state = McrHint::state($manager->isPluginInFilesystem(McrHint::PLUGIN), $manager->isPluginActivated(McrHint::PLUGIN));
         if ($state === null) {

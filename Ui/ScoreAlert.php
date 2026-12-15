@@ -15,8 +15,9 @@ use Piwik\Plugins\FeinwerkCampaignScore\Check\Finding;
 /**
  * The alert on a score drop inside Matomo's email report: when the score of the period fell by DROP_POINTS or more
  * against the period before, the score's
- * section moves to the top of the email and its heading says so, with the number of new findings; new findings are
- * marked in the findings list. No mail of its own, no setting: only people who chose the Campaign Score email get it.
+ * section moves to the top of the email and its heading says so in one short line (the score before and the number of
+ * new findings are rows of its table); new findings are marked in the findings list. The section's scores
+ * carry their percent sign in HTML and PDF (Matomo's emails add one only to rates). No mail of its own, no setting: only people who chose the Campaign Score email get it.
  * Called from the event ScheduledReports.processReports. Pure apart from the tables it is given.
  */
 final class ScoreAlert
@@ -24,14 +25,27 @@ final class ScoreAlert
     /** from this drop on (points, compared like the score card: whole points) the email leads with the alert */
     public const DROP_POINTS = 5;
 
+    /** the columns of the score's section that are scores, 0 to 100 */
+    private const SCORE_COLUMNS = ['score', 'previous_score', 'score_name', 'score_source', 'score_medium'];
+
+    /**
+     * Whether people read the numbers of this email: its format is HTML or PDF (the report's "format"; the event's own
+     * output parameter is how the report is delivered, 1 to 4). CSV and TSV keep the plain numbers.
+     *
+     * @param mixed $report the scheduled report as Matomo passes it to ScheduledReports.processReports
+     */
+    public static function forPeople($report): bool
+    {
+        return is_array($report) && in_array((string) ($report['format'] ?? ''), ['html', 'pdf'], true);
+    }
+
     /**
      * The alert heading, or null without a drop of DROP_POINTS or more (or without a previous score).
      *
      * @param callable(string, array=): string $translate like Piwik::translate(string $key, array $args = [])
-     * @param callable(int|float): string $formatPercent
      * @param callable(int|float): string $formatNumber
      */
-    public static function heading(?float $score, ?float $previous, int $newFindings, callable $translate, callable $formatPercent, callable $formatNumber): ?string
+    public static function heading(?float $score, ?float $previous, callable $translate, callable $formatNumber): ?string
     {
         if ($score === null || $previous === null) {
             return null;
@@ -40,17 +54,9 @@ final class ScoreAlert
         if ($drop < self::DROP_POINTS) {
             return null;
         }
-        $heading = $translate('FeinwerkCampaignScore_AlertDrop', [
-            $formatNumber($drop),
-            $formatPercent((int) round($previous)),
-            $formatPercent((int) round($score)),
-        ]);
-        if ($newFindings > 0) {
-            $heading .= ' ' . ($newFindings === 1
-                ? $translate('FeinwerkCampaignScore_AlertNewOne')
-                : $translate('FeinwerkCampaignScore_AlertNewMany', [$formatNumber($newFindings)]));
-        }
-        return $heading;
+        // one short line: Matomo sets the section title large without room for a second line; the score before and the
+        // new findings are rows of the table under it
+        return $translate('FeinwerkCampaignScore_AlertDrop', [$formatNumber($drop)]);
     }
 
     /**
@@ -59,14 +65,14 @@ final class ScoreAlert
      *
      * @param array<int, array<string, mixed>> $processedReports entries of API.getProcessedReport
      * @param callable(string, array=): string $translate
-     * @param callable(int|float): string $formatPercent
+     * @param (callable(int|float): string)|null $formatScore a score 0 to 100 with its percent sign (one decimal); null
+     *        keeps the plain numbers (CSV, TSV)
      * @param callable(int|float): string $formatNumber
      * @return array<int, array<string, mixed>>
      */
-    public static function apply(array $processedReports, callable $translate, callable $formatPercent, callable $formatNumber): array
+    public static function apply(array $processedReports, callable $translate, ?callable $formatScore, callable $formatNumber): array
     {
         $scoreIndex = null;
-        $newFindings = 0;
         foreach ($processedReports as $index => $processed) {
             $metadata = $processed['metadata'] ?? [];
             if (($metadata['module'] ?? '') !== 'FeinwerkCampaignScore') {
@@ -77,7 +83,7 @@ final class ScoreAlert
             }
             if (($metadata['action'] ?? '') === 'getFindings') {
                 self::nameMissing($processed, $translate);
-                $newFindings = self::markNew($processed, $translate('FeinwerkCampaignScore_NewBadge'));
+                self::markNew($processed, $translate('FeinwerkCampaignScore_NewBadge'), $translate);
                 self::roundPoints($processed);
             }
         }
@@ -95,10 +101,7 @@ final class ScoreAlert
         $checked = $row ? (int) $number($row->getColumn('checked_visits')) : 0;
         $score = $checked > 0 ? $number($row->getColumn('score')) : null;
         $previous = $row ? $number($row->getColumn('previous_score')) : null;
-        // the score's own number: Matomo shortens the findings table of an email to 23 rows, so counting the marked rows
-        // named too few (6.3.0 to 6.4.0); the marked rows only where the score has no number
         $counted = $row ? $number($row->getColumn('new_findings')) : null;
-        $newFindings = $counted !== null ? (int) $counted : $newFindings;
         $missing = [];
         // 0 and no new finding: there was no previous period (Matomo fills both with 0); a previous score that really was
         // 0 comes with new findings or is not worth a line
@@ -114,7 +117,13 @@ final class ScoreAlert
             unset($processedReports[$scoreIndex]['columns'][$column]);
             $row->deleteColumn($column);
         }
-        $heading = self::heading($score, $previous, $newFindings, $translate, $formatPercent, $formatNumber);
+        foreach ($row && $formatScore !== null ? self::SCORE_COLUMNS : [] as $column) {
+            $value = $row->getColumn($column);
+            if (is_numeric($value)) {
+                $row->setColumn($column, $formatScore((float) $value));
+            }
+        }
+        $heading = self::heading($score, $previous, $translate, $formatNumber);
         if ($heading === null) {
             return $processedReports;
         }
@@ -126,27 +135,31 @@ final class ScoreAlert
     }
 
     /**
-     * Puts "new" before the label of every finding that was not in the previous period; returns how many.
+     * Puts "new" before the label of every finding that was not in the previous period.
      *
      * @param array<string, mixed> $processed
+     * @param callable(string, array=): string $translate
      */
-    private static function markNew(array $processed, string $badge): int
+    private static function markNew(array $processed, string $badge, callable $translate): void
     {
         $data = $processed['reportData'] ?? null;
         $metadata = $processed['reportMetadata'] ?? null;
         if (!$data instanceof DataTable || !$metadata instanceof DataTable) {
-            return 0;
+            return;
         }
         // Matomo builds the metadata table row by row with the data: the same position is the same finding
         $rows = array_values($data->getRows());
-        $marked = 0;
         foreach (array_values($metadata->getRows()) as $position => $row) {
             if ((int) $row->getColumn('new') === 1 && isset($rows[$position])) {
-                $rows[$position]->setColumn('label', $badge . ': ' . (string) $rows[$position]->getColumn('label'));
-                $marked++;
+                $rows[$position]->setColumn('label', self::labelled($badge, (string) $rows[$position]->getColumn('label'), $translate));
             }
         }
-        return $marked;
+    }
+
+    /** "label: text" as each language writes it (French with a no-break space before the colon). */
+    private static function labelled(string $label, string $text, callable $translate): string
+    {
+        return $translate('FeinwerkCampaignScore_EmailLabelled', [$label, $text]);
     }
 
     /**
@@ -166,8 +179,8 @@ final class ScoreAlert
         $rows = array_values($data->getRows());
         foreach (array_values($metadata->getRows()) as $position => $row) {
             if ($row->getColumn('type') === Finding::INCOMPLETE && isset($rows[$position])) {
-                $rows[$position]->setColumn('label', $translate('FeinwerkCampaignScore_EmptyValue') . ': '
-                    . FindingTexts::field((string) $row->getColumn('field'), $translate));
+                $rows[$position]->setColumn('label', self::labelled($translate('FeinwerkCampaignScore_EmptyValue'),
+                    FindingTexts::field((string) $row->getColumn('field'), $translate), $translate));
             }
         }
     }

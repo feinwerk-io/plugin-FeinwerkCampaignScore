@@ -29,7 +29,7 @@ final class PreviousPeriod
                 if (strpos($date, ',') !== false || preg_match('/^(last|previous)\d+$/', $date)) {
                     return null;
                 }
-                $previous = Date::factory($date, $timezone)->subPeriod(1, $period);
+                $previous = self::date($date, $timezone)->subPeriod(1, $period);
                 return ['period' => $period, 'date' => $previous->toString()];
             }
             if ($period !== 'range') {
@@ -47,6 +47,23 @@ final class PreviousPeriod
     }
 
     /**
+     * A date as Matomo reads it for a single period: a keyword (today, yesterday, now, last week ...) in the website's
+     * timezone, a plain date as it is (with a timezone it would move a day back west of UTC).
+     *
+     * @param string $date YYYY-MM-DD or one of Matomo's date keywords
+     * @param string $timezone the website's timezone
+     * @return Date midnight of that day
+     */
+    public static function date(string $date, string $timezone): Date
+    {
+        if (preg_match('/^(now|today|yesterday|yesterdaySameTime|last[ -]?(?:week|month|year))$/i', $date)) {
+            return Date::factory(Date::factoryInTimezone($date, $timezone)->toString());
+        }
+
+        return Date::factory($date);
+    }
+
+    /**
      * @return array{0: Date, 1: Date}
      */
     private static function range(string $date, string $timezone): array
@@ -59,6 +76,8 @@ final class PreviousPeriod
         if (count($parts) !== 2) {
             throw new \InvalidArgumentException('range');
         }
-        return [Date::factory(trim($parts[0]), $timezone), Date::factory(trim($parts[1]), $timezone)];
+        // as Matomo's range: the start as it is, the end in the website's timezone only when it is a keyword
+        $end = trim($parts[1]);
+        return [Date::factory(trim($parts[0])), Date::factory($end, strpos($end, '-') === false ? $timezone : null)->setTime('00:00:00')];
     }
 }

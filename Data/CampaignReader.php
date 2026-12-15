@@ -264,6 +264,17 @@ final class CampaignReader
         return $table instanceof DataTable ? ['' => $table] : [];
     }
 
+    /**
+     * The campaign visits in a table of Referrers.getReferrerType (the row of the campaign referrer type); 0 without it.
+     *
+     * @param DataTable $types one period of Referrers.getReferrerType
+     * @return int the visits of the campaign row
+     */
+    public static function campaignVisitsIn(DataTable $types): int
+    {
+        return self::campaignVisits($types);
+    }
+
     private static function campaignVisits(DataTable $types): int
     {
         foreach ($types->getRowsWithoutSummaryRow() as $row) {
@@ -350,9 +361,15 @@ final class CampaignReader
             $withSourceOrMedium += $visits;
             [$source, $medium] = self::splitSourceMedium(self::label($row), $fields['source'], $fields['medium']);
             $subtable = $row->getSubtable();
-            $namedWithSourceOrMedium += $subtable instanceof DataTable ? self::totalVisits($subtable) : $visits;
-            if ($this->isMasked((string) $source) || $this->isMasked((string) $medium) || !$subtable instanceof DataTable) {
+            // without a name subtable none of the row's visits has a campaign name (Marketing Campaigns Reporting writes
+            // the subtable only for named visits)
+            $namedWithSourceOrMedium += $subtable instanceof DataTable ? self::totalVisits($subtable) : 0;
+            if ($this->isMasked((string) $source) || $this->isMasked((string) $medium)) {
                 $unchecked += $visits;
+                continue;
+            }
+            if (!$subtable instanceof DataTable) {
+                $units[] = ['name' => null, 'source' => $source, 'medium' => $medium, 'visits' => $visits];
                 continue;
             }
 
