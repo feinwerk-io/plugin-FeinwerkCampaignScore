@@ -42,8 +42,8 @@ Documentation: [plugins.feinwerk.io](https://plugins.feinwerk.io/en/plugins/Fein
 - Matomo 6.0 or later, PHP 8.1 or later
 - Versions: Matomo 5: version 5.x of this plugin, Matomo 6: version 6.x of this plugin
 - Optional: the free plugin Marketing Campaigns Reporting. With it, Campaign Score also checks campaign source and
-  medium; without it, the campaign name and keyword. While it is not active, an info box above the report says how to
-  install or activate it.
+  medium; without it, the campaign name and keyword. While it is not active, a line in the score card names it, linked
+  to where you can get it.
 
 ## Installation
 

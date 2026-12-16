@@ -17,6 +17,7 @@ use Piwik\NumberFormatter;
 use Piwik\Piwik;
 use Piwik\Plugin\Manager as PluginManager;
 use Piwik\Plugins\FeinwerkCampaignScore\Categories\CampaignScoreSubcategory;
+use Piwik\Plugins\FeinwerkCampaignScore\ConnectorInstaller\ConnectorInstaller;
 use Piwik\Plugins\FeinwerkCampaignScore\Data\CampaignReader;
 use Piwik\Plugins\FeinwerkCampaignScore\Data\AnalysisRegistry;
 use Piwik\Plugins\FeinwerkCampaignScore\Data\ConventionFactory;
@@ -29,7 +30,6 @@ use Piwik\Plugins\FeinwerkCampaignScore\Promo\GuideBanner;
 use Piwik\Plugins\FeinwerkCampaignScore\Promo\PremiumPromo;
 use Piwik\Plugins\FeinwerkCampaignScore\Promo\PromoCard;
 use Piwik\Plugins\FeinwerkCampaignScore\Promo\PromoLine;
-use Piwik\Plugins\FeinwerkCampaignScore\Widgets\GetMcrHint;
 use Piwik\Site;
 use Piwik\Url;
 use Piwik\View;
@@ -45,6 +45,9 @@ final class ScoreWidget
     public const TOP_PROBLEMS = 3;
     /** periods in the sparkline, the selected one included */
     public const SPARK_PERIODS = 8;
+
+    /** Matomo's Campaign URL Builder (Acquisition), the next step where no period around the date has campaign visits */
+    public const URL_BUILDER = 'Referrers_URLCampaignBuilder';
 
     public static function render(bool $asDashboardWidget): string
     {
@@ -98,10 +101,11 @@ final class ScoreWidget
         // (one figure for the gain, as in the card on the report page)
         $offer = $asDashboardWidget ? IdPatternUi::idOffer([$idUi['kind']]) : '';
         $card = IdPatternUi::withOffer($card, $findings, $offer);
-        // the note on Marketing Campaigns Reporting (only in the dashboard widget) as escaped HTML: the plugin's name
-        // leads where the box above the report does; an embedded widget has no one who could act on it
+        // the note on Marketing Campaigns Reporting (a line in the card on the report page, after the findings in the
+        // dashboard widget) as escaped HTML: the plugin's name leads to where the current user can get it; an embedded
+        // widget has no one who could act on it
         if ($card['hint'] !== null) {
-            $card['hint'] = $embedded || !$asDashboardWidget ? null : McrHint::noteHtml($card['hint'], GetMcrHint::currentLink());
+            $card['hint'] = $embedded ? null : McrHint::noteHtml($card['hint'], self::mcrLink());
         }
         // nothing to download without campaign visits
         $downloads = $asDashboardWidget || empty($card['hasData'])
@@ -166,7 +170,8 @@ final class ScoreWidget
         // its sentence describes its button for screen readers, as on the lines for IDs
         $view->nextStepId = $view->nextStep !== null ? IdPatternUi::lineId() : '';
         // no campaign visits: one click to a score. The latest of the periods before that has a score, else the month or
-        // the year of the same date, each only when it has campaign visits (else no button)
+        // the year of the same date, each only when it has campaign visits; where neither has any, the next step is a
+        // campaign link (Matomo's Campaign URL Builder)
         $view->longerPeriodUrl = '';
         $view->longerPeriodLabel = '';
         if (!$embedded && empty($card['hasData']) && !($scoreRow && (int) $scoreRow->getColumn('campaign_visits') > 0)
@@ -185,6 +190,10 @@ final class ScoreWidget
                     $view->longerPeriodLabel = Piwik::translate(
                         $longer === 'year' ? 'FeinwerkCampaignScore_ScoreShowYear' : 'FeinwerkCampaignScore_ScoreShowMonth'
                     );
+                } elseif ($params['segment'] === '') {
+                    // under a segment the segment may be the reason, not missing campaign links
+                    $view->longerPeriodUrl = self::reportUrl($idSite, $period, $date, $params['segment'], self::URL_BUILDER);
+                    $view->longerPeriodLabel = Piwik::translate('FeinwerkCampaignScore_BuildCampaignLink');
                 }
             }
         }
@@ -442,10 +451,11 @@ final class ScoreWidget
     }
 
     /**
-     * Acquisition > Campaign Score for the same website, period, date and segment. The raw segment is already
-     * URL-encoded as Matomo expects it (as in downloads()): appended as it is to both parts of the link.
+     * Acquisition > Campaign Score (or another page of Acquisition, such as URL_BUILDER) for the same website, period,
+     * date and segment. The raw segment is already URL-encoded as Matomo expects it (as in downloads()): appended as it is
+     * to both parts of the link.
      */
-    public static function reportUrl(int $idSite, string $period, string $date, string $segment = ''): string
+    public static function reportUrl(int $idSite, string $period, string $date, string $segment = '', string $subcategory = CampaignScoreSubcategory::ID): string
     {
         $query = ['idSite' => $idSite, 'period' => $period, 'date' => $date];
         $segmentQuery = $segment !== '' ? '&segment=' . $segment : '';
@@ -454,7 +464,7 @@ final class ScoreWidget
             . $segmentQuery
             . '#?' . Url::getQueryStringFromParameters($query + [
                 'category' => 'Referrers_Referrers',
-                'subcategory' => CampaignScoreSubcategory::ID,
+                'subcategory' => $subcategory,
             ]) . $segmentQuery;
     }
 
@@ -466,5 +476,29 @@ final class ScoreWidget
             $table = $tables === [] ? null : end($tables);
         }
         return $table instanceof DataTable ? $table : null;
+    }
+
+    /**
+     * Where Marketing Campaigns Reporting is reached from for the current user (McrHint::link()); null while the plugin
+     * is active or where no one but a super user could act.
+     *
+     * @return array{url: string, external: bool}|null
+     */
+    private static function mcrLink(): ?array
+    {
+        try {
+            $manager = PluginManager::getInstance();
+            $state = McrHint::state($manager->isPluginInFilesystem(McrHint::PLUGIN), $manager->isPluginActivated(McrHint::PLUGIN));
+
+            return $state === null ? null : McrHint::link(
+                $state,
+                Piwik::hasUserSuperUserAccess(),
+                $manager->isPluginActivated('Marketplace'),
+                PromoLine::isWordPress(),
+                ConnectorInstaller::wordpressUrl()
+            );
+        } catch (\Throwable $e) {
+            return null;
+        }
     }
 }

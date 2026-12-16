@@ -66,8 +66,8 @@
 /*
  * A findings table narrower than 600 px on a wide screen (a dashboard widget) gets the phone layout too: the class
  * fwcs-findings--narrow from the table's own width (stylesheets/campaignscore.css). The same for All websites: with less
- * than 360 px of room for its table (a dashboard column, a phone) the class fwcs-allsites--narrow moves the campaign
- * visits under the website's name. Container queries would do this in CSS, but Matomo 5's LESS compiler stops at them.
+ * than 360 px of room for its table (a dashboard column, a phone) the class fwcs-allsites--narrow makes it a list of two
+ * lines, with the campaign visits and the findings under the website's name. Container queries would do this in CSS, but Matomo 5's LESS compiler stops at them.
  */
 (function () {
     'use strict';

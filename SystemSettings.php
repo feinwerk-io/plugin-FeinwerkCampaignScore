@@ -42,39 +42,24 @@ class SystemSettings extends \Piwik\Settings\Plugin\SystemSettings
     public $numericNames;
 
     /**
-     * Added to the settings about source and medium while Marketing Campaigns Reporting is not active: without it only
-     * campaign names and keywords are checked, and these settings change nothing.
+     * The checkbox that unfolds the settings for sources and mediums while Marketing Campaigns Reporting is not active
+     * (they change nothing without it); null while it is active, the form then keeps its order.
      *
-     * @param bool|null $active null: whether Matomo has the plugin activated
-     * @param callable(string): string|null $translate null: Matomo's translation
+     * @var Setting|null
      */
-    public static function mcrNote(?bool $active = null, ?callable $translate = null): string
-    {
-        $active = $active ?? PluginManager::getInstance()->isPluginActivated(CampaignReader::MCR);
-
-        return $active ? '' : ' ' . ($translate ?? [Piwik::class, 'translate'])('FeinwerkCampaignScore_SettingNeedsMcr');
-    }
+    public $mcrSettings;
 
     protected function init()
     {
         // the same heading in every language, never translated
         $this->title = 'Feinwerk Campaign Score';
 
-        $this->mediums = $this->makeSetting(
-            'mediums',
-            implode("\n", MediumList::DEFAULTS),
-            FieldConfig::TYPE_STRING,
-            static function (FieldConfig $field) {
-                $field->title = Piwik::translate('FeinwerkCampaignScore_SettingMediumsTitle');
-                $field->description = Piwik::translate('FeinwerkCampaignScore_SettingMediumsDescription') . self::mcrNote();
-                // Matomo cuts the shown default after 50 characters: the whole list below the field
-                $field->inlineHelp = htmlspecialchars(Piwik::translate('FeinwerkCampaignScore_SettingMediumsDefaultList', [
-                    count(MediumList::DEFAULTS),
-                    implode(', ', MediumList::DEFAULTS),
-                ]), ENT_QUOTES);
-                $field->uiControl = FieldConfig::UI_CONTROL_TEXTAREA;
-            }
-        );
+        // without Marketing Campaigns Reporting the settings for sources and mediums change nothing: they come last,
+        // folded under one checkbox that is open where they hold a value of their own; with it the form keeps its order
+        $mcr = self::mcrActive();
+        if ($mcr) {
+            $this->mediums = $this->makeMediums(null);
+        }
 
         $this->separator = $this->makeSetting(
             'separator',
@@ -103,16 +88,9 @@ class SystemSettings extends \Piwik\Settings\Plugin\SystemSettings
             }
         );
 
-        $this->sourceAliases = $this->makeSetting(
-            'sourceAliases',
-            true,
-            FieldConfig::TYPE_BOOL,
-            static function (FieldConfig $field) {
-                $field->title = Piwik::translate('FeinwerkCampaignScore_SettingSourceAliasesTitle');
-                $field->description = Piwik::translate('FeinwerkCampaignScore_SettingSourceAliasesDescription') . self::mcrNote();
-                $field->uiControl = FieldConfig::UI_CONTROL_CHECKBOX;
-            }
-        );
+        if ($mcr) {
+            $this->sourceAliases = $this->makeSourceAliases(null);
+        }
 
         $this->typoHints = $this->makeSetting(
             'typoHints',
@@ -133,6 +111,94 @@ class SystemSettings extends \Piwik\Settings\Plugin\SystemSettings
             static function (FieldConfig $field) {
                 $field->title = Piwik::translate('FeinwerkCampaignScore_SettingNumericNamesTitle');
                 $field->description = Piwik::translate('FeinwerkCampaignScore_SettingNumericNamesDescription');
+                $field->uiControl = FieldConfig::UI_CONTROL_CHECKBOX;
+            }
+        );
+
+        if (!$mcr) {
+            $this->mcrSettings = $this->makeSetting('mcrSettings', false, FieldConfig::TYPE_BOOL, self::foldField(false));
+            $this->mediums = $this->makeMediums('mcrSettings');
+            $this->sourceAliases = $this->makeSourceAliases('mcrSettings');
+            if (self::ownValue($this->mediums->getValue(), implode("\n", MediumList::DEFAULTS)) || $this->sourceAliases->getValue() !== true) {
+                $this->mcrSettings->setDefaultValue(true);
+            }
+        }
+    }
+
+    /**
+     * Whether Marketing Campaigns Reporting is active; true where Matomo cannot say, so the form then keeps its order.
+     */
+    public static function mcrActive(): bool
+    {
+        try {
+            return PluginManager::getInstance()->isPluginActivated(CampaignReader::MCR);
+        } catch (\Throwable $e) {
+            return true;
+        }
+    }
+
+    /**
+     * Whether a list setting holds a value of its own: anything but empty or its default, compared line by line.
+     *
+     * @param mixed $value the setting's value
+     */
+    public static function ownValue($value, string $default = ''): bool
+    {
+        $lines = static function (string $text): array {
+            return array_values(array_filter(array_map('trim', preg_split('/\R/', $text) ?: []), 'strlen'));
+        };
+        $own = $lines((string) $value);
+
+        return $own !== [] && $own !== $lines($default);
+    }
+
+    /**
+     * The field of the checkbox "With Marketing Campaigns Reporting" in the website form and the general settings (a
+     * boolean setting, false by default): the fields with it as their FieldConfig::$condition show only while it is
+     * ticked (Matomo evaluates the condition in the browser). The website form shows no plugin heading, so its
+     * description names the plugin; the general settings stand under the plugin's own heading.
+     */
+    public static function foldField(bool $websiteForm): \Closure
+    {
+        return static function (FieldConfig $field) use ($websiteForm) {
+            $field->title = Piwik::translate('FeinwerkCampaignScore_SettingMcrFoldTitle');
+            $field->description = Piwik::translate($websiteForm ? 'FeinwerkCampaignScore_SettingMcrFoldDescription' : 'FeinwerkCampaignScore_SettingMcrFoldDescriptionGeneral');
+            $field->uiControl = FieldConfig::UI_CONTROL_CHECKBOX;
+        };
+    }
+
+    /** @param string|null $condition the fold's name while Marketing Campaigns Reporting is not active */
+    private function makeMediums(?string $condition): Setting
+    {
+        return $this->makeSetting(
+            'mediums',
+            implode("\n", MediumList::DEFAULTS),
+            FieldConfig::TYPE_STRING,
+            static function (FieldConfig $field) use ($condition) {
+                $field->condition = $condition;
+                $field->title = Piwik::translate('FeinwerkCampaignScore_SettingMediumsTitle');
+                $field->description = Piwik::translate('FeinwerkCampaignScore_SettingMediumsDescription');
+                // Matomo cuts the shown default after 50 characters: the whole list below the field
+                $field->inlineHelp = htmlspecialchars(Piwik::translate('FeinwerkCampaignScore_SettingMediumsDefaultList', [
+                    count(MediumList::DEFAULTS),
+                    implode(', ', MediumList::DEFAULTS),
+                ]), ENT_QUOTES);
+                $field->uiControl = FieldConfig::UI_CONTROL_TEXTAREA;
+            }
+        );
+    }
+
+    /** @param string|null $condition the fold's name while Marketing Campaigns Reporting is not active */
+    private function makeSourceAliases(?string $condition): Setting
+    {
+        return $this->makeSetting(
+            'sourceAliases',
+            true,
+            FieldConfig::TYPE_BOOL,
+            static function (FieldConfig $field) use ($condition) {
+                $field->condition = $condition;
+                $field->title = Piwik::translate('FeinwerkCampaignScore_SettingSourceAliasesTitle');
+                $field->description = Piwik::translate('FeinwerkCampaignScore_SettingSourceAliasesDescription');
                 $field->uiControl = FieldConfig::UI_CONTROL_CHECKBOX;
             }
         );
