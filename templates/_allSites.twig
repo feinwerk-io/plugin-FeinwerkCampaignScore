@@ -1,11 +1,12 @@
 {# The score of every website the user can view (Widgets/GetAllSites.php). Website names are escaped by Twig. #}
 {% macro siteRow(site, compare) %}
     <tr>
-        {# little room (javascripts/findings.js): the campaign visits as a quiet line under the name instead of a column #}
-        <td><a href="{{ site.url }}">{{ site.name|rawSafeDecoded }}</a>{% if site.campaignVisits|default(0) > 0 %}<span class="fwcs-allsites__visits-line">{{ (site.campaignVisits == 1 ? 'FeinwerkCampaignScore_AllSitesVisitsLineOne' : 'FeinwerkCampaignScore_AllSitesVisitsLine')|translate(site.visits) }}</span>{% endif %}</td>
+        {# little room (javascripts/findings.js): a list of two lines, the campaign visits and the findings as a quiet line
+           under the name instead of their columns #}
+        <td><a href="{{ site.url }}">{{ site.name|rawSafeDecoded }}</a>{% if site.campaignVisits|default(0) > 0 %}<span class="fwcs-allsites__visits-line">{{ (site.campaignVisits == 1 ? 'FeinwerkCampaignScore_AllSitesVisitsLineOne' : 'FeinwerkCampaignScore_AllSitesVisitsLine')|translate(site.visits) }} &middot; {{ (site.findingsCount|default(0) == 1 ? 'FeinwerkCampaignScore_AllSitesFindingsLineOne' : 'FeinwerkCampaignScore_AllSitesFindingsLine')|translate(site.findings) }}</span>{% endif %}</td>
         <td class="fwcs-allsites__num">{% if site.score %}<span class="fwcs-card__score--{{ site.level }}">{{ site.score }}</span>{% endif %}{% if compare and site.change is not same as('') %} <span class="fwcs-allsites__change fwcs-card__delta--{{ site.changeDirection }}" title="{{ 'FeinwerkCampaignScore_ColumnChange'|translate }}">{{ site.change }}</span>{% endif %}</td>
         <td class="fwcs-allsites__num fwcs-allsites__visits">{{ site.visits }}</td>
-        <td class="fwcs-allsites__num">{{ site.findings }}</td>
+        <td class="fwcs-allsites__num fwcs-allsites__findings">{{ site.findings }}</td>
     </tr>
 {% endmacro %}
 {% import _self as fwcsAllSites %}
@@ -43,7 +44,7 @@
                     <th>{{ 'FeinwerkCampaignScore_ColumnWebsite'|translate }}</th>
                     <th class="fwcs-allsites__num">{{ 'FeinwerkCampaignScore_ScoreMetric'|translate }}</th>
                     <th class="fwcs-allsites__num fwcs-allsites__visits">{{ 'FeinwerkCampaignScore_ColumnCampaignVisits'|translate }}</th>
-                    <th class="fwcs-allsites__num">{{ 'FeinwerkCampaignScore_ColumnFindings'|translate }}</th>
+                    <th class="fwcs-allsites__num fwcs-allsites__findings">{{ 'FeinwerkCampaignScore_ColumnFindings'|translate }}</th>
                 </tr>
             </thead>
             <tbody>

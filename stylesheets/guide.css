@@ -169,9 +169,9 @@
     margin: 0 0 16px;
 }
 
-/* one Feinwerk Campaigns note at a time under the findings: their footer link hides while the guide follows directly
-   (it comes back after the guide's x, or when a banner for another plugin follows) */
-.reporting-page:has(.fwcs-split__side--after .fwcs-banner--guide[data-fwpromo-ready]) .fwcs-findings .fwcs-footlink {
+/* one Feinwerk Campaigns note per page at every width: the footer link under the findings hides while the guide shows,
+   beside the card or after the findings (it comes back after the guide's x, or when a banner for another plugin shows) */
+.reporting-page:has(.fwcs-banner--guide[data-fwpromo-ready]) .fwcs-findings .fwcs-footlink {
     display: none;
 }
 
@@ -482,8 +482,9 @@
     }
 }
 
-/* phones: the picture above the text, so the text gets the full width */
-@media (max-width: 600px) {
+/* phones, and the banner beside the card on narrower screens (1001 to 1250px, about 330px of room): the picture above
+   the text, so the text gets the full width */
+@media (max-width: 600px), (min-width: 1001px) and (max-width: 1250px) {
     .fwcs-banner__head {
         flex-direction: column;
         gap: 12px;

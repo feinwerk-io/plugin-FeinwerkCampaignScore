@@ -52,6 +52,9 @@
                     </div>
                 {% endif %}
                 <div class="fwcs-card__meta">{{ card.fields }}{% if card.unchecked %} {{ card.unchecked }}{% endif %}</div>
+                {# on the report page the note on Marketing Campaigns Reporting is one line under the checked fields, so the
+                   score comes first (escaped HTML with the plugin's name as its link, Ui/McrHint::noteHtml) #}
+                {% if card.hint and not asDashboardWidget %}<div class="fwcs-card__meta fwcs-card__mcr">{{ card.hint|raw }}</div>{% endif %}
                 {% if split|default and downloads is not empty %}
                     {# beside the guide: the correction list under this text; the convention export is a step of the
                        guide and shows here only while the guide is not there (stylesheets/guide.css) #}
@@ -78,7 +81,8 @@
         <div class="fwcs-card__nodata">{{ card.noData }}</div>
         <div class="fwcs-card__meta">{{ card.noDataHint }}</div>
         {% if longerPeriodUrl|default %}<a class="fwcs-card__link fwcs-card__longer" href="{{ longerPeriodUrl }}">{{ longerPeriodLabel }}</a>{% endif %}
-        {% if card.hint and asDashboardWidget %}<div class="fwcs-card__meta">{{ card.hint|raw }}</div>{% endif %}
+        {# without campaign visits the note on Marketing Campaigns Reporting is beside the point on the report page #}
+        {% if card.hint and asDashboardWidget %}<div class="fwcs-card__meta fwcs-card__mcr">{{ card.hint|raw }}</div>{% endif %}
     {% endif %}
 
     {% if asDashboardWidget and card.hasData %}
@@ -105,7 +109,7 @@
         {% if idHint|default %}<div class="fwcs-card__idhint">{{ idHint|raw }}</div>{% endif %}
         {# the note on Marketing Campaigns Reporting after the findings and the action, so they come first in a narrow widget;
            escaped HTML with the plugin's name as its link (Ui/McrHint::noteHtml) #}
-        {% if card.hint %}<div class="fwcs-card__meta">{{ card.hint|raw }}</div>{% endif %}
+        {% if card.hint %}<div class="fwcs-card__meta fwcs-card__mcr">{{ card.hint|raw }}</div>{% endif %}
         {# the link to all findings only where there are findings #}
         {% if reportUrl and card.problems is not empty %}<a class="fwcs-card__link" href="{{ reportUrl }}">{{ 'FeinwerkCampaignScore_ShowAllFindings'|translate }}</a>{% endif %}
     {% endif %}

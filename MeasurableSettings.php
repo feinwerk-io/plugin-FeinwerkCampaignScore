@@ -14,6 +14,7 @@ use Piwik\Plugins\FeinwerkCampaignScore\Check\Convention;
 use Piwik\Plugins\FeinwerkCampaignScore\Check\MediumList;
 use Piwik\Plugins\FeinwerkCampaignScore\Check\ValueRules;
 use Piwik\Plugins\FeinwerkCampaignScore\Data\ConventionFactory;
+use Piwik\Plugins\FeinwerkCampaignScore\Http\InvalidInputException;
 use Piwik\Settings\FieldConfig;
 use Piwik\Settings\Setting;
 
@@ -38,6 +39,14 @@ class MeasurableSettings extends \Piwik\Settings\Measurable\MeasurableSettings
     /** @var Setting */
     public $namePattern;
 
+    /**
+     * The checkbox that unfolds the two medium fields while Marketing Campaigns Reporting is not active (they change
+     * nothing without it); null while it is active, the form then keeps its order.
+     *
+     * @var Setting|null
+     */
+    public $mcrSettings;
+
     protected function init()
     {
         // the same heading in every language, never translated
@@ -49,35 +58,24 @@ class MeasurableSettings extends \Piwik\Settings\Measurable\MeasurableSettings
             FieldConfig::TYPE_STRING,
             static function (FieldConfig $field) {
                 $field->title = Piwik::translate('FeinwerkCampaignScore_SettingAcceptedTitle');
-                $field->description = Piwik::translate('FeinwerkCampaignScore_SettingAcceptedDescription');
+                $field->description = Piwik::translate('FeinwerkCampaignScore_SettingAcceptedDescription') . ' '
+                    . Piwik::translate('FeinwerkCampaignScore_SettingAcceptedLimit', [self::MAX_ACCEPTED]);
                 $field->uiControl = FieldConfig::UI_CONTROL_TEXTAREA;
+                // the same limit as "Mark as correct" and the API, so a list typed here never blocks those later
+                $field->validate = static function ($value, $setting = null): void {
+                    $stored = $setting instanceof Setting ? count(Convention::acceptedFromText((string) $setting->getValue())) : null;
+                    self::checkLimit(count(Convention::acceptedFromText((string) $value)), self::MAX_ACCEPTED, 'FeinwerkCampaignScore_SettingAcceptedTooMany', null, $stored);
+                };
             }
         );
 
-        // mediums that count as usual for this website on top of the list in force ("add to the usual mediums" from a
-        // finding, without copying the general list into the website)
-        $this->extraMediums = $this->makeSetting(
-            'extraMediums',
-            '',
-            FieldConfig::TYPE_STRING,
-            static function (FieldConfig $field) {
-                $field->title = Piwik::translate('FeinwerkCampaignScore_SettingExtraMediumsTitle');
-                $field->description = Piwik::translate('FeinwerkCampaignScore_SettingExtraMediumsDescription') . SystemSettings::mcrNote();
-                $field->uiControl = FieldConfig::UI_CONTROL_TEXTAREA;
-            }
-        );
-
-        $this->mediums = $this->makeSetting(
-            'mediums',
-            '',
-            FieldConfig::TYPE_STRING,
-            static function (FieldConfig $field) {
-                // the website's own list replaces the general one; the additional mediums above are the common case
-                $field->title = Piwik::translate('FeinwerkCampaignScore_SettingSiteMediumsTitle');
-                $field->description = Piwik::translate('FeinwerkCampaignScore_SettingSiteMediumsDescription') . SystemSettings::mcrNote();
-                $field->uiControl = FieldConfig::UI_CONTROL_TEXTAREA;
-            }
-        );
+        // without Marketing Campaigns Reporting the two medium fields change nothing: they come last, folded under one
+        // checkbox that is open where they hold a value of their own; with it the form keeps its order
+        $mcr = SystemSettings::mcrActive();
+        if ($mcr) {
+            $this->extraMediums = $this->makeExtraMediums(null);
+            $this->mediums = $this->makeMediums(null);
+        }
 
         $this->separator = $this->makeSetting(
             'separator',
@@ -105,6 +103,59 @@ class MeasurableSettings extends \Piwik\Settings\Measurable\MeasurableSettings
                 $field->validate = static function ($value): void {
                     SystemSettings::validatePattern($value);
                 };
+            }
+        );
+
+        if (!$mcr) {
+            $this->mcrSettings = $this->makeSetting('mcrSettings', false, FieldConfig::TYPE_BOOL, SystemSettings::foldField(true));
+            $this->extraMediums = $this->makeExtraMediums('mcrSettings');
+            $this->mediums = $this->makeMediums('mcrSettings');
+            if (SystemSettings::ownValue($this->extraMediums->getValue()) || SystemSettings::ownValue($this->mediums->getValue())) {
+                $this->mcrSettings->setDefaultValue(true);
+            }
+        }
+    }
+
+    /**
+     * Mediums that count as usual for this website on top of the list in force ("Add to usual mediums" from a finding,
+     * without copying the general list into the website).
+     *
+     * @param string|null $condition the fold's name while Marketing Campaigns Reporting is not active
+     */
+    private function makeExtraMediums(?string $condition): Setting
+    {
+        return $this->makeSetting(
+            'extraMediums',
+            '',
+            FieldConfig::TYPE_STRING,
+            static function (FieldConfig $field) use ($condition) {
+                $field->condition = $condition;
+                $field->title = Piwik::translate('FeinwerkCampaignScore_SettingExtraMediumsTitle');
+                $field->description = Piwik::translate('FeinwerkCampaignScore_SettingExtraMediumsDescription') . ' '
+                    . Piwik::translate('FeinwerkCampaignScore_SettingExtraMediumsLimit', [self::MAX_EXTRA_MEDIUMS]);
+                $field->uiControl = FieldConfig::UI_CONTROL_TEXTAREA;
+                // the same limit as "Add to usual mediums" and the API
+                $field->validate = static function ($value, $setting = null): void {
+                    $stored = $setting instanceof Setting ? count(MediumList::parse((string) $setting->getValue())) : null;
+                    self::checkLimit(count(MediumList::parse((string) $value)), self::MAX_EXTRA_MEDIUMS, 'FeinwerkCampaignScore_SettingExtraMediumsTooMany', null, $stored);
+                };
+            }
+        );
+    }
+
+    /** @param string|null $condition the fold's name while Marketing Campaigns Reporting is not active */
+    private function makeMediums(?string $condition): Setting
+    {
+        return $this->makeSetting(
+            'mediums',
+            '',
+            FieldConfig::TYPE_STRING,
+            static function (FieldConfig $field) use ($condition) {
+                $field->condition = $condition;
+                // the website's own list replaces the general one; the additional mediums above are the common case
+                $field->title = Piwik::translate('FeinwerkCampaignScore_SettingSiteMediumsTitle');
+                $field->description = Piwik::translate('FeinwerkCampaignScore_SettingSiteMediumsDescription');
+                $field->uiControl = FieldConfig::UI_CONTROL_TEXTAREA;
             }
         );
     }
@@ -281,6 +332,26 @@ class MeasurableSettings extends \Piwik\Settings\Measurable\MeasurableSettings
 
     /** at most this many accepted values per website (the setting is one text value in Matomo's database) */
     public const MAX_ACCEPTED = 500;
+
+    /**
+     * Refuses a list in the website form that is longer than the buttons and the API allow (Matomo shows the message
+     * with the field's title in front, in the form and through SitesManager.updateSite). A list saved above the limit before the form checked it may still shrink
+     * step by step: Matomo validates every field of the form on each save, also when only the website's name changes.
+     * Pure apart from the translation.
+     *
+     * @param int $count the number of values in the list
+     * @param int $max MAX_ACCEPTED or MAX_EXTRA_MEDIUMS
+     * @param string $key the translation key of the message, with the limit and the count as its two placeholders
+     * @param callable(string, array=): string|null $translate Piwik::translate by default
+     * @param int|null $stored the number of values stored now, null when unknown
+     * @throws InvalidInputException beyond $max, unless the list gets no longer than it is
+     */
+    public static function checkLimit(int $count, int $max, string $key, ?callable $translate = null, ?int $stored = null): void
+    {
+        if ($count > $max && ($stored === null || $count > $stored)) {
+            throw new InvalidInputException(($translate ?? [Piwik::class, 'translate'])($key, [$max, $count]));
+        }
+    }
 
     /**
      * Adds values to the accepted ones (the row action "accept" of the findings table) and saves, unless $dryRun.

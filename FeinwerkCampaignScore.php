@@ -38,7 +38,8 @@ class FeinwerkCampaignScore extends \Piwik\Plugin
             // a line with the score and the findings under Matomo's campaign names report
             // (Matomo's own hook for the line under the campaign names report, core and Marketing Campaigns Reporting)
             'Template.afterCampaignsReport' => 'addCampaignsFooter',
-            'ScheduledReports.processReports' => 'addScoreAlert',
+            // after ScheduledReports' own handler, which sets the graph flags this one changes
+            'ScheduledReports.processReports' => ['function' => 'addScoreAlert', 'after' => true],
         ];
     }
 
@@ -121,7 +122,11 @@ class FeinwerkCampaignScore extends \Piwik\Plugin
                 } : null,
                 static function ($number) use ($formatter): string {
                     return (string) $formatter->formatNumber($number);
-                }
+                },
+                \Piwik\Plugins\FeinwerkCampaignScore\Ui\ScoreAlert::forPeople($report) ? static function ($points) use ($formatter): string {
+                    return (string) $formatter->formatNumber($points, 1, 0);
+                } : null,
+                \Piwik\Plugins\FeinwerkCampaignScore\Ui\ScoreAlert::valueLength($report)
             );
         } catch (\Throwable $e) {
             // the email goes out as Matomo builds it
@@ -172,6 +177,7 @@ class FeinwerkCampaignScore extends \Piwik\Plugin
         $jsFiles[] = 'plugins/FeinwerkCampaignScore/javascripts/findings.js';
         $jsFiles[] = 'plugins/FeinwerkCampaignScore/javascripts/emailreport.js';
         $jsFiles[] = 'plugins/FeinwerkCampaignScore/javascripts/allsites.js';
+        $jsFiles[] = 'plugins/FeinwerkCampaignScore/javascripts/evolution.js';
     }
 
     /** Texts of the row action "accept value" (javascripts/accept.js). */

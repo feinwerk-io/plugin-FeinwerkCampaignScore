@@ -17,13 +17,24 @@ use Piwik\Plugins\FeinwerkCampaignScore\Check\Finding;
  * against the period before, the score's
  * section moves to the top of the email and its heading says so in one short line (the score before and the number of
  * new findings are rows of its table); new findings are marked in the findings list. The section's scores
- * carry their percent sign in HTML and PDF (Matomo's emails add one only to rates). No mail of its own, no setting: only people who chose the Campaign Score email get it.
+ * carry their percent sign in HTML and PDF (Matomo's emails add one only to rates), and it has no graph (Matomo's graph
+ * draws a period without campaign visits as 0 %). Every finding names its problem and suggestion. No mail of its own, no setting: only people who chose the Campaign Score email get it.
  * Called from the event ScheduledReports.processReports. Pure apart from the tables it is given.
  */
 final class ScoreAlert
 {
     /** from this drop on (points, compared like the score card: whole points) the email leads with the alert */
     public const DROP_POINTS = 5;
+
+    /**
+     * In a PDF the value of a finding gets at most this many characters, so its problem and suggestion fit: Matomo's PDF
+     * report cuts every label after a fixed length (135 characters in current versions; Matomo 5.0 cut at 55, where
+     * the suggestion of a long finding stays cut).
+     */
+    public const PDF_VALUE_LENGTH = 40;
+
+    /** the column of the share of all visits that Matomo adds to a report with visits */
+    private const PERCENT_OF_TOTAL = 'nb_visits_percent_of_total';
 
     /** the columns of the score's section that are scores, 0 to 100 */
     private const SCORE_COLUMNS = ['score', 'previous_score', 'score_name', 'score_source', 'score_medium'];
@@ -37,6 +48,16 @@ final class ScoreAlert
     public static function forPeople($report): bool
     {
         return is_array($report) && in_array((string) ($report['format'] ?? ''), ['html', 'pdf'], true);
+    }
+
+    /**
+     * The most characters of a finding's value in this email: PDF_VALUE_LENGTH in a PDF, else the whole value.
+     *
+     * @param mixed $report the scheduled report as Matomo passes it to ScheduledReports.processReports
+     */
+    public static function valueLength($report): ?int
+    {
+        return is_array($report) && ($report['format'] ?? '') === 'pdf' ? self::PDF_VALUE_LENGTH : null;
     }
 
     /**
@@ -68,9 +89,13 @@ final class ScoreAlert
      * @param (callable(int|float): string)|null $formatScore a score 0 to 100 with its percent sign (one decimal); null
      *        keeps the plain numbers (CSV, TSV)
      * @param callable(int|float): string $formatNumber
+     * @param (callable(int|float): string)|null $formatPoints the points of a finding with at most one decimal; with it
+     *        they read "+ 13.2" as on screen (HTML, PDF), null keeps the plain numbers (CSV, TSV)
+     * @param int|null $valueLength the most characters of a finding's value before its problem (PDF_VALUE_LENGTH for a
+     *        PDF), null for the whole value
      * @return array<int, array<string, mixed>>
      */
-    public static function apply(array $processedReports, callable $translate, ?callable $formatScore, callable $formatNumber): array
+    public static function apply(array $processedReports, callable $translate, ?callable $formatScore, callable $formatNumber, ?callable $formatPoints = null, ?int $valueLength = null): array
     {
         $scoreIndex = null;
         foreach ($processedReports as $index => $processed) {
@@ -82,14 +107,25 @@ final class ScoreAlert
                 $scoreIndex = $index;
             }
             if (($metadata['action'] ?? '') === 'getFindings') {
-                self::nameMissing($processed, $translate);
+                self::describe($processed, $translate, $formatPoints !== null, $valueLength);
                 self::markNew($processed, $translate('FeinwerkCampaignScore_NewBadge'), $translate);
-                self::roundPoints($processed);
+                self::roundPoints($processed, $formatPoints);
+                // for people the findings keep value, visits and points: the share of all visits that Matomo adds
+                // takes the room the value needs on a phone (CSV and TSV keep it)
+                if ($formatPoints !== null) {
+                    $processedReports[$index] = self::withoutColumn($processedReports[$index], self::PERCENT_OF_TOTAL);
+                }
             }
         }
         if ($scoreIndex === null) {
             return $processedReports;
         }
+        // the section's own name: "over time" no more, the email shows the period's table without a graph
+        $processedReports[$scoreIndex]['metadata']['name'] = $translate('FeinwerkCampaignScore_ScoreMetric');
+        // no graph for the score: Matomo's email graph draws a period without campaign visits as 0 %, which reads as a
+        // score of 0 (the report's own graph leaves a gap); the table keeps the score and the period before
+        $processedReports[$scoreIndex]['displayGraph'] = false;
+        $processedReports[$scoreIndex]['displayTable'] = true;
         $row = ($processedReports[$scoreIndex]['reportData'] ?? null) instanceof DataTable
             ? $processedReports[$scoreIndex]['reportData']->getFirstRow()
             : false;
@@ -163,40 +199,108 @@ final class ScoreAlert
     }
 
     /**
-     * A missing value has an empty label in the API: the email says which field has none, "(not set): Campaign medium"
-     * (the rows were empty until 6.4.0; the email has no columns for problem and field).
+     * For people (HTML, PDF) every finding says what is wrong and what to do, as the widget does: "black friday deals! ·
+     * Format (Campaign name) → black-friday-deals", "(not set) · Missing value (Campaign medium)"; the email has no
+     * columns for problem, field and suggestion. Matomo prints the label as HTML (it comes escaped from the API), so the
+     * added texts are escaped. CSV and TSV keep the plain values, a missing one reads "(not set): Campaign medium".
      *
      * @param array<string, mixed> $processed
      * @param callable(string, array=): string $translate
+     * @param int|null $valueLength the most characters of the value, null for all
      */
-    private static function nameMissing(array $processed, callable $translate): void
+    private static function describe(array $processed, callable $translate, bool $forPeople, ?int $valueLength = null): void
     {
         $data = $processed['reportData'] ?? null;
         $metadata = $processed['reportMetadata'] ?? null;
         if (!$data instanceof DataTable || !$metadata instanceof DataTable) {
             return;
         }
+        $escape = static function (string $text): string {
+            return htmlspecialchars($text, ENT_QUOTES, 'UTF-8');
+        };
+        // Matomo builds the metadata table row by row with the data: the same position is the same finding
         $rows = array_values($data->getRows());
         foreach (array_values($metadata->getRows()) as $position => $row) {
-            if ($row->getColumn('type') === Finding::INCOMPLETE && isset($rows[$position])) {
-                $rows[$position]->setColumn('label', self::labelled($translate('FeinwerkCampaignScore_EmptyValue'),
-                    FindingTexts::field((string) $row->getColumn('field'), $translate), $translate));
+            $type = (string) $row->getColumn('type');
+            if (!isset($rows[$position]) || $type === '') {
+                continue;
             }
+            if (!$forPeople) {
+                if ($type === Finding::INCOMPLETE) {
+                    $rows[$position]->setColumn('label', self::labelled($translate('FeinwerkCampaignScore_EmptyValue'),
+                        FindingTexts::field((string) $row->getColumn('field'), $translate), $translate));
+                }
+                continue;
+            }
+            $label = $type === Finding::INCOMPLETE
+                ? $escape($translate('FeinwerkCampaignScore_EmptyValue'))
+                : self::shortened((string) $rows[$position]->getColumn('label'), $valueLength, $escape);
+            $problem = FindingTexts::type($type, $translate) . ' (' . FindingTexts::field((string) $row->getColumn('field'), $translate) . ')';
+            $suggestion = html_entity_decode((string) $row->getColumn('suggestion'), ENT_QUOTES, 'UTF-8');
+            // the characters themselves, not entities: the PDF report decodes only &amp;, &lt;, &gt; and quotes
+            $rows[$position]->setColumn('label', $label . ' · ' . $escape($problem)
+                . ($suggestion !== '' ? ' → ' . $escape($suggestion) : ''));
         }
+    }
+
+    /**
+     * The section without one column: out of its names and of every row (Matomo prints every column of a row).
+     *
+     * @param array<string, mixed> $processed
+     * @return array<string, mixed>
+     */
+    private static function withoutColumn(array $processed, string $column): array
+    {
+        unset($processed['columns'][$column]);
+        $data = $processed['reportData'] ?? null;
+        foreach ($data instanceof DataTable ? $data->getRows() : [] as $row) {
+            $row->deleteColumn($column);
+        }
+
+        return $processed;
+    }
+
+    /**
+     * A value as the API gives it (HTML-encoded), cut to $length characters with an ellipsis when longer: decoded before
+     * the cut, so no entity is cut in half, and encoded again. Unchanged without a length or when it fits.
+     *
+     * @param callable(string): string $escape
+     */
+    private static function shortened(string $label, ?int $length, callable $escape): string
+    {
+        if ($length === null) {
+            return $label;
+        }
+        $value = html_entity_decode($label, ENT_QUOTES, 'UTF-8');
+        if (mb_strlen($value, 'UTF-8') <= $length) {
+            return $label;
+        }
+
+        return $escape(rtrim(mb_substr($value, 0, $length - 1, 'UTF-8')) . '…');
     }
 
     /**
      * The points of the findings with one decimal, as in Matomo's report (the API has four); a small one keeps 0.1.
      *
      * @param array<string, mixed> $processed
+     * @param (callable(int|float): string)|null $formatPoints with it the points read "+ 13.2" (HTML, PDF)
      */
-    private static function roundPoints(array $processed): void
+    private static function roundPoints(array $processed, ?callable $formatPoints): void
     {
         $data = $processed['reportData'] ?? null;
         foreach ($data instanceof DataTable ? $data->getRows() : [] as $row) {
             $gain = $row->getColumn('score_gain');
-            if (is_numeric($gain) && $gain > 0) {
-                $row->setColumn('score_gain', max(FindingTexts::MIN_POINTS, round((float) $gain, 1)));
+            if (!is_numeric($gain)) {
+                continue;
+            }
+            if ($gain > 0) {
+                $points = max(FindingTexts::MIN_POINTS, round((float) $gain, 1));
+                // a no-break space after the plus: Matomo formats a cell that is a number again and would drop it (the
+                // PDF fonts of Latin, Greek and Cyrillic languages have this space)
+                $row->setColumn('score_gain', $formatPoints !== null ? "+\u{00A0}" . $formatPoints($points) : $points);
+            } elseif ($formatPoints !== null) {
+                // no points: "-" as in the report's table
+                $row->setColumn('score_gain', '-');
             }
         }
     }

@@ -114,6 +114,7 @@ class GetAllSites extends Widget
                     'visits' => $formatter->formatNumber((int) $row->getColumn('campaign_visits')),
                     'campaignVisits' => (int) $row->getColumn('campaign_visits'),
                     'findings' => $formatter->formatNumber((int) $row->getColumn('findings')),
+                    'findingsCount' => (int) $row->getColumn('findings'),
                     'change' => $change === null ? '' : self::change((float) $change, $formatter),
                     'changeDirection' => $change === null ? '' : ($change > 0 ? 'up' : ($change < 0 ? 'down' : 'same')),
                 ];

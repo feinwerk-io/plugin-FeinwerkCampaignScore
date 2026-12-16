@@ -1,5 +1,18 @@
 # Changelog
 
+## 5.27.0
+
+- Where room is short, "Campaign Score of all websites" is a list of two lines: the website with its score on the right, and a quiet line with its campaign visits and findings under the name. No column headers, so nothing is cut off in any language.
+- Beside the score card on screens from 1001 to 1250 pixels wide, the banner shows its picture above the text, so the text gets the whole width.
+- One note on Feinwerk Campaigns per page at every width: the link under the findings steps aside while the guide shows beside the score card too.
+- The chosen filter chip of the findings is outlined in the colour of the plugin's primary buttons instead of filled.
+- In a period without campaign visits where neither the month nor the year has any, the score card offers "Build a campaign link", which opens Matomo's Campaign URL Builder (not under a segment, which may be the reason).
+- The score comes first: the note on Marketing Campaigns Reporting is one line in the score card instead of a box above the report.
+- The website form refuses more than 500 campaign values marked as correct or more than 100 additional usual mediums, the same limits as the buttons and the API, and the two fields name their limit. Before, it saved longer lists, after which every "Mark as correct" failed; such a list can still be saved and shortened.
+- Without Marketing Campaigns Reporting, the settings that take effect only with it (the mediums of the website form, the usual mediums and source aliases of the general settings) come last, under the checkbox "With Marketing Campaigns Reporting". It is ticked where such a setting already holds a value of its own. With the plugin the forms stay as they were.
+- The weekly email names the problem and the suggestion of every finding ("black friday deals! · Format (Campaign name) → black-friday-deals") and shows its points with a plus, "-" where a finding brings none; the share of all visits makes room for them on phones. In a PDF a long value is shortened, so its problem and suggestion fit in current Matomo versions; CSV and TSV attachments keep the plain values. The score's section is called "Campaign Score" and has no graph any more: Matomo's email graph drew a period without campaign visits as 0 %.
+- "Campaign Score over time" uses the whole scale from 0 to 100 %, so changes read in proportion and a score of 0 % no longer lies on the axis.
+
 ## 5.26.0
 
 - With Marketing Campaigns Reporting, campaign visits that have a source or a medium but no campaign name count as missing a campaign name. Before, they were left out of the score, which could then look better than it was.

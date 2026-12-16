@@ -414,10 +414,12 @@
     min-height: 36px;
 }
 
-/* little room (a three or four column dashboard, a phone; javascripts/findings.js sets the class below 360px of room): the
-   table keeps website, score and findings, and the campaign visits go as a quiet line under the website's name, so the
-   names stay readable and the table fits without scrolling sideways */
-.fwcs-allsites.fwcs-allsites--narrow .fwcs-allsites__table .fwcs-allsites__visits {
+/* little room (a three or four column dashboard, a phone; javascripts/findings.js sets the class below 360px of room): a
+   list of two lines, the website's name with its score on the right and a quiet line with the campaign visits and the
+   findings under the name; no column headers, so every row has two lines in every language and nothing is cut off */
+.fwcs-allsites.fwcs-allsites--narrow .fwcs-allsites__table .fwcs-allsites__visits,
+.fwcs-allsites.fwcs-allsites--narrow .fwcs-allsites__table .fwcs-allsites__findings,
+.fwcs-allsites.fwcs-allsites--narrow .fwcs-allsites__table thead {
     display: none;
 }
 
@@ -432,25 +434,18 @@
     color: var(--theme-color-text-lighter, #646464);
 }
 
-/* and tighter cells: the numbers flush with the right edge as the names are with the left; the headers one size
-   smaller, so single long words ("Anomalies") fit */
-.fwcs-allsites.fwcs-allsites--narrow .fwcs-allsites__table th,
+/* and tighter cells: the score flush with the right edge as the name is with the left (the score is the row's second
+   cell, the hidden columns follow it) */
 .fwcs-allsites.fwcs-allsites--narrow .fwcs-allsites__table td {
     padding-left: 4px;
     padding-right: 4px;
 }
 
-.fwcs-allsites.fwcs-allsites--narrow .fwcs-allsites__table th {
-    font-size: 12px;
-}
-
-.fwcs-allsites.fwcs-allsites--narrow .fwcs-allsites__table th:first-child,
 .fwcs-allsites.fwcs-allsites--narrow .fwcs-allsites__table td:first-child {
     padding-left: 0;
 }
 
-.fwcs-allsites.fwcs-allsites--narrow .fwcs-allsites__table th:last-child,
-.fwcs-allsites.fwcs-allsites--narrow .fwcs-allsites__table td:last-child {
+.fwcs-allsites.fwcs-allsites--narrow .fwcs-allsites__table td:nth-child(2) {
     padding-right: 0;
 }
 
@@ -468,32 +463,6 @@
 
 .fwcs-allsites__loadrow .fwcs-allsites__status {
     margin: 0 0 8px;
-}
-
-/* Info box above the report while Marketing Campaigns Reporting is not active: Matomo's info alert without the widget
-   card around it */
-.card:has(.fwcs-mcr-hint) {
-    border: 0;
-    background: transparent;
-    box-shadow: none;
-}
-
-.card:has(.fwcs-mcr-hint) > .card-content {
-    padding: 0;
-}
-
-.card:has(.fwcs-mcr-hint) > .card-content > .card-title {
-    display: none;
-}
-
-.fwcs-mcr-hint.alert {
-    margin: 0;
-}
-
-.fwcs-mcr-hint a {
-    margin-left: 6px;
-    font-weight: 600;
-    white-space: nowrap;
 }
 
 /* the frame of the plugin's outlined buttons and filter chips: at least 3:1 against the card, in light and dark mode */
@@ -743,15 +712,30 @@
     cursor: pointer;
 }
 
-.fwcs-filter__chip:hover {
-    border-color: var(--theme-color-link, #1976d2);
+/* the accent of the chosen chip: the primary button's colour (.btn.fwcs-primary below), the brand colour darkened in
+   light mode, the brand colour itself in dark mode; the fixed colour stays where a browser lacks color-mix() */
+.fwcs-filter__chip {
+    --fwcs-chip-accent: #006c72;
 }
 
-.fwcs-filter__chip.is-active,
-.fwcs-filter .fwcs-filter__chip.is-active:focus {
-    border-color: var(--theme-color-link, #1976d2);
-    background: var(--theme-color-link, #1976d2);
-    color: #fff;
+@supports (color: color-mix(in srgb, #000 50%, #fff)) {
+    .fwcs-filter__chip {
+        --fwcs-chip-accent: color-mix(in srgb, var(--theme-color-brand, #43a047) 60%, #000);
+    }
+}
+
+[data-theme-mode="dark"] .fwcs-filter__chip {
+    --fwcs-chip-accent: var(--theme-color-brand, #00d7e3);
+}
+
+@media (prefers-color-scheme: dark) {
+    [data-theme-mode="auto"] .fwcs-filter__chip {
+        --fwcs-chip-accent: var(--theme-color-brand, #00d7e3);
+    }
+}
+
+.fwcs-filter__chip:hover {
+    border-color: var(--fwcs-chip-accent);
 }
 
 /* Materialize paints a focused button teal (button:focus); the ring comes from :focus-visible */
@@ -759,16 +743,16 @@
     background: transparent;
 }
 
-[data-theme-mode="dark"] .fwcs-filter__chip.is-active,
-[data-theme-mode="dark"] .fwcs-filter .fwcs-filter__chip.is-active:focus {
-    color: #121212;
-}
-
-@media (prefers-color-scheme: dark) {
-    [data-theme-mode="auto"] .fwcs-filter__chip.is-active,
-    [data-theme-mode="auto"] .fwcs-filter .fwcs-filter__chip.is-active:focus {
-        color: #121212;
-    }
+/* the chosen chip is outlined in the accent, as the segmented switches of the Feinwerk plugins: only primary buttons
+   are filled */
+.fwcs-filter__chip.is-active,
+.fwcs-filter .fwcs-filter__chip.is-active:focus,
+.fwcs-filter .fwcs-filter__chip.is-active:hover {
+    border-color: var(--fwcs-chip-accent);
+    background: transparent;
+    box-shadow: inset 0 0 0 1px var(--fwcs-chip-accent);
+    color: var(--fwcs-chip-accent);
+    font-weight: 600;
 }
 
 .fwcs-filter__chip:focus-visible {
