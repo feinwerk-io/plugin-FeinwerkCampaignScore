@@ -34,6 +34,9 @@ final class PremiumPromo
 {
     /** how many candidates the rotation carries */
     public const MAX = 3;
+
+    /** entries asked of the connector: every candidate, so the daily turn goes through all of them, not the first MAX */
+    public const ASK = 50;
     /**
      * The kit's names for the place's days (promocard.js 5, pausable places): any x empties the place beside the score
      * card for PAUSE_DAYS, the closed banner stays away ITEM_DAYS.
@@ -63,9 +66,9 @@ final class PremiumPromo
                 $shown = PromoLine::shownToCurrentUser();
                 $demo = $shown && PromoLine::demo();
                 self::$current = $shown
-                    ? self::choose(self::valid(self::fromConnector(self::MAX)), static function () use ($demo): array {
+                    ? self::choose(self::valid(self::fromConnector(self::ASK)), static function () use ($demo): array {
                         return self::fromCatalog($demo);
-                    }, intdiv(time(), 86400), $demo, PromoLine::isWordPress())
+                    }, intdiv(time(), 86400), $demo, PromoLine::isWordPress(), self::storeListAvailable())
                     : [];
             } catch (\Throwable $e) {
                 self::$current = [];
@@ -92,14 +95,17 @@ final class PremiumPromo
     }
 
     /**
-     * The connector's live list when it has one, else the fallback list; turned by one each day, at most MAX. In demo
-     * mode the connector's list topped up with every fallback entry it lacks, all of them in the rotation.
+     * The connector's live list when it has one, else the fallback list; turned by one each day, at most MAX. When the
+     * connector has the store's list ($storeAnswers), its answer counts even when it is empty (every paid plugin
+     * installed, none for this Matomo): then nothing shows, never the built-in list. In demo mode the connector's list
+     * topped up with every fallback entry it lacks, all of them in the rotation.
      *
      * @param array<int, array<string, string>> $fromConnector valid entries of the connector
      * @param callable(): array<int, mixed>     $fallback      the fallback list (asked when the connector has none, or in demo)
+     * @param bool                              $storeAnswers  the connector has the store's list (storeListAvailable())
      * @return array<int, array<string, string>>
      */
-    public static function choose(array $fromConnector, callable $fallback, int $day, bool $demo = false, bool $wordpress = false): array
+    public static function choose(array $fromConnector, callable $fallback, int $day, bool $demo = false, bool $wordpress = false, bool $storeAnswers = false): array
     {
         if ($wordpress) {
             return [];
@@ -114,7 +120,7 @@ final class PremiumPromo
 
             return self::rotate($fromConnector, $day);
         }
-        $list = $fromConnector !== [] ? $fromConnector : self::valid($fallback());
+        $list = $fromConnector !== [] || $storeAnswers ? $fromConnector : self::valid($fallback());
 
         return array_slice(self::rotate($list, $day), 0, self::MAX);
     }
@@ -151,6 +157,29 @@ final class PremiumPromo
     }
 
     /**
+     * Whether the connector has the store's list for this Matomo (connector 5.14.0+, Promotions::storeListAvailable()):
+     * then its recommendations count, also an empty one. False for an older or inactive connector and on any error, so
+     * the built-in list stays the fallback there.
+     */
+    public static function storeListAvailable(?callable $isActive = null, string $helper = self::HELPER): bool
+    {
+        try {
+            $isActive = $isActive ?? static function (): bool {
+                return PluginManager::getInstance()->isPluginActivated(self::CONNECTOR);
+            };
+
+            if (!$isActive() || !class_exists($helper)) {
+                return false;
+            }
+            $storeListAvailable = [$helper, 'storeListAvailable'];
+
+            return is_callable($storeListAvailable) && (bool) call_user_func($storeListAvailable);
+        } catch (\Throwable $e) {
+            return false;
+        }
+    }
+
+    /**
      * The connector's shared helper, guarded: paidPluginRecommendations() when the connector has it (admins and super
      * users), else paidPluginsNotInstalled() (super users). [] when the connector is not active, too old for both
      * helpers, not connected, or a helper fails. Never the connector's internals.
@@ -169,8 +198,9 @@ final class PremiumPromo
                 return [];
             }
             foreach (['paidPluginRecommendations', 'paidPluginsNotInstalled'] as $method) {
-                if (method_exists($helper, $method)) {
-                    return (array) call_user_func([$helper, $method], $max);
+                $recommendations = [$helper, $method];
+                if (is_callable($recommendations)) {
+                    return (array) call_user_func($recommendations, $max);
                 }
             }
 

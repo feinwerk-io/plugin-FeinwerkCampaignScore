@@ -161,6 +161,25 @@ final class ScoreAlert
         }
         $heading = self::heading($score, $previous, $translate, $formatNumber);
         if ($heading === null) {
+            // for people the heading answers first: "Campaign Score: 78.1 %". Without a score (no campaign visits, or
+            // none that could be checked) the section keeps its name and its table no row, so Matomo writes its own
+            // "There is no data for this report." under it, in HTML and PDF, instead of a table that reads 0; a
+            // sentence in the heading wrapped into itself in Matomo's email and ran past the PDF page. CSV and TSV keep
+            // the name and the table
+            if ($formatScore !== null && $score !== null) {
+                $processedReports[$scoreIndex]['metadata']['name'] = self::labelled(
+                    $translate('FeinwerkCampaignScore_ScoreMetric'),
+                    $formatScore($score),
+                    $translate
+                );
+            } elseif ($formatScore !== null) {
+                foreach (['reportData', 'reportMetadata'] as $key) {
+                    if (($processedReports[$scoreIndex][$key] ?? null) instanceof DataTable) {
+                        $processedReports[$scoreIndex][$key]->setRows([]);
+                    }
+                }
+            }
+
             return $processedReports;
         }
         $section = $processedReports[$scoreIndex];

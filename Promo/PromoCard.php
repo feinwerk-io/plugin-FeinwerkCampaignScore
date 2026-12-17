@@ -53,7 +53,7 @@ final class PromoCard
     public static function url(string $language): string
     {
         $urls = PromoLine::MESSAGES['campaigns']['urls'];
-        $base = $urls[$language === 'de' ? 'de' : 'en'] ?? $urls['en'];
+        $base = $urls[$language === 'de' ? 'de' : 'en'];
 
         return $base . (strpos($base, '?') !== false ? '&' : '?')
             . 'mtm_campaign=plugin-promo&mtm_source=' . PromoLine::PLUGIN . '&mtm_content=' . self::CONTENT;

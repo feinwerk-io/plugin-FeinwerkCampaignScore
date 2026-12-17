@@ -39,14 +39,6 @@ class MeasurableSettings extends \Piwik\Settings\Measurable\MeasurableSettings
     /** @var Setting */
     public $namePattern;
 
-    /**
-     * The checkbox that unfolds the two medium fields while Marketing Campaigns Reporting is not active (they change
-     * nothing without it); null while it is active, the form then keeps its order.
-     *
-     * @var Setting|null
-     */
-    public $mcrSettings;
-
     protected function init()
     {
         // the same heading in every language, never translated
@@ -69,12 +61,12 @@ class MeasurableSettings extends \Piwik\Settings\Measurable\MeasurableSettings
             }
         );
 
-        // without Marketing Campaigns Reporting the two medium fields change nothing: they come last, folded under one
-        // checkbox that is open where they hold a value of their own; with it the form keeps its order
+        // without Marketing Campaigns Reporting the two medium fields change nothing: they come last, and only where they
+        // hold a value of their own (SystemSettings::fieldWithoutMcr()); with it the form keeps its order
         $mcr = SystemSettings::mcrActive();
         if ($mcr) {
-            $this->extraMediums = $this->makeExtraMediums(null);
-            $this->mediums = $this->makeMediums(null);
+            $this->extraMediums = $this->makeExtraMediums(false);
+            $this->mediums = $this->makeMediums(false);
         }
 
         $this->separator = $this->makeSetting(
@@ -107,12 +99,8 @@ class MeasurableSettings extends \Piwik\Settings\Measurable\MeasurableSettings
         );
 
         if (!$mcr) {
-            $this->mcrSettings = $this->makeSetting('mcrSettings', false, FieldConfig::TYPE_BOOL, SystemSettings::foldField(true));
-            $this->extraMediums = $this->makeExtraMediums('mcrSettings');
-            $this->mediums = $this->makeMediums('mcrSettings');
-            if (SystemSettings::ownValue($this->extraMediums->getValue()) || SystemSettings::ownValue($this->mediums->getValue())) {
-                $this->mcrSettings->setDefaultValue(true);
-            }
+            $this->extraMediums = $this->makeExtraMediums(true);
+            $this->mediums = $this->makeMediums(true);
         }
     }
 
@@ -120,16 +108,17 @@ class MeasurableSettings extends \Piwik\Settings\Measurable\MeasurableSettings
      * Mediums that count as usual for this website on top of the list in force ("Add to usual mediums" from a finding,
      * without copying the general list into the website).
      *
-     * @param string|null $condition the fold's name while Marketing Campaigns Reporting is not active
+     * @param bool $withoutMcr Marketing Campaigns Reporting is not active (SystemSettings::fieldWithoutMcr())
      */
-    private function makeExtraMediums(?string $condition): Setting
+    private function makeExtraMediums(bool $withoutMcr): Setting
     {
-        return $this->makeSetting(
+        // Matomo builds the field when it is shown, after this returns: the closure reads the stored value then
+        $setting = null;
+        $setting = $this->makeSetting(
             'extraMediums',
             '',
             FieldConfig::TYPE_STRING,
-            static function (FieldConfig $field) use ($condition) {
-                $field->condition = $condition;
+            static function (FieldConfig $field) use ($withoutMcr, &$setting) {
                 $field->title = Piwik::translate('FeinwerkCampaignScore_SettingExtraMediumsTitle');
                 $field->description = Piwik::translate('FeinwerkCampaignScore_SettingExtraMediumsDescription') . ' '
                     . Piwik::translate('FeinwerkCampaignScore_SettingExtraMediumsLimit', [self::MAX_EXTRA_MEDIUMS]);
@@ -139,25 +128,31 @@ class MeasurableSettings extends \Piwik\Settings\Measurable\MeasurableSettings
                     $stored = $setting instanceof Setting ? count(MediumList::parse((string) $setting->getValue())) : null;
                     self::checkLimit(count(MediumList::parse((string) $value)), self::MAX_EXTRA_MEDIUMS, 'FeinwerkCampaignScore_SettingExtraMediumsTooMany', null, $stored);
                 };
+                SystemSettings::fieldWithoutMcr($field, $withoutMcr, $setting instanceof Setting && SystemSettings::ownValue($setting->getValue()));
             }
         );
+
+        return $setting;
     }
 
-    /** @param string|null $condition the fold's name while Marketing Campaigns Reporting is not active */
-    private function makeMediums(?string $condition): Setting
+    /** @param bool $withoutMcr Marketing Campaigns Reporting is not active (SystemSettings::fieldWithoutMcr()) */
+    private function makeMediums(bool $withoutMcr): Setting
     {
-        return $this->makeSetting(
+        $setting = null;
+        $setting = $this->makeSetting(
             'mediums',
             '',
             FieldConfig::TYPE_STRING,
-            static function (FieldConfig $field) use ($condition) {
-                $field->condition = $condition;
+            static function (FieldConfig $field) use ($withoutMcr, &$setting) {
                 // the website's own list replaces the general one; the additional mediums above are the common case
                 $field->title = Piwik::translate('FeinwerkCampaignScore_SettingSiteMediumsTitle');
                 $field->description = Piwik::translate('FeinwerkCampaignScore_SettingSiteMediumsDescription');
                 $field->uiControl = FieldConfig::UI_CONTROL_TEXTAREA;
+                SystemSettings::fieldWithoutMcr($field, $withoutMcr, $setting instanceof Setting && SystemSettings::ownValue($setting->getValue()));
             }
         );
+
+        return $setting;
     }
 
     /**

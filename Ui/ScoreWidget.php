@@ -14,6 +14,7 @@ use Piwik\Common;
 use Piwik\DataTable;
 use Piwik\Date;
 use Piwik\NumberFormatter;
+use Piwik\Period;
 use Piwik\Piwik;
 use Piwik\Plugin\Manager as PluginManager;
 use Piwik\Plugins\FeinwerkCampaignScore\Categories\CampaignScoreSubcategory;
@@ -170,8 +171,9 @@ final class ScoreWidget
         // its sentence describes its button for screen readers, as on the lines for IDs
         $view->nextStepId = $view->nextStep !== null ? IdPatternUi::lineId() : '';
         // no campaign visits: one click to a score. The latest of the periods before that has a score, else the month or
-        // the year of the same date, each only when it has campaign visits; where neither has any, the next step is a
-        // campaign link (Matomo's Campaign URL Builder)
+        // the year of the same date, each only when it has campaign visits; where neither has any, the latest period up
+        // to today with a score, else this or last year with campaign visits, and only then a campaign link (Matomo's
+        // Campaign URL Builder)
         $view->longerPeriodUrl = '';
         $view->longerPeriodLabel = '';
         if (!$embedded && empty($card['hasData']) && !($scoreRow && (int) $scoreRow->getColumn('campaign_visits') > 0)
@@ -191,9 +193,29 @@ final class ScoreWidget
                         $longer === 'year' ? 'FeinwerkCampaignScore_ScoreShowYear' : 'FeinwerkCampaignScore_ScoreShowMonth'
                     );
                 } elseif ($params['segment'] === '') {
-                    // under a segment the segment may be the reason, not missing campaign links
-                    $view->longerPeriodUrl = self::reportUrl($idSite, $period, $date, $params['segment'], self::URL_BUILDER);
-                    $view->longerPeriodLabel = Piwik::translate('FeinwerkCampaignScore_BuildCampaignLink');
+                    // under a segment the segment may be the reason, not missing campaign links. A website with
+                    // campaign visits after the date shown (it started later) gets one click to its latest period with
+                    // them, else to this or last year when it has any; only a website without any in that time gets
+                    // the URL builder
+                    $timezone = (string) Site::getTimezoneFor($idSite);
+                    // the periods up to today, unless the date shown is in today's period: then they were read above
+                    $later = $history !== null && $history['dates'] !== []
+                        && self::periodStart($period, 'today', $timezone) === $history['dates'][count($history['dates']) - 1]
+                        ? null
+                        : self::history($idSite, $period, 'today', '');
+                    $latest = $later !== null ? ScoreCard::latestScored($later['scores']) : null;
+                    $year = $latest === null && $period !== 'year' ? self::recentYearWithVisits($idSite, $date, $timezone) : null;
+                    if ($latest !== null && ($later['dates'][$latest] ?? '') !== '') {
+                        $view->longerPeriodUrl = self::reportUrl($idSite, $period, $later['dates'][$latest], '');
+                        $view->longerPeriodLabel = Piwik::translate('FeinwerkCampaignScore_ScoreShowLastPeriod');
+                    } elseif ($year !== null) {
+                        $view->longerPeriodUrl = self::reportUrl($idSite, 'year', $year, '');
+                        // another year than the date shown: the label names it
+                        $view->longerPeriodLabel = Piwik::translate('FeinwerkCampaignScore_ScoreShowYearOf', [substr($year, 0, 4)]);
+                    } else {
+                        $view->longerPeriodUrl = self::reportUrl($idSite, $period, $date, '', self::URL_BUILDER);
+                        $view->longerPeriodLabel = Piwik::translate('FeinwerkCampaignScore_BuildCampaignLink');
+                    }
                 }
             }
         }
@@ -398,6 +420,39 @@ final class ScoreWidget
         } catch (\Throwable $e) {
             return null;
         }
+    }
+
+    /** The first day of the period that contains the date, as Y-m-d; '' when Matomo cannot build it. */
+    private static function periodStart(string $period, string $date, string $timezone): string
+    {
+        try {
+            return Period\Factory::build($period, PreviousPeriod::date($date, $timezone))->getDateStart()->toString();
+        } catch (\Throwable $e) {
+            return '';
+        }
+    }
+
+    /**
+     * This or last year (ScoreCard::recentYears()), the first of them with campaign visits, as the first day of that
+     * year; null when neither has any or on an error.
+     */
+    private static function recentYearWithVisits(int $idSite, string $date, string $timezone): ?string
+    {
+        try {
+            $years = ScoreCard::recentYears(
+                (int) PreviousPeriod::date('today', $timezone)->toString('Y'),
+                (int) PreviousPeriod::date($date, $timezone)->toString('Y')
+            );
+            foreach ($years as $year) {
+                if (self::hasCampaignVisits($idSite, 'year', $year, '')) {
+                    return $year;
+                }
+            }
+        } catch (\Throwable $e) {
+            // no year to offer
+        }
+
+        return null;
     }
 
     /**

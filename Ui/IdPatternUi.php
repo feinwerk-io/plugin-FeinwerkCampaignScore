@@ -116,7 +116,7 @@ final class IdPatternUi
             return 'answer';
         }
         $accept = $s['acceptScores'] ?? null;
-        if (!empty($s['inCard']) && $scores !== null && !self::previewHelps($scores) && self::markAllFits($s['idNames'] ?? [], $s['acceptRoom'] ?? null)
+        if (!empty($s['inCard']) && $scores !== null && !self::previewHelps($scores) && self::markAllFits($s['idNames'], $s['acceptRoom'] ?? null)
             && self::rises($accept['score'] ?? null, $accept['score_after'] ?? null)
         ) {
             return 'numbers';
@@ -380,7 +380,7 @@ final class IdPatternUi
                     // the score the click reaches on the button, where marking them raises it
                     $accept = $s['acceptScores'] ?? null;
                     $html .= self::acceptAllLine($s['idNames'], $translate, $pageQuery,
-                        self::rises($accept['score'] ?? null, $accept['score_after'] ?? null) ? $formatPercent((float) $accept['score_after']) : null);
+                        self::rises($accept['score'] ?? null, $accept['score_after'] ?? null) ? $formatPercent((float) ($accept['score_after'] ?? 0)) : null);
                     break;
                 case 'answer':
                     // the modifier "question": where the score card of the page answers, the stylesheet hides this one

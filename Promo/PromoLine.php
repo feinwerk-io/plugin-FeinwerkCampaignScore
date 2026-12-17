@@ -118,6 +118,13 @@ final class PromoLine
     public const PREFERRED = 'campaigns';
 
     /**
+     * true in paid plugins: when PREFERRED is not a candidate (Campaign Manager connected, or installed and switched
+     * off), no tip line at all; the feedback row stays. false in free plugins: a free plugin that prefers a message
+     * (Campaign Score) rotates the others then.
+     */
+    public const PREFERRED_ONLY = false;
+
+    /**
      * Demo mode for Feinwerk's test instances: `promotions_demo = 1` in
      * [FeinwerkMarketplaceConnector] of config.ini.php, also without the connector. Every off switch still wins and the
      * audience stays admins and super users; demo only lifts the conditions (installed products, build floors) and
@@ -336,17 +343,28 @@ final class PromoLine
 
     /**
      * The preferred message when there is one and it is a candidate, otherwise one per day in turn; null when none is
-     * left.
+     * left, and null when the preferred message is not a candidate and only it may show (paid plugins). Pure.
      *
      * @param string[] $candidates
+     * @param string|null $preferred     the plugin's preferred message (default PREFERRED)
+     * @param bool        $preferredOnly no other message instead of it (default PREFERRED_ONLY)
      */
-    public static function choose(array $candidates, int $day): ?string
-    {
+    public static function choose(
+        array $candidates,
+        int $day,
+        ?string $preferred = self::PREFERRED,
+        bool $preferredOnly = self::PREFERRED_ONLY
+    ): ?string {
         if ($candidates === []) {
             return null;
         }
-        if (self::PREFERRED !== null && in_array(self::PREFERRED, $candidates, true)) {
-            return self::PREFERRED;
+        if ($preferred !== null) {
+            if (in_array($preferred, $candidates, true)) {
+                return $preferred;
+            }
+            if ($preferredOnly) {
+                return null;
+            }
         }
         // the connector message about every second time, the others in turn on the other days
         if (in_array(self::CONNECTOR_MESSAGE, $candidates, true)) {
@@ -606,12 +624,14 @@ final class PromoLine
     {
         try {
             $helper = ltrim(self::CONNECTOR_SWITCH, '\\');
-            if (!PluginManager::getInstance()->isPluginActivated(self::CONNECTOR) || !class_exists($helper)
-                || !method_exists($helper, self::CONNECTOR_INSTALL_URL)
-            ) {
+            if (!PluginManager::getInstance()->isPluginActivated(self::CONNECTOR) || !class_exists($helper)) {
                 return '';
             }
-            $url = (string) call_user_func([$helper, self::CONNECTOR_INSTALL_URL], $plugin);
+            $installUrl = [$helper, self::CONNECTOR_INSTALL_URL];
+            if (!is_callable($installUrl)) {
+                return '';
+            }
+            $url = (string) call_user_func($installUrl, $plugin);
 
             return strpos($url, 'index.php?') === 0 ? $url : '';
         } catch (\Throwable $e) {

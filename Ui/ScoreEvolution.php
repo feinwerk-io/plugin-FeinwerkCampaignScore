@@ -9,7 +9,13 @@
 
 namespace Piwik\Plugins\FeinwerkCampaignScore\Ui;
 
+use Piwik\API\Request;
+use Piwik\Common;
+use Piwik\DataTable;
+use Piwik\Period\Range;
 use Piwik\Plugins\CoreVisualizations\Visualizations\JqplotGraph\Evolution;
+use Piwik\Site;
+use Piwik\Version;
 
 /**
  * Matomo's evolution graph for "Campaign Score over time" (Reports/GetScore.php), with no point for a period without
@@ -39,6 +45,48 @@ class ScoreEvolution extends Evolution
         } catch (\Throwable $e) {
             // Matomo's footer stays
         }
+    }
+
+    /**
+     * The graph starts at the first period with campaign visits: Matomo asks for that many periods, so its labels, the
+     * annotations and the limit under the graph agree. Only while the user has chosen no limit of their own, never for
+     * a comparison or a range; Matomo's default on any error.
+     */
+    public function beforeLoadDataTable()
+    {
+        try {
+            $period = (string) Common::getRequestVar('period', '', 'string');
+            $param = self::getLastNParamName($period);
+            if (!$this->isComparing() && in_array($period, ['day', 'week', 'month', 'year'], true)
+                && Common::getRequestVar($param, '', 'string') === '' && !isset($this->config->custom_parameters[$param])
+            ) {
+                $idSite = (int) Common::getRequestVar('idSite', 0, 'int');
+                $date = (string) Common::getRequestVar('date', 'today', 'string');
+                if ($idSite > 0 && strpos($date, ',') === false && !preg_match('/^(last|previous)\d+$/', $date)) {
+                    $lastN = self::getDefaultLastN($period);
+                    $types = Request::processRequest('Referrers.getReferrerType', [
+                        'idSite' => $idSite,
+                        'period' => $period,
+                        // @phpstan-ignore argument.type (Range needs the string "lastN", as Matomo's own Evolution passes it)
+                        'date' => Range::getRelativeToEndDate($period, 'last' . $lastN, $date, new Site($idSite)),
+                        'segment' => (string) Request::getRawSegmentFromRequest(),
+                        'filter_limit' => -1,
+                        'disable_generic_filters' => 1,
+                        'format_metrics' => 0,
+                        'totals' => 0,
+                    ], []);
+                    if ($types instanceof DataTable\Map) {
+                        // Matomo 5's limit control shows only its own numbers
+                        $choices = version_compare(Version::VERSION, '6.0.0-b1', '<') ? ScoreGaps::MATOMO5_LIMITS[$period] : [];
+                        $this->config->custom_parameters[$param] = ScoreGaps::shorterLastN($lastN, ScoreGaps::firstWithVisits($types), $choices);
+                    }
+                }
+            }
+        } catch (\Throwable $e) {
+            // Matomo's own number of periods
+        }
+
+        parent::beforeLoadDataTable();
     }
 
     public function getGraphData($dataTable, $properties)

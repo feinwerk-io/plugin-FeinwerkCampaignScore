@@ -12,7 +12,7 @@
     gap: 6px;
     margin: 6px 0 0;
     padding: 8px 0 2px;
-    border-top: 1px solid var(--theme-color-border-alternative, var(--theme-color-border, #e3e3e3));
+    border-top: 1px solid var(--theme-color-border, #e3e3e3);
     font-size: 12px;
     line-height: 1.4;
     color: var(--theme-color-text-lighter, #646464);

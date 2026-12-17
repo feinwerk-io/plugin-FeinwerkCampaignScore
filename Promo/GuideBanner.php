@@ -41,7 +41,7 @@ final class GuideBanner
      * @param bool $demo demo mode (PromoLine::demo()): × keeps it away for the browser session only
      * @return array{id: string, days: int, pauseDays: int, label: string, title: string, text: string, guideTitle: string,
      *     steps: list<array{title: string, text: string, url: string, download: bool}>, cta: string, url: string,
-     *     dismiss: string}|null
+     *     dismiss: string, demo: bool}|null
      */
     public static function variables(bool $shown, bool $embedded, ?float $score, ?string $exportUrl, string $language,
                                      callable $translate, bool $demo = false): ?array
@@ -87,7 +87,7 @@ final class GuideBanner
     public static function url(string $language): string
     {
         $urls = PromoLine::MESSAGES['campaigns']['urls'];
-        $base = $urls[$language === 'de' ? 'de' : 'en'] ?? $urls['en'];
+        $base = $urls[$language === 'de' ? 'de' : 'en'];
 
         return $base . (strpos($base, '?') !== false ? '&' : '?')
             . 'mtm_campaign=plugin-promo&mtm_source=' . PromoLine::PLUGIN . '&mtm_content=' . self::CONTENT;

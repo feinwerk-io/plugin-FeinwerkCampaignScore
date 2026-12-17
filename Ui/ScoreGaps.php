@@ -10,6 +10,7 @@
 namespace Piwik\Plugins\FeinwerkCampaignScore\Ui;
 
 use Piwik\DataTable;
+use Piwik\Plugins\FeinwerkCampaignScore\Data\CampaignReader;
 
 /**
  * Campaign Score over time: a period without campaign visits has no score, so the graph shows no point there instead of
@@ -22,6 +23,21 @@ final class ScoreGaps
 {
     /** the column of the report */
     public const COLUMN = 'score';
+
+    /** periods the graph keeps when it starts at the first campaign visits, so a single score still has a line to it */
+    public const MIN_POINTS = 2;
+
+    /**
+     * The numbers of periods Matomo 5's limit control under an evolution graph offers (dataTable.js, the same from 5.0
+     * to 5.14). It is a plain select that shows only these and shows the first one for any other number; Matomo 6
+     * shows any number.
+     */
+    public const MATOMO5_LIMITS = [
+        'day' => [8, 30, 60, 90, 180, 365, 500],
+        'week' => [4, 12, 26, 52, 104, 500],
+        'month' => [3, 6, 12, 24, 36, 120],
+        'year' => [3, 5, 10],
+    ];
 
     /**
      * Which points of the graph have no score: one entry per period of the Map, in its order.
@@ -85,6 +101,46 @@ final class ScoreGaps
         }
 
         return $graph;
+    }
+
+    /**
+     * The index of the first period with campaign visits in a Map of Referrers.getReferrerType (oldest first); null
+     * when none has any.
+     */
+    public static function firstWithVisits(DataTable\Map $types): ?int
+    {
+        $index = 0;
+        foreach ($types->getDataTables() as $period) {
+            if ($period instanceof DataTable && CampaignReader::campaignVisitsIn($period) > 0) {
+                return $index;
+            }
+            $index++;
+        }
+
+        return null;
+    }
+
+    /**
+     * How many periods the graph asks for so that it starts at the first period with campaign visits: a website that
+     * started with campaigns lately draws its line across the width, not as a dash at the right edge. At least
+     * MIN_POINTS; Matomo's default when none has campaign visits. With $choices (Matomo 5, MATOMO5_LIMITS) the number
+     * is rounded up to the next choice, never above $lastN, so the limit control shows the number the graph draws.
+     *
+     * @param int $lastN Matomo's default number of periods
+     * @param int|null $first firstWithVisits()
+     * @param int[] $choices the numbers the limit control can show, [] for any
+     */
+    public static function shorterLastN(int $lastN, ?int $first, array $choices = []): int
+    {
+        $shorter = $first === null ? $lastN : max(self::MIN_POINTS, $lastN - $first);
+        sort($choices);
+        foreach ($choices as $choice) {
+            if ($choice >= $shorter) {
+                return min((int) $choice, $lastN);
+            }
+        }
+
+        return $shorter;
     }
 
     /**
