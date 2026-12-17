@@ -211,9 +211,43 @@ final class ScoreCard
     }
 
     /**
-     * The index of the latest period before the selected one (the last entry) that has a score; null when none has.
+     * The years the empty card still looks at when no period up to today has a score: this year, then the last one,
+     * each as the first day of the year, without the year of the date shown (the card has looked at it already). Pure.
      *
-     * @param list<float|null> $scores oldest first, the selected period last
+     * @return list<string>
+     */
+    public static function recentYears(int $thisYear, int $shownYear): array
+    {
+        $years = [];
+        foreach ([$thisYear, $thisYear - 1] as $year) {
+            if ($year !== $shownYear) {
+                $years[] = sprintf('%04d-01-01', $year);
+            }
+        }
+
+        return $years;
+    }
+
+    /**
+     * The index of the latest period that has a score, the last one included; null when none has.
+     *
+     * @param array<int, float|null> $scores oldest first
+     */
+    public static function latestScored(array $scores): ?int
+    {
+        $scores = array_values($scores);
+        for ($i = count($scores) - 1; $i >= 0; $i--) {
+            if ($scores[$i] !== null) {
+                return $i;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * The index of the latest period before the last (the selected one) that has a score; null when none has.
+     *
+     * @param array<int, float|null> $scores oldest first, the selected period last
      */
     public static function lastScoredBefore(array $scores): ?int
     {

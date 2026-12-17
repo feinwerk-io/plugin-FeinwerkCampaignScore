@@ -165,6 +165,8 @@
     border: 1px solid var(--fwcs-outline, #858585);
     border-radius: 4px;
     text-decoration: none;
+    /* a long label that wraps stays centred under the centred sentence */
+    text-align: center;
 }
 
 .fwcs-card .fwcs-card__longer:hover,
@@ -1261,6 +1263,7 @@ body:has(.fwcs-card .fwcs-idpattern--card) .fwcs-findings .fwcs-row-single {
 /* and on the plugin's links, whose ring Matomo draws */
 [data-theme-mode="dark"] .fwcs-card__link:focus-visible,
 [data-theme-mode="dark"] .fwcs-card__downloads a:focus-visible,
+[data-theme-mode="dark"] .fwcs-card__email a:focus-visible,
 [data-theme-mode="dark"] .fwcs-card__export-alt:focus-visible,
 [data-theme-mode="dark"] .fwcs-card__mcr-link:focus-visible,
 [data-theme-mode="dark"] .fwcs-idpattern__link:focus-visible,
@@ -1271,6 +1274,7 @@ body:has(.fwcs-card .fwcs-idpattern--card) .fwcs-findings .fwcs-row-single {
 @media (prefers-color-scheme: dark) {
     [data-theme-mode="auto"] .fwcs-card__link:focus-visible,
     [data-theme-mode="auto"] .fwcs-card__downloads a:focus-visible,
+    [data-theme-mode="auto"] .fwcs-card__email a:focus-visible,
     [data-theme-mode="auto"] .fwcs-card__export-alt:focus-visible,
     [data-theme-mode="auto"] .fwcs-card__mcr-link:focus-visible,
     [data-theme-mode="auto"] .fwcs-idpattern__link:focus-visible,

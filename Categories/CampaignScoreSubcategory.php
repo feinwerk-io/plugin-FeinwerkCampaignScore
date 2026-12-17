@@ -21,6 +21,8 @@ class CampaignScoreSubcategory extends Subcategory
 
     protected $categoryId = 'Referrers_Referrers';
     protected $id = self::ID;
+    // Matomo sorts subcategories by this number; .5 puts the report right after Campaigns
+    // @phpstan-ignore property.defaultValue (Matomo compares the order as a number, a float works at every version)
     protected $order = 20.5;
 
     public function getHelp()

@@ -482,9 +482,8 @@
     }
 }
 
-/* phones, and the banner beside the card on narrower screens (1001 to 1250px, about 330px of room): the picture above
-   the text, so the text gets the full width */
-@media (max-width: 600px), (min-width: 1001px) and (max-width: 1250px) {
+/* phones: the picture above the text, so the text gets the full width */
+@media (max-width: 600px) {
     .fwcs-banner__head {
         flex-direction: column;
         gap: 12px;
@@ -494,6 +493,57 @@
         flex: none;
         width: 160px;
         max-width: 100%;
+    }
+}
+
+/* beside the card on narrower screens (1001 to 1250px, about 330px of room): the picture as a small tile beside label
+   and title, the text below across the full width, so the banner stays about as tall as at full width */
+@media (min-width: 1001px) and (max-width: 1250px) {
+    .fwcs-banner__head {
+        display: grid;
+        grid-template-columns: 72px minmax(0, 1fr);
+        column-gap: 12px;
+        /* the head's gap of 16px would also part label and title */
+        row-gap: 0;
+        align-items: center;
+    }
+
+    .fwcs-banner__intro {
+        display: contents;
+    }
+
+    .fwcs-banner__art {
+        grid-column: 1;
+        grid-row: 1 / span 2;
+        align-self: start;
+        width: 72px;
+        border-radius: 4px;
+        box-shadow: none;
+    }
+
+    .fwcs-banner .fwcs-banner__label,
+    .fwcs-banner .fwcs-banner__title,
+    .fwcs-banner .fwcs-premium__price {
+        grid-column: 2;
+    }
+
+    .fwcs-banner .fwcs-banner__label {
+        align-self: end;
+        margin-bottom: 2px;
+    }
+
+    .fwcs-banner .fwcs-banner__title {
+        margin-bottom: 0;
+    }
+
+    .fwcs-banner__head .fwcs-banner__text {
+        grid-column: 1 / -1;
+        margin-top: 10px;
+    }
+
+    /* a paid plugin's letter in proportion to the small tile */
+    .fwcs-banner__art .fwcs-premium__monogram {
+        font-size: 24px;
     }
 }
 

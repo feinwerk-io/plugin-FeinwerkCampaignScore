@@ -1,5 +1,16 @@
 # Changelog
 
+## 5.28.0
+
+- The banner for the paid Feinwerk plugins shows nothing when the store has nothing left to recommend for this Matomo, instead of a built-in list, and takes turns among all of the store's recommendations (with a current Feinwerk Marketplace Connector).
+- Quotation marks as each language writes them: «…» in Italian, and French with a no-break space inside the guillemets everywhere.
+- The line above the feedback row uses Matomo's current border colour.
+- An empty score card for a website that has campaign visits after the date shown leads to its latest period with campaign visits, or to this or last year, named with its number, when they are older; only a website without campaign visits in that time gets "Build a campaign link".
+- Without Marketing Campaigns Reporting, the settings that take effect only with it no longer sit under a checkbox: they show, last and with a note, only where they hold a value of their own. No switch is stored for this any more.
+- "Campaign Score over time" starts at the first period with campaign visits, or a little earlier at the next number of periods the limit under the graph offers, so a website that started with campaigns lately gets a line across the graph instead of a dash at its right edge; a limit chosen under the graph still applies.
+- Beside the score card on screens from 1001 to 1250 pixels wide, the banner shows its picture as a small tile beside its title, with the text below across the full width, so it is no taller than at full width.
+- The weekly email answers in its heading: "Campaign Score: 78.1 %". For a period without campaign visits that could be checked, Matomo's own "There is no data for this report." stands under the heading instead of a table that reads 0.
+
 ## 5.27.0
 
 - Where room is short, "Campaign Score of all websites" is a list of two lines: the website with its score on the right, and a quiet line with its campaign visits and findings under the name. No column headers, so nothing is cut off in any language.

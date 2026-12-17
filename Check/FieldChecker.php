@@ -172,10 +172,9 @@ final class FieldChecker
         if (!ValueRules::isClean($value)) {
             return new Finding(Finding::FORMAT, $field, $group, $visits, self::cleanForm($field, $value, $convention), [], false, 0.0, $key);
         }
-        if (!empty($profile['separator'])) {
-            if ($convention->separatorFix($value) !== null) {
-                return new Finding(Finding::SEPARATOR, $field, $group, $visits, self::cleanForm($field, $value, $convention), [], false, 0.0, $key);
-            }
+        // every field with the format check also checks the separator (PROFILES)
+        if ($convention->separatorFix($value) !== null) {
+            return new Finding(Finding::SEPARATOR, $field, $group, $visits, self::cleanForm($field, $value, $convention), [], false, 0.0, $key);
         }
         return null;
     }

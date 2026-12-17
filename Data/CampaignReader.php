@@ -236,7 +236,7 @@ final class CampaignReader
 
     /**
      * @param list<int> $idSites
-     * @return array<string, DataTable> keyed by website ID
+     * @return array<int|string, DataTable> keyed by website ID
      */
     private static function bySite(DataTable\DataTableInterface $table, array $idSites): array
     {

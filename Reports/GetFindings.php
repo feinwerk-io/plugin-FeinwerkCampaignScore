@@ -116,8 +116,11 @@ class GetFindings extends Report
         $view->config->show_export_as_rss_feed = false;
         // row actions: Matomo's segmented visitor log (rows carry a segment) and, for admins, "accept value"
         // (javascripts/accept.js); row evolution makes no sense for findings
-        $view->config->disable_row_evolution = true;
-        $view->config->disable_row_actions = false;
+        // only the table has these switches (another view would get them as undeclared properties)
+        if ($view->config instanceof \Piwik\Plugins\CoreVisualizations\Visualizations\HtmlTable\Config) {
+            $view->config->disable_row_evolution = true;
+            $view->config->disable_row_actions = false;
+        }
         $idSite = Common::getRequestVar('idSite', 0, 'int');
         // embedded tables (Widgetize, disableLink) have no session to save with: no buttons there
         $canAccept = $idSite > 0 && Piwik::isUserHasAdminAccess($idSite)
@@ -324,7 +327,9 @@ class GetFindings extends Report
         };
 
         if ($view instanceof HtmlTable) {
-            $view->config->show_totals_row = false;
+            if ($view->config instanceof \Piwik\Plugins\CoreVisualizations\Visualizations\HtmlTable\Config) {
+                $view->config->show_totals_row = false;
+            }
             // the link with the mark of Feinwerk Campaigns in place of the tip line
             $view->config->show_footer_message = FeedbackBar::forReport(FeedbackBar::TOPIC_REPORT, $view, $idSite)
                 . FooterLink::forReport($view);
@@ -420,7 +425,7 @@ class GetFindings extends Report
         $types = array_values(array_unique(array_filter(array_map(
             'trim',
             explode(',', (string) Common::getRequestVar('findingType', '', 'string'))
-        ), 'strlen')));
+        ), [self::class, 'notEmpty'])));
         foreach ($types as $type) {
             if (!in_array($type, Finding::TYPES, true)) {
                 return [];
@@ -522,5 +527,11 @@ class GetFindings extends Report
         } catch (\Throwable $e) {
             return null;
         }
+    }
+
+    /** For array_filter: a value that is not the empty string ("0" stays). */
+    private static function notEmpty(string $item): bool
+    {
+        return $item !== '';
     }
 }

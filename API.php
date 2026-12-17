@@ -948,7 +948,7 @@ class API extends \Piwik\Plugin\API
         if (!is_scalar($findingType) && $findingType !== null) {
             throw new InvalidInputException(ApiErrors::badValue('findingType', '', implode(', ', Finding::TYPES), $translate));
         }
-        $types = array_values(array_unique(array_filter(array_map('trim', explode(',', (string) $findingType)), 'strlen')));
+        $types = array_values(array_unique(array_filter(array_map('trim', explode(',', (string) $findingType)), [self::class, 'notEmpty'])));
         foreach ($types as $type) {
             if (!in_array($type, Finding::TYPES, true)) {
                 throw new InvalidInputException(ApiErrors::badValue('findingType', $type, implode(', ', Finding::TYPES), $translate));
@@ -967,7 +967,7 @@ class API extends \Piwik\Plugin\API
     {
         $list = is_array($values) ? $values : preg_split('/\r\n|\r|\n/', (string) $values);
 
-        return array_values(array_filter(array_map('trim', array_map('strval', $list ?: [])), 'strlen'));
+        return array_values(array_filter(array_map('trim', array_map('strval', $list ?: [])), [self::class, 'notEmpty']));
     }
 
     /**
@@ -1111,5 +1111,11 @@ class API extends \Piwik\Plugin\API
             $tables->deleteAll($before);
         }
         return $entries;
+    }
+
+    /** For array_filter: a value that is not the empty string ("0" stays). */
+    private static function notEmpty(string $item): bool
+    {
+        return $item !== '';
     }
 }
