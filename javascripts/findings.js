@@ -281,3 +281,42 @@
         }
     });
 })();
+
+/*
+ * The empty score card in a dashboard widget: its link to another period (data-fwcs-period, data-fwcs-date) changes the
+ * dashboard's period as Matomo's period selector does, so the user stays on the dashboard. A click with a modifier key
+ * or the middle button, a widget outside a dashboard and a Matomo without its URL helper follow the link's address to
+ * the report page. Plain script without a build, for Matomo 5.0 to 6.x.
+ */
+(function () {
+    'use strict';
+
+    var COMPARE_DATE_PARAMS = ['comparePeriods', 'comparePeriodType', 'compareDates'];
+
+    document.addEventListener('click', function (event) {
+        var link = event.target && event.target.closest ? event.target.closest('a.fwcs-card__longer[data-fwcs-period]') : null;
+        if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+            return;
+        }
+        var url = window.CoreHome && window.CoreHome.MatomoUrl;
+        if (!url || !url.hashParsed || typeof url.updateLocation !== 'function' || !link.closest('#dashboardWidgetsArea')
+            || !window.piwikHelper || typeof window.piwikHelper.isReportingPage !== 'function' || !window.piwikHelper.isReportingPage()
+        ) {
+            return;
+        }
+        var hash = url.hashParsed.value || {};
+        var params = {};
+        Object.keys(hash).forEach(function (key) {
+            if (COMPARE_DATE_PARAMS.indexOf(key) === -1) {
+                params[key] = hash[key];
+            }
+        });
+        params.period = link.getAttribute('data-fwcs-period');
+        params.date = link.getAttribute('data-fwcs-date');
+        if (!params.period || !params.date) {
+            return;
+        }
+        event.preventDefault();
+        url.updateLocation(params);
+    });
+}());

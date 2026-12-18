@@ -105,6 +105,9 @@ class GetScore extends Report
         if ($view instanceof Evolution) {
             $view->config->y_axis_unit = '%';
             $view->config->show_series_picker = false;
+            // the score's one row by position, not by its label: the series keeps the name "Campaign Score" (with the
+            // label as its row Matomo would name it "campaign_score (Campaign Score)"), also when comparing periods
+            $view->config->rows_to_display = [false];
         }
     }
 }

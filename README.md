@@ -237,7 +237,8 @@ switch the aliases off.
 
 ## API
 
-- `FeinwerkCampaignScore.getScore`: the score in percent (`score`), the score of the previous period
+- `FeinwerkCampaignScore.getScore`: the row's `label` (always `campaign_score`, by which Matomo's comparison of periods
+  finds it), the score in percent (`score`), the score of the previous period
   (`previous_score`, for a single period) and the basis (`clean_visits`, `checked_visits`, `campaign_visits`,
   `unchecked_visits`), `with_source_medium`, the clean share of each field (`score_name`, `score_source`,
   `score_medium`), the number of `findings` and the findings fixed since the previous period (`fixed_findings`) and the

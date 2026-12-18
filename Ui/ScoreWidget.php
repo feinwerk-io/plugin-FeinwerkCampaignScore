@@ -176,42 +176,53 @@ final class ScoreWidget
         // Campaign URL Builder)
         $view->longerPeriodUrl = '';
         $view->longerPeriodLabel = '';
+        // the period and date the link leads to (not for the URL builder): in a dashboard widget the link changes the
+        // dashboard's period instead of leaving for the report page (javascripts/findings.js)
+        $view->longerPeriodTarget = null;
         if (!$embedded && empty($card['hasData']) && !($scoreRow && (int) $scoreRow->getColumn('campaign_visits') > 0)
             && strpos($date, ',') === false && !preg_match('/^(last|previous)\d+$/', $date)
         ) {
             $last = $history !== null ? ScoreCard::lastScoredBefore($history['scores']) : null;
             if ($last !== null && ($history['dates'][$last] ?? '') !== '') {
-                $view->longerPeriodUrl = self::reportUrl($idSite, $period, $history['dates'][$last], $params['segment']);
-                $view->longerPeriodLabel = Piwik::translate('FeinwerkCampaignScore_ScoreShowLastPeriod');
+                self::offer($view, $idSite, $period, $history['dates'][$last], $params['segment'], self::showPeriodLabel($period, $history['dates'][$last]));
             } else {
+                $timezone = (string) Site::getTimezoneFor($idSite);
                 $longer = ScoreCard::longerPeriodWithVisits($period, static function (string $longer) use ($idSite, $date, $params): bool {
                     return self::hasCampaignVisits($idSite, $longer, $date, $params['segment']);
                 });
-                if ($longer !== null) {
-                    $view->longerPeriodUrl = self::reportUrl($idSite, $longer, $date, $params['segment']);
-                    $view->longerPeriodLabel = Piwik::translate(
+                // the latest period up to today with a score: for a year whose campaign visits come after the date shown
+                // (the periods before it had none), and where neither the month nor the year has any
+                $looksLater = $longer === 'year' || ($longer === null && $params['segment'] === '');
+                $later = $looksLater ? self::latestUpToToday($idSite, $period, $params['segment'], $history, $timezone) : null;
+                $laterPeriod = $period;
+                // where neither the month nor the year of the date shown has campaign visits: this or last year with
+                // them (two small reads), the fallback after the periods up to today
+                $year = $longer === null && $params['segment'] === '' && $later === null && $period !== 'year'
+                    ? self::recentYearWithVisits($idSite, $date, $timezone)
+                    : null;
+                // a day view looks back only SPARK_PERIODS days: then the latest month with a score up to today, which
+                // says more than the whole year (not read where neither the year shown nor this or last year has any)
+                if ($looksLater && $later === null && $period === 'day' && ($longer === 'year' || $year !== null)) {
+                    $later = self::latestUpToToday($idSite, 'month', $params['segment'], null, $timezone);
+                    $laterPeriod = 'month';
+                }
+                if ($longer === 'year' && ScoreCard::laterInSameYear($later, self::yearOf($date, $timezone))) {
+                    // the same unit as the period shown (or the month for a day) says more than the whole year
+                    self::offer($view, $idSite, $laterPeriod, (string) $later, $params['segment'], self::showPeriodLabel($laterPeriod, (string) $later));
+                } elseif ($longer !== null) {
+                    self::offer($view, $idSite, $longer, $date, $params['segment'], Piwik::translate(
                         $longer === 'year' ? 'FeinwerkCampaignScore_ScoreShowYear' : 'FeinwerkCampaignScore_ScoreShowMonth'
-                    );
+                    ));
                 } elseif ($params['segment'] === '') {
                     // under a segment the segment may be the reason, not missing campaign links. A website with
                     // campaign visits after the date shown (it started later) gets one click to its latest period with
                     // them, else to this or last year when it has any; only a website without any in that time gets
                     // the URL builder
-                    $timezone = (string) Site::getTimezoneFor($idSite);
-                    // the periods up to today, unless the date shown is in today's period: then they were read above
-                    $later = $history !== null && $history['dates'] !== []
-                        && self::periodStart($period, 'today', $timezone) === $history['dates'][count($history['dates']) - 1]
-                        ? null
-                        : self::history($idSite, $period, 'today', '');
-                    $latest = $later !== null ? ScoreCard::latestScored($later['scores']) : null;
-                    $year = $latest === null && $period !== 'year' ? self::recentYearWithVisits($idSite, $date, $timezone) : null;
-                    if ($latest !== null && ($later['dates'][$latest] ?? '') !== '') {
-                        $view->longerPeriodUrl = self::reportUrl($idSite, $period, $later['dates'][$latest], '');
-                        $view->longerPeriodLabel = Piwik::translate('FeinwerkCampaignScore_ScoreShowLastPeriod');
+                    if ($later !== null) {
+                        self::offer($view, $idSite, $laterPeriod, $later, '', self::showPeriodLabel($laterPeriod, $later));
                     } elseif ($year !== null) {
-                        $view->longerPeriodUrl = self::reportUrl($idSite, 'year', $year, '');
                         // another year than the date shown: the label names it
-                        $view->longerPeriodLabel = Piwik::translate('FeinwerkCampaignScore_ScoreShowYearOf', [substr($year, 0, 4)]);
+                        self::offer($view, $idSite, 'year', $year, '', Piwik::translate('FeinwerkCampaignScore_ScoreShowYearOf', [substr($year, 0, 4)]));
                     } else {
                         $view->longerPeriodUrl = self::reportUrl($idSite, $period, $date, '', self::URL_BUILDER);
                         $view->longerPeriodLabel = Piwik::translate('FeinwerkCampaignScore_BuildCampaignLink');
@@ -419,6 +430,74 @@ final class ScoreWidget
             return ['exists' => $existing !== null, 'manageUrl' => EmailReport::manageUrl($idSite)];
         } catch (\Throwable $e) {
             return null;
+        }
+    }
+
+    /**
+     * The label of the empty card's link to one period: it names the period in the user's language ("Show November
+     * 2026", "Show the week of Nov 16, 2026", "Show Nov 22, 2026", "Show the year 2026"), so the target is known before
+     * the click; the general "Show the last period with campaign visits" where Matomo cannot name it.
+     */
+    private static function showPeriodLabel(string $period, string $date): string
+    {
+        try {
+            $start = Period\Factory::build($period, Date::factory($date))->getDateStart();
+            // the date stays on one line where the label wraps ("16 nov. 2026")
+            $whole = static function (string $text): string {
+                return str_replace(' ', "\u{00A0}", $text);
+            };
+            switch ($period) {
+                case 'day':
+                    return Piwik::translate('FeinwerkCampaignScore_ScoreShowDayOf', [$whole($start->getLocalized(Date::DATE_FORMAT_SHORT, false))]);
+                case 'week':
+                    // the week's first day: Matomo's name of a week is a range with a dash
+                    return Piwik::translate('FeinwerkCampaignScore_ScoreShowWeekOf', [$whole($start->getLocalized(Date::DATE_FORMAT_SHORT, false))]);
+                case 'month':
+                    return Piwik::translate('FeinwerkCampaignScore_ScoreShowMonthOf', [$whole($start->getLocalized(Date::DATE_FORMAT_MONTH_LONG, false))]);
+                case 'year':
+                    return Piwik::translate('FeinwerkCampaignScore_ScoreShowYearOf', [$start->toString('Y')]);
+            }
+        } catch (\Throwable $e) {
+            // the general label
+        }
+
+        return Piwik::translate('FeinwerkCampaignScore_ScoreShowLastPeriod');
+    }
+
+    /** The empty card's one link to a report period: its address, label and target period and date. */
+    private static function offer(View $view, int $idSite, string $period, string $date, string $segment, string $label): void
+    {
+        $view->longerPeriodUrl = self::reportUrl($idSite, $period, $date, $segment);
+        $view->longerPeriodLabel = $label;
+        $view->longerPeriodTarget = ['period' => $period, 'date' => $date];
+    }
+
+    /**
+     * The start date (Y-m-d) of the latest period up to today that has a score, in the unit of the period shown; null
+     * when none of the SPARK_PERIODS up to today has one. The periods up to today are not read again when the date shown
+     * is in today's period: then they are $history, read above.
+     *
+     * @param array{scores: array<int, float|null>, dates: array<int, string>}|null $history the periods up to the date shown
+     */
+    private static function latestUpToToday(int $idSite, string $period, string $segment, ?array $history, string $timezone): ?string
+    {
+        $later = $history !== null && $history['dates'] !== []
+            && self::periodStart($period, 'today', $timezone) === $history['dates'][count($history['dates']) - 1]
+            ? $history
+            : self::history($idSite, $period, 'today', $segment);
+        $latest = $later !== null ? ScoreCard::latestScored($later['scores']) : null;
+        $start = $latest !== null ? ($later['dates'][$latest] ?? '') : '';
+
+        return $start !== '' ? $start : null;
+    }
+
+    /** The year of the date in the website's timezone; 0 when the date cannot be read. */
+    private static function yearOf(string $date, string $timezone): int
+    {
+        try {
+            return (int) PreviousPeriod::date($date, $timezone)->toString('Y');
+        } catch (\Throwable $e) {
+            return 0;
         }
     }
 

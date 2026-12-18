@@ -128,9 +128,8 @@
     line-height: 1;
 }
 
-.fwcs-split .fwcs-sparkline {
-    width: 168px;
-    height: 40px;
+.fwcs-split .fwcs-card svg.fwcs-sparkline {
+    max-width: 168px;
 }
 
 .fwcs-split .fwcs-card__text {

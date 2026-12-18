@@ -153,13 +153,27 @@ final class ScoreAlert
             unset($processedReports[$scoreIndex]['columns'][$column]);
             $row->deleteColumn($column);
         }
+        $heading = self::heading($score, $previous, $translate, $formatNumber);
+        // for people the section says each number once (CSV and TSV keep every column): the score's row goes where the
+        // heading carries the score, and without Marketing Campaigns Reporting the campaign name is the only field that
+        // is scored, so its clean share is the score again
+        if ($row && $formatScore !== null && $score !== null) {
+            $names = $processedReports[$scoreIndex]['columns'] ?? [];
+            $repeats = $heading === null ? ['score'] : [];
+            if (!array_key_exists('score_source', $names) && !array_key_exists('score_medium', $names)) {
+                $repeats[] = 'score_name';
+            }
+            foreach ($repeats as $column) {
+                unset($processedReports[$scoreIndex]['columns'][$column]);
+                $row->deleteColumn($column);
+            }
+        }
         foreach ($row && $formatScore !== null ? self::SCORE_COLUMNS : [] as $column) {
             $value = $row->getColumn($column);
             if (is_numeric($value)) {
                 $row->setColumn($column, $formatScore((float) $value));
             }
         }
-        $heading = self::heading($score, $previous, $translate, $formatNumber);
         if ($heading === null) {
             // for people the heading answers first: "Campaign Score: 78.1 %". Without a score (no campaign visits, or
             // none that could be checked) the section keeps its name and its table no row, so Matomo writes its own

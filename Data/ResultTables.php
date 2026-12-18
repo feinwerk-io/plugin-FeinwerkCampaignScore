@@ -20,14 +20,21 @@ use Piwik\Plugins\FeinwerkCampaignScore\Check\Result;
 final class ResultTables
 {
     /**
-     * One row: the score in percent (left out when there is none) and its basis.
+     * The label of the score's one row. Matomo's comparison of periods finds a row of a plain table by its label (only
+     * a DataTable\Simple, whose JSON is an object instead of a list, is matched without one): without a label every
+     * compared period showed 0 %.
+     */
+    public const SCORE_LABEL = 'campaign_score';
+
+    /**
+     * One row: the label SCORE_LABEL, the score in percent (left out when there is none) and its basis.
      *
      * @param bool $withFindings false for several periods: they are read for the score only (findings of campaign
      *        name, source and medium alone would be a misleading count)
      */
     public static function score(Result $result, bool $withFindings = true): DataTable
     {
-        $columns = [];
+        $columns = ['label' => self::SCORE_LABEL];
         if ($result->score !== null) {
             $columns['score'] = round($result->score * 100, 1);
         }

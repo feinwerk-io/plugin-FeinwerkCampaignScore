@@ -189,8 +189,18 @@
 }
 
 .fwcs-sparkline {
-    flex: none;
     color: var(--theme-color-text-lighter, #646464);
+}
+
+/* beside the score also where room is short: from 72px it grows to its full width, so it only wraps under the score
+   where not even 72px are left (its height follows its width). The minimum is set: the svg's width attribute would
+   otherwise keep it at 120px */
+.fwcs-card svg.fwcs-sparkline {
+    flex: 1 1 72px;
+    min-width: 72px;
+    max-width: 120px;
+    height: auto;
+    aspect-ratio: 120 / 28;
 }
 
 /* the dots at the edge stay whole: Matomo's svg:not(:root) { overflow: hidden } weighs more than one class */
@@ -345,6 +355,11 @@
 }
 
 /* the dashboard widget's content in line with the widget title */
+.fwcs-card--widget .fwcs-card__head {
+    /* a 241px dashboard column keeps the sparkline beside a score such as "100 %" */
+    gap: 12px;
+}
+
 .fwcs-card--widget {
     padding-left: 20px;
     padding-right: 20px;
