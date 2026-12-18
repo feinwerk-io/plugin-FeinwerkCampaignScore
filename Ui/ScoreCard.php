@@ -18,6 +18,8 @@ final class ScoreCard
     /** size of the sparkline in the card (SVG viewBox) */
     public const SPARK_WIDTH = 120;
     public const SPARK_HEIGHT = 28;
+    /** the fewest scores the sparkline draws */
+    public const SPARK_MIN_SCORES = 3;
 
     /** how many of the largest findings the card's next step counts */
     public const NEXT_STEP = 3;
@@ -166,7 +168,9 @@ final class ScoreCard
      * The sparkline (SVG path data) for the scores of the last periods, oldest first, on a fixed scale from 0 to 100
      * percent. Every period keeps its place: "line" joins neighbouring scores, "gaps" bridges periods without a score
      * (drawn faint and dotted), and a score with no neighbour is a dot (a segment of length 0 with round line caps).
-     * Null with fewer than two scores.
+     * Null with fewer than SPARK_MIN_SCORES scores: two read as a lone dash beside the score, not as a trend. The line
+     * starts at the first period with a score and spans the whole width, as the graph does: periods before it (a
+     * website that started with campaigns lately) would push a few points into the right edge.
      *
      * @param list<float|null> $scores percent
      * @return array{line: string, gaps: string, dots: list<array{x: string, y: string}>}|null dots: every score, the
@@ -175,6 +179,9 @@ final class ScoreCard
     public static function sparkline(array $scores): ?array
     {
         $scores = array_values($scores);
+        while ($scores !== [] && $scores[0] === null) {
+            array_shift($scores);
+        }
         $count = count($scores);
         $points = [];
         foreach ($scores as $i => $score) {
@@ -184,7 +191,7 @@ final class ScoreCard
                 $points[$i] = self::number($x) . ',' . self::number($y);
             }
         }
-        if (count($points) < 2) {
+        if (count($points) < self::SPARK_MIN_SCORES) {
             return null;
         }
         $line = '';
@@ -208,6 +215,15 @@ final class ScoreCard
             $dots[] = ['x' => $x, 'y' => $y];
         }
         return ['line' => $line, 'gaps' => $gaps, 'dots' => $dots];
+    }
+
+    /**
+     * Whether the latest period with a score up to today (its start date Y-m-d) lies in the year of the date shown: then
+     * the empty card offers that period, in the unit shown, instead of the whole year. Pure.
+     */
+    public static function laterInSameYear(?string $laterStart, int $shownYear): bool
+    {
+        return $laterStart !== null && $shownYear > 0 && (int) substr($laterStart, 0, 4) === $shownYear;
     }
 
     /**

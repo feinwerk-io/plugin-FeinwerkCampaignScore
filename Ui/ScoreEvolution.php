@@ -35,6 +35,12 @@ class ScoreEvolution extends Evolution
     public const FOOTER_ICON = 'icon-evolution';
     public const FOOTER_ICON_TITLE = 'General_EvolutionOverPeriod';
 
+    /**
+     * @var bool whether the user's own limit (chosen under the graph, or remembered by Matomo) sets the number of
+     *           periods: then the graph keeps its grid, because Matomo shows the limit control only under a graph
+     */
+    private $ownLimit = false;
+
     public function beforeRender()
     {
         parent::beforeRender();
@@ -57,9 +63,8 @@ class ScoreEvolution extends Evolution
         try {
             $period = (string) Common::getRequestVar('period', '', 'string');
             $param = self::getLastNParamName($period);
-            if (!$this->isComparing() && in_array($period, ['day', 'week', 'month', 'year'], true)
-                && Common::getRequestVar($param, '', 'string') === '' && !isset($this->config->custom_parameters[$param])
-            ) {
+            $this->ownLimit = Common::getRequestVar($param, '', 'string') !== '' || isset($this->config->custom_parameters[$param]);
+            if (!$this->isComparing() && in_array($period, ['day', 'week', 'month', 'year'], true) && !$this->ownLimit) {
                 $idSite = (int) Common::getRequestVar('idSite', 0, 'int');
                 $date = (string) Common::getRequestVar('date', 'today', 'string');
                 if ($idSite > 0 && strpos($date, ',') === false && !preg_match('/^(last|previous)\d+$/', $date)) {
@@ -89,15 +94,38 @@ class ScoreEvolution extends Evolution
         parent::beforeLoadDataTable();
     }
 
+    /**
+     * Where no period of the range has a score (no campaign visits that could be checked), Matomo's one line "There is
+     * no data for this report." instead of a grid of empty periods. Only for Matomo's own number of periods: Matomo
+     * shows the limit control only under a graph, so where the user has chosen a limit the grid stays and the range can
+     * still be changed. A comparison keeps Matomo's graph.
+     */
+    protected function isThereDataToDisplay()
+    {
+        try {
+            if (!$this->ownLimit && !$this->isComparing() && ScoreGaps::noneScored(ScoreGaps::missing($this->dataTable))) {
+                return false;
+            }
+        } catch (\Throwable $e) {
+            // Matomo's own decision
+        }
+
+        return parent::isThereDataToDisplay();
+    }
+
     public function getGraphData($dataTable, $properties)
     {
         $graph = parent::getGraphData($dataTable, $properties);
         try {
-            if ($this->isComparing() || !is_array($graph)) {
+            if (!is_array($graph)) {
                 return $graph;
             }
 
             $label = $properties['translations'][ScoreGaps::COLUMN] ?? null;
+            if ($this->isComparing()) {
+                // each compared series without a point where its period has no score (Matomo would draw 0 %)
+                return is_string($label) ? ScoreGaps::applyCompared($graph, ScoreGaps::missingCompared($dataTable, $label)) : $graph;
+            }
 
             return ScoreGaps::apply($graph, ScoreGaps::missing($dataTable), is_string($label) ? $label : null);
         } catch (\Throwable $e) {

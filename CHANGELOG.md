@@ -1,5 +1,15 @@
 # Changelog
 
+## 6.24.0
+
+- Comparing periods: "Campaign Score over time" and the API show the score of every compared period instead of 0 %, and the graph leaves a gap where a period has no score, as it does without a comparison, also where one range has fewer periods than the other (30 days against 31). The extra periods of a longer compared range have no point. The API's score row carries the label campaign_score, by which Matomo finds it.
+- An empty score card leads to the latest period with a score up to today in the unit shown (one of the last eight; where the year shown has campaign visits, only within that year) before the whole year; a day view without such a day goes to the latest of the last eight months with a score. Its link names the period it leads to, for example "Show November 2026" instead of "Show the last period with campaign visits".
+- The small line beside the score shows from three periods with a score on (two read as a lone dash), starts at the first period with a score and spans its whole width, and stays beside the score on narrow screens, getting shorter instead of moving to a line of its own.
+- The weekly email's score section says each number once: no "Campaign Score" row under a heading that already gives the score, and without Marketing Campaigns Reporting no "Clean campaign names" row, which is the score again. CSV and TSV attachments keep every column.
+- The weekly email's alert heading is short enough for one line in a 600 pixel reading pane in every language: "Campaign Score: -11 points" instead of "Campaign Score fell by 11 points".
+- On the dashboard, the empty score card's link to another period changes the dashboard's period, as Matomo's period selector does, instead of opening the report page.
+- "Campaign Score over time" shows Matomo's one line "There is no data for this report." where no period of its usual range has a score, instead of an empty grid. Where a user has chosen a limit under the graph, the graph and its limit stay, so the range can still be changed.
+
 ## 6.23.0
 
 - The banner for the paid Feinwerk plugins shows nothing when the store has nothing left to recommend for this Matomo, instead of a built-in list, and takes turns among all of the store's recommendations (with a current Feinwerk Marketplace Connector).

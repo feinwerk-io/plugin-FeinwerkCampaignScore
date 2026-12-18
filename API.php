@@ -59,7 +59,8 @@ class API extends \Piwik\Plugin\API
      * Returns the Campaign Score of one website and period: the share of campaign visits with clean campaign values. Use
      * it for "how clean is our campaign tracking", and with date=lastN for the trend.
      *
-     * Columns: score (percent 0 to 100, one decimal; missing when the period has no checkable campaign visits),
+     * Columns: label (always campaign_score, the row's name, by which Matomo's comparison of periods finds it), score
+     * (percent 0 to 100, one decimal; missing when the period has no checkable campaign visits),
      * previous_score (the period before, for a single period), clean_visits, checked_visits, campaign_visits,
      * unchecked_visits (visits in rows grouped as "Others", masked values, visits Marketing Campaigns Reporting has no
      * values for), with_source_medium (1 when source and medium are checked, that is with Marketing Campaigns Reporting),
