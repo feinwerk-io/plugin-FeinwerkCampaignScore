@@ -43,6 +43,9 @@ use Piwik\View;
  */
 final class ScoreWidget
 {
+    /** cuts the percentage out of the translated target line (a private-use character, never in a translation) */
+    private const SCORE_MARK = "\u{E000}";
+
     public const TOP_PROBLEMS = 3;
     /** periods in the sparkline, the selected one included */
     public const SPARK_PERIODS = 8;
@@ -179,65 +182,17 @@ final class ScoreWidget
         // the period and date the link leads to (not for the URL builder): in a dashboard widget the link changes the
         // dashboard's period instead of leaving for the report page (javascripts/findings.js)
         $view->longerPeriodTarget = null;
-        // the target's score where it is known ("November 2026: 67 %")
-        $view->longerPeriodScore = '';
-        if (!$embedded && empty($card['hasData']) && !($scoreRow && (int) $scoreRow->getColumn('campaign_visits') > 0)
-            && strpos($date, ',') === false && !preg_match('/^(last|previous)\d+$/', $date)
-        ) {
-            $last = $history !== null ? ScoreCard::lastScoredBefore($history['scores']) : null;
-            if ($last !== null && ($history['dates'][$last] ?? '') !== '') {
-                self::offer($view, $idSite, $period, $history['dates'][$last], $params['segment'], self::showPeriodLabel($period, $history['dates'][$last]), $history['scores'][$last] ?? null);
-            } else {
-                $timezone = (string) Site::getTimezoneFor($idSite);
-                $longer = ScoreCard::longerPeriodWithVisits($period, static function (string $longer) use ($idSite, $date, $params): bool {
-                    return self::hasCampaignVisits($idSite, $longer, $date, $params['segment']);
-                });
-                // the latest period up to today with a score: for a year whose campaign visits come after the date shown
-                // (the periods before it had none), and where neither the month nor the year has any
-                $looksLater = $longer === 'year' || ($longer === null && $params['segment'] === '');
-                $hit = $looksLater ? self::latestUpToToday($idSite, $period, $params['segment'], $history, $timezone) : null;
-                $later = $hit['date'] ?? null;
-                $laterPeriod = $period;
-                // where neither the month nor the year of the date shown has campaign visits: this or last year with
-                // them (two small reads), the fallback after the periods up to today
-                $year = $longer === null && $params['segment'] === '' && $later === null && $period !== 'year'
-                    ? self::recentYearWithVisits($idSite, $date, $timezone)
-                    : null;
-                // a day view looks back only SPARK_PERIODS days: then the latest month with a score up to today, which
-                // says more than the whole year (not read where neither the year shown nor this or last year has any)
-                if ($looksLater && $later === null && $period === 'day' && ($longer === 'year' || $year !== null)) {
-                    $hit = self::latestUpToToday($idSite, 'month', $params['segment'], null, $timezone);
-                    $later = $hit['date'] ?? null;
-                    $laterPeriod = 'month';
-                }
-                if ($longer === 'year' && ScoreCard::laterInSameYear($later, self::yearOf($date, $timezone))) {
-                    // the same unit as the period shown (or the month for a day) says more than the whole year
-                    self::offer($view, $idSite, $laterPeriod, (string) $later, $params['segment'], self::showPeriodLabel($laterPeriod, (string) $later), $hit['score'] ?? null);
-                } elseif ($longer !== null) {
-                    // the whole month or year of the date shown, with its score read once for this one link; the day in
-                    // the website's timezone, so the link, the score and its name are the same period ("today" can be
-                    // another day in UTC)
-                    $day = self::dayOf($date, $timezone);
-                    self::offer($view, $idSite, $longer, $day, $params['segment'], Piwik::translate(
-                        $longer === 'year' ? 'FeinwerkCampaignScore_ScoreShowYear' : 'FeinwerkCampaignScore_ScoreShowMonth'
-                    ), self::scoreOf($idSite, $longer, $day, $params['segment']));
-                } elseif ($params['segment'] === '') {
-                    // under a segment the segment may be the reason, not missing campaign links. A website with
-                    // campaign visits after the date shown (it started later) gets one click to its latest period with
-                    // them, else to this or last year when it has any; only a website without any in that time gets
-                    // the URL builder
-                    if ($later !== null) {
-                        self::offer($view, $idSite, $laterPeriod, $later, '', self::showPeriodLabel($laterPeriod, $later), $hit['score'] ?? null);
-                    } elseif ($year !== null) {
-                        // another year than the date shown: the label names it
-                        self::offer($view, $idSite, 'year', $year, '', Piwik::translate('FeinwerkCampaignScore_ScoreShowYearOf', [substr($year, 0, 4)]),
-                            self::scoreOf($idSite, 'year', $year, ''));
-                    } else {
-                        $view->longerPeriodUrl = self::reportUrl($idSite, $period, $date, '', self::URL_BUILDER);
-                        $view->longerPeriodLabel = Piwik::translate('FeinwerkCampaignScore_BuildCampaignLink');
-                    }
-                }
-            }
+        // the target's score where it is known ("November 2026: 67 %"), the percentage in its level's colour
+        $view->longerPeriodScore = null;
+        // under a segment that is the reason for the empty period: the sentence that says so, in place of the card's
+        $view->segmentNoData = '';
+        $emptyCard = !$embedded && empty($card['hasData']) && !($scoreRow && (int) $scoreRow->getColumn('campaign_visits') > 0);
+        if ($emptyCard && strpos($date, ',') === false && !preg_match('/^(last|previous)\d+$/', $date)) {
+            self::chooseOffer($view, $idSite, $period, $date, $params['segment'], $history);
+        } elseif ($emptyCard && $period === 'range' && $params['segment'] !== '') {
+            // a date range has none of the offers above (they look for one period), but under a segment the segment can
+            // be the reason as for one period: the same range for all visits
+            self::segmentReason($view, $idSite, 'range', $date, $date);
         }
         $view->emailReport = !$asDashboardWidget && !$embedded && !empty($card['hasData']) ? self::emailReport($idSite) : null;
         $view->downloads = $downloads;
@@ -483,36 +438,70 @@ final class ScoreWidget
     }
 
     /**
-     * The score of the period the empty card leads to, where it is known: "November 2026: 67 %", "Week of Nov 16, 2026:
-     * 67 %". '' without a score or a name.
+     * The line above the empty card's link with the target's score ("November 2026: 67 %", or the name given, "All
+     * visits: 67 %"): the text before and after the percentage as the language orders them, the percentage, its level
+     * for the colour (good, ok, poor, as the card's score), and an id by which the line describes the link for screen
+     * readers. Null without a score.
+     *
+     * @return array{name: string, value: float, before: string, score: string, after: string, level: string, id: string}|null
      */
-    private static function periodScore(string $period, string $date, ?float $score): string
+    private static function periodScore(string $period, string $date, ?float $score, string $name = ''): ?array
     {
-        $name = $score !== null ? self::periodDate($period, $date) : null;
-        if ($name === null) {
-            return '';
+        if ($score === null) {
+            return null;
         }
-        // the name starts the line: a month written in lower case in a sentence ("novembre 2026") gets its capital here;
-        // a week and a year are named as such ("Year 2026: 69 %", a bare year would read like a count)
-        $kinds = ['week' => 'ScorePeriodWeekOf', 'year' => 'ScorePeriodYearOf'];
-        $name = isset($kinds[$period]) ? Piwik::translate('FeinwerkCampaignScore_' . $kinds[$period], [$name]) : ScoreCard::lineStart($name);
+        if ($name === '') {
+            $name = self::periodDate($period, $date);
+            if ($name === null) {
+                return null;
+            }
+            // the name starts the line: a month written in lower case in a sentence ("novembre 2026") gets its capital
+            // here; a week and a year are named as such ("Year 2026: 69 %", a bare year would read like a count)
+            $kinds = ['week' => 'ScorePeriodWeekOf', 'year' => 'ScorePeriodYearOf'];
+            $name = isset($kinds[$period]) ? Piwik::translate('FeinwerkCampaignScore_' . $kinds[$period], [$name]) : ScoreCard::lineStart($name);
+        }
 
-        return Piwik::translate('FeinwerkCampaignScore_EmailLabelled', [
-            $name,
-            (string) NumberFormatter::getInstance()->formatPercent((int) round((float) $score), 0),
-        ]);
+        return self::scoreLine($name, $score);
+    }
+
+    /**
+     * The target line for a name and a score (see periodScore()), with the name and the score kept for a line built
+     * anew from them.
+     *
+     * @return array{name: string, value: float, before: string, score: string, after: string, level: string, id: string}
+     */
+    private static function scoreLine(string $name, float $score): array
+    {
+        // the line as the language orders it, the percentage cut out of it, so only the percentage takes the colour
+        $parts = explode(self::SCORE_MARK, Piwik::translate('FeinwerkCampaignScore_EmailLabelled', [$name, self::SCORE_MARK]), 2);
+
+        return [
+            'name' => $name,
+            'value' => $score,
+            'before' => $parts[0],
+            'score' => (string) NumberFormatter::getInstance()->formatPercent((int) round($score), 0),
+            'after' => $parts[1] ?? '',
+            'level' => ScoreCard::level($score),
+            'id' => IdPatternUi::lineId(),
+        ];
     }
 
     /**
      * The empty card's one link to a report period: its address, label and target period and date, and the target's
-     * score where it is known (the answer without a click, the link stays for the details).
+     * score where it is known (the answer without a click, the link stays for the details), named by the period or by
+     * $name.
      */
-    private static function offer(View $view, int $idSite, string $period, string $date, string $segment, string $label, ?float $score = null): void
+    private static function offer(View $view, int $idSite, string $period, string $date, string $segment, string $label, ?float $score = null, string $name = ''): void
     {
         $view->longerPeriodUrl = self::reportUrl($idSite, $period, $date, $segment);
         $view->longerPeriodLabel = $label;
         $view->longerPeriodTarget = ['period' => $period, 'date' => $date];
-        $view->longerPeriodScore = self::periodScore($period, $date, $score);
+        $view->longerPeriodScore = self::periodScore($period, $date, $score, $name);
+        // where the line above names the target with its score, the button says only "Show" (the line describes it for
+        // screen readers); without that line the label names the target
+        if ($view->longerPeriodScore !== null) {
+            $view->longerPeriodLabel = Piwik::translate('FeinwerkCampaignScore_ScoreShowTarget');
+        }
     }
 
     /**
@@ -590,8 +579,107 @@ final class ScoreWidget
     }
 
     /**
+     * The empty card's one offer for a single period (see the comment where render() calls it): the latest earlier
+     * period with a score, the month or year of the date shown, a later period, this or last year, or the Campaign URL
+     * Builder; under a segment the segment as the reason, else what the card shows without the segment.
+     *
+     * @param array{scores: array<int, float|null>, dates: array<int, string>}|null $history the periods up to the date
+     *        shown, under $segment
+     */
+    private static function chooseOffer(View $view, int $idSite, string $period, string $date, string $segment, ?array $history): void
+    {
+        $last = $history !== null ? ScoreCard::lastScoredBefore($history['scores']) : null;
+        if ($last !== null && ($history['dates'][$last] ?? '') !== '') {
+            self::offer($view, $idSite, $period, $history['dates'][$last], $segment, self::showPeriodLabel($period, $history['dates'][$last]), $history['scores'][$last] ?? null);
+        } else {
+            $timezone = (string) Site::getTimezoneFor($idSite);
+            $longer = ScoreCard::longerPeriodWithVisits($period, static function (string $longer) use ($idSite, $date, $segment): bool {
+                return self::hasCampaignVisits($idSite, $longer, $date, $segment);
+            });
+            // the latest period up to today with a score: for a year whose campaign visits come after the date shown
+            // (the periods before it had none), and where neither the month nor the year has any
+            $looksLater = $longer === 'year' || ($longer === null && $segment === '');
+            $hit = $looksLater ? self::latestUpToToday($idSite, $period, $segment, $history, $timezone) : null;
+            $later = $hit['date'] ?? null;
+            $laterPeriod = $period;
+            // where neither the month nor the year of the date shown has campaign visits: this or last year with
+            // them (two small reads), the fallback after the periods up to today
+            $year = $longer === null && $segment === '' && $later === null && $period !== 'year'
+                ? self::recentYearWithVisits($idSite, $date, $timezone)
+                : null;
+            // a day view looks back only SPARK_PERIODS days: then the latest month with a score up to today, which
+            // says more than the whole year (not read where neither the year shown nor this or last year has any)
+            if ($looksLater && $later === null && $period === 'day' && ($longer === 'year' || $year !== null)) {
+                $hit = self::latestUpToToday($idSite, 'month', $segment, null, $timezone);
+                $later = $hit['date'] ?? null;
+                $laterPeriod = 'month';
+            }
+            if ($longer === 'year' && ScoreCard::laterInSameYear($later, self::yearOf($date, $timezone))) {
+                // the same unit as the period shown (or the month for a day) says more than the whole year
+                self::offer($view, $idSite, $laterPeriod, (string) $later, $segment, self::showPeriodLabel($laterPeriod, (string) $later), $hit['score'] ?? null);
+            } elseif ($longer !== null) {
+                // the whole month or year of the date shown, with its score read once for this one link; the day in
+                // the website's timezone, so the link, the score and its name are the same period ("today" can be
+                // another day in UTC)
+                $day = self::dayOf($date, $timezone);
+                self::offer($view, $idSite, $longer, $day, $segment, Piwik::translate(
+                    $longer === 'year' ? 'FeinwerkCampaignScore_ScoreShowYear' : 'FeinwerkCampaignScore_ScoreShowMonth'
+                ), self::scoreOf($idSite, $longer, $day, $segment));
+            } elseif ($segment === '') {
+                // under a segment the segment may be the reason, not missing campaign links. A website with
+                // campaign visits after the date shown (it started later) gets one click to its latest period with
+                // them, else to this or last year when it has any; only a website without any in that time gets
+                // the URL builder
+                if ($later !== null) {
+                    self::offer($view, $idSite, $laterPeriod, $later, '', self::showPeriodLabel($laterPeriod, $later), $hit['score'] ?? null);
+                } elseif ($year !== null) {
+                    // another year than the date shown: the label names it
+                    self::offer($view, $idSite, 'year', $year, '', Piwik::translate('FeinwerkCampaignScore_ScoreShowYearOf', [substr($year, 0, 4)]),
+                        self::scoreOf($idSite, 'year', $year, ''));
+                } else {
+                    $view->longerPeriodUrl = self::reportUrl($idSite, $period, $date, '', self::URL_BUILDER);
+                    $view->longerPeriodLabel = Piwik::translate('FeinwerkCampaignScore_BuildCampaignLink');
+                }
+            } elseif (!self::segmentReason($view, $idSite, $period, $date, self::dayOf($date, $timezone))) {
+                // a segment without campaign visits in the month and the year either, where all visits have none in the
+                // period shown either: what the card shows without the segment, its link leaving the segment
+                self::chooseOffer($view, $idSite, $period, $date, '', self::history($idSite, $period, $date, ''));
+                if (is_array($view->longerPeriodTarget)) {
+                    $view->longerPeriodTarget = $view->longerPeriodTarget + ['segment' => ''];
+                }
+                // the segment is still selected: the line says that its score is the one of all visits
+                $line = $view->longerPeriodScore;
+                if (is_array($line)) {
+                    $view->longerPeriodScore = self::scoreLine(Piwik::translate('FeinwerkCampaignScore_ScoreAllVisitsOf', [$line['name']]), $line['value']);
+                }
+            }
+        }
+    }
+
+    /**
+     * Under a segment without campaign visits, where all visits of the period shown have them: the segment is the
+     * reason, not the campaign links. The card's sentence says so, and one click shows the same period for all visits,
+     * with its score; in a dashboard widget the click also leaves the segment (javascripts/findings.js). $target is the
+     * date of the link and the score: the day in the website's timezone for one period, the range itself for a range.
+     * False where all visits have no campaign visits in the period either (nothing set).
+     */
+    private static function segmentReason(View $view, int $idSite, string $period, string $date, string $target): bool
+    {
+        if (!self::hasCampaignVisits($idSite, $period, $date, '')) {
+            return false;
+        }
+        $view->segmentNoData = Piwik::translate('FeinwerkCampaignScore_ScoreNoDataSegment');
+        self::offer($view, $idSite, $period, $target, '', Piwik::translate('FeinwerkCampaignScore_ScoreShowAllVisits'),
+            self::scoreOf($idSite, $period, $target, ''), Piwik::translate('SegmentEditor_DefaultAllVisits'));
+        $view->longerPeriodTarget = ['period' => $period, 'date' => $target, 'segment' => ''];
+
+        return true;
+    }
+
+    /**
      * The score of the one period that contains the day (Y-m-d), read as a range of one period (the score only: no
-     * previous period, no findings); null without checked campaign visits or on an error.
+     * previous period, no findings); for a range the range itself ($day is then its date, a full read of that one
+     * range). Null without checked campaign visits or on an error.
      */
     private static function scoreOf(int $idSite, string $period, string $day, string $segment): ?float
     {
@@ -599,7 +687,7 @@ final class ScoreWidget
             $table = self::lastTable(Request::processRequest('FeinwerkCampaignScore.getScore', [
                 'idSite' => $idSite,
                 'period' => $period,
-                'date' => $day . ',' . $day,
+                'date' => $period === 'range' ? $day : $day . ',' . $day,
                 'segment' => $segment,
             ], []));
             $row = $table !== null ? $table->getFirstRow() : false;

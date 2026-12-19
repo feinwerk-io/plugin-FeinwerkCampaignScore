@@ -1,5 +1,19 @@
 # Changelog
 
+## 5.32.0
+
+- Under a segment without campaign visits, where all visits of the period have them, the empty score card says that the selected segment has none and shows the score of all visits ("All visits: 67%") with a link to them, instead of the hint about campaign links. This also holds for a date range.
+- A score's colour and verdict follow the score as shown: 69.6% reads "70%" and is no longer called poor (score card, its target line and the all-websites table).
+- In a narrow dashboard widget long words of the empty card's sentence break at a syllable.
+- Under a segment where all visits have no campaign visits in the period either, the empty score card shows what it shows without the segment, for example "Week of Nov 16, 2026, all visits: 57%", and its link leaves the segment.
+- The change to the previous period and the fixed findings stand under the score, before the line with the campaign visits.
+- Where the empty score card names the target period and its score, its button says only "Show".
+- The report page's score card lists the downloads and the email report in one order, with and without the guide beside it.
+- "Go to the findings" stands on a line of its own under its sentence in the score card.
+- The empty score card shows the score of the period it leads to in its level's colour, and screen readers read it with the link.
+- The empty dashboard widget leaves out the note on Marketing Campaigns Reporting, as the report page does.
+- The findings API (`getFindings`) ignores a comparison of periods or segments, so an export while comparing holds the findings of the period shown only.
+
 ## 5.31.0
 
 - Without the guide beside it (view-only users, promotions off) the report page's score card shows the score as large as beside the guide.

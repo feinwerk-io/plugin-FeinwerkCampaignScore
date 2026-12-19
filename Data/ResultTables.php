@@ -134,6 +134,47 @@ final class ResultTables
     }
 
     /**
+     * The findings of the period requested only, also where a request compares periods or segments (compare=1, as in
+     * an export while comparing): a finding's label lists its spellings, which differ between periods, and Matomo
+     * matches compared rows by label, so a compared period read 0 visits and points. Queued, the filter runs after
+     * Matomo's comparison and removes what it added to the rows and the table. A request with disable_queued_filters=1
+     * skips it and keeps the comparison; so do the periods Matomo appends where several periods are compared with a
+     * range of more periods (it adds them as new tables, after the filter was queued on the tables there were).
+     *
+     * @param DataTable|DataTable\Map $table
+     * @return DataTable|DataTable\Map the same table
+     */
+    public static function withoutComparison($table)
+    {
+        // on a Map every table of a period gets the filter
+        $table->queueFilter(static function (DataTable $one): void {
+            self::dropComparison($one);
+        });
+
+        return $table;
+    }
+
+    /** What Matomo's comparison adds to a table: the comparisons of its rows, its helper row and its metadata. */
+    private static function dropComparison(DataTable $table): void
+    {
+        foreach ($table->getRows() as $id => $row) {
+            // Matomo adds a row without a label to an empty period of several, to hang the comparison on
+            if ($row->getColumn('label') === false) {
+                $table->deleteRow($id);
+                continue;
+            }
+            $row->deleteMetadata(Row::COMPARISONS_METADATA_NAME);
+        }
+        $totals = $table->getTotalsRow();
+        if ($totals !== null) {
+            $totals->deleteMetadata(Row::COMPARISONS_METADATA_NAME);
+        }
+        foreach (['compareSegments', 'comparePeriods', 'compareDates', 'comparisonSeries', 'comparisonTotals'] as $name) {
+            $table->deleteMetadata($name);
+        }
+    }
+
+    /**
      * @param array<string, array{metadata: array<string, mixed>, result: Result}> $periods keyed by period label, ''
      *        for a single period
      * @param callable(Result): DataTable $build
