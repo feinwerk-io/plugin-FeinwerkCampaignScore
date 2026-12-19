@@ -179,12 +179,14 @@ final class ScoreWidget
         // the period and date the link leads to (not for the URL builder): in a dashboard widget the link changes the
         // dashboard's period instead of leaving for the report page (javascripts/findings.js)
         $view->longerPeriodTarget = null;
+        // the target's score where it is known ("November 2026: 67 %")
+        $view->longerPeriodScore = '';
         if (!$embedded && empty($card['hasData']) && !($scoreRow && (int) $scoreRow->getColumn('campaign_visits') > 0)
             && strpos($date, ',') === false && !preg_match('/^(last|previous)\d+$/', $date)
         ) {
             $last = $history !== null ? ScoreCard::lastScoredBefore($history['scores']) : null;
             if ($last !== null && ($history['dates'][$last] ?? '') !== '') {
-                self::offer($view, $idSite, $period, $history['dates'][$last], $params['segment'], self::showPeriodLabel($period, $history['dates'][$last]));
+                self::offer($view, $idSite, $period, $history['dates'][$last], $params['segment'], self::showPeriodLabel($period, $history['dates'][$last]), $history['scores'][$last] ?? null);
             } else {
                 $timezone = (string) Site::getTimezoneFor($idSite);
                 $longer = ScoreCard::longerPeriodWithVisits($period, static function (string $longer) use ($idSite, $date, $params): bool {
@@ -193,7 +195,8 @@ final class ScoreWidget
                 // the latest period up to today with a score: for a year whose campaign visits come after the date shown
                 // (the periods before it had none), and where neither the month nor the year has any
                 $looksLater = $longer === 'year' || ($longer === null && $params['segment'] === '');
-                $later = $looksLater ? self::latestUpToToday($idSite, $period, $params['segment'], $history, $timezone) : null;
+                $hit = $looksLater ? self::latestUpToToday($idSite, $period, $params['segment'], $history, $timezone) : null;
+                $later = $hit['date'] ?? null;
                 $laterPeriod = $period;
                 // where neither the month nor the year of the date shown has campaign visits: this or last year with
                 // them (two small reads), the fallback after the periods up to today
@@ -203,12 +206,13 @@ final class ScoreWidget
                 // a day view looks back only SPARK_PERIODS days: then the latest month with a score up to today, which
                 // says more than the whole year (not read where neither the year shown nor this or last year has any)
                 if ($looksLater && $later === null && $period === 'day' && ($longer === 'year' || $year !== null)) {
-                    $later = self::latestUpToToday($idSite, 'month', $params['segment'], null, $timezone);
+                    $hit = self::latestUpToToday($idSite, 'month', $params['segment'], null, $timezone);
+                    $later = $hit['date'] ?? null;
                     $laterPeriod = 'month';
                 }
                 if ($longer === 'year' && ScoreCard::laterInSameYear($later, self::yearOf($date, $timezone))) {
                     // the same unit as the period shown (or the month for a day) says more than the whole year
-                    self::offer($view, $idSite, $laterPeriod, (string) $later, $params['segment'], self::showPeriodLabel($laterPeriod, (string) $later));
+                    self::offer($view, $idSite, $laterPeriod, (string) $later, $params['segment'], self::showPeriodLabel($laterPeriod, (string) $later), $hit['score'] ?? null);
                 } elseif ($longer !== null) {
                     self::offer($view, $idSite, $longer, $date, $params['segment'], Piwik::translate(
                         $longer === 'year' ? 'FeinwerkCampaignScore_ScoreShowYear' : 'FeinwerkCampaignScore_ScoreShowMonth'
@@ -219,7 +223,7 @@ final class ScoreWidget
                     // them, else to this or last year when it has any; only a website without any in that time gets
                     // the URL builder
                     if ($later !== null) {
-                        self::offer($view, $idSite, $laterPeriod, $later, '', self::showPeriodLabel($laterPeriod, $later));
+                        self::offer($view, $idSite, $laterPeriod, $later, '', self::showPeriodLabel($laterPeriod, $later), $hit['score'] ?? null);
                     } elseif ($year !== null) {
                         // another year than the date shown: the label names it
                         self::offer($view, $idSite, 'year', $year, '', Piwik::translate('FeinwerkCampaignScore_ScoreShowYearOf', [substr($year, 0, 4)]));
@@ -440,46 +444,79 @@ final class ScoreWidget
      */
     private static function showPeriodLabel(string $period, string $date): string
     {
-        try {
-            $start = Period\Factory::build($period, Date::factory($date))->getDateStart();
-            // the date stays on one line where the label wraps ("16 nov. 2026")
-            $whole = static function (string $text): string {
-                return str_replace(' ', "\u{00A0}", $text);
-            };
-            switch ($period) {
-                case 'day':
-                    return Piwik::translate('FeinwerkCampaignScore_ScoreShowDayOf', [$whole($start->getLocalized(Date::DATE_FORMAT_SHORT, false))]);
-                case 'week':
-                    // the week's first day: Matomo's name of a week is a range with a dash
-                    return Piwik::translate('FeinwerkCampaignScore_ScoreShowWeekOf', [$whole($start->getLocalized(Date::DATE_FORMAT_SHORT, false))]);
-                case 'month':
-                    return Piwik::translate('FeinwerkCampaignScore_ScoreShowMonthOf', [$whole($start->getLocalized(Date::DATE_FORMAT_MONTH_LONG, false))]);
-                case 'year':
-                    return Piwik::translate('FeinwerkCampaignScore_ScoreShowYearOf', [$start->toString('Y')]);
-            }
-        } catch (\Throwable $e) {
-            // the general label
-        }
+        $name = self::periodDate($period, $date);
+        $keys = ['day' => 'ScoreShowDayOf', 'week' => 'ScoreShowWeekOf', 'month' => 'ScoreShowMonthOf', 'year' => 'ScoreShowYearOf'];
 
-        return Piwik::translate('FeinwerkCampaignScore_ScoreShowLastPeriod');
+        return $name !== null && isset($keys[$period])
+            ? Piwik::translate('FeinwerkCampaignScore_' . $keys[$period], [$name])
+            : Piwik::translate('FeinwerkCampaignScore_ScoreShowLastPeriod');
     }
 
-    /** The empty card's one link to a report period: its address, label and target period and date. */
-    private static function offer(View $view, int $idSite, string $period, string $date, string $segment, string $label): void
+    /**
+     * The date that names a period in the user's language: the day ("Nov 22, 2026"), the week's first day (Matomo's name
+     * of a week is a range with a dash), the month ("November 2026"), the year; in one piece where the text wraps (no-break
+     * spaces). Null where Matomo cannot build the period.
+     */
+    private static function periodDate(string $period, string $date): ?string
+    {
+        try {
+            $start = Period\Factory::build($period, Date::factory($date))->getDateStart();
+            switch ($period) {
+                case 'day':
+                case 'week':
+                    return str_replace(' ', "\u{00A0}", $start->getLocalized(Date::DATE_FORMAT_SHORT, false));
+                case 'month':
+                    return str_replace(' ', "\u{00A0}", $start->getLocalized(Date::DATE_FORMAT_MONTH_LONG, false));
+                case 'year':
+                    return $start->toString('Y');
+            }
+        } catch (\Throwable $e) {
+            // no name
+        }
+
+        return null;
+    }
+
+    /**
+     * The score of the period the empty card leads to, where it is known: "November 2026: 67 %", "Week of Nov 16, 2026:
+     * 67 %". '' without a score or a name.
+     */
+    private static function periodScore(string $period, string $date, ?float $score): string
+    {
+        $name = $score !== null ? self::periodDate($period, $date) : null;
+        if ($name === null) {
+            return '';
+        }
+        // the name starts the line: a month written in lower case in a sentence ("novembre 2026") gets its capital here
+        $name = $period === 'week' ? Piwik::translate('FeinwerkCampaignScore_ScorePeriodWeekOf', [$name]) : ScoreCard::lineStart($name);
+
+        return Piwik::translate('FeinwerkCampaignScore_EmailLabelled', [
+            $name,
+            (string) NumberFormatter::getInstance()->formatPercent((int) round((float) $score), 0),
+        ]);
+    }
+
+    /**
+     * The empty card's one link to a report period: its address, label and target period and date, and the target's
+     * score where it is known (the answer without a click, the link stays for the details).
+     */
+    private static function offer(View $view, int $idSite, string $period, string $date, string $segment, string $label, ?float $score = null): void
     {
         $view->longerPeriodUrl = self::reportUrl($idSite, $period, $date, $segment);
         $view->longerPeriodLabel = $label;
         $view->longerPeriodTarget = ['period' => $period, 'date' => $date];
+        $view->longerPeriodScore = self::periodScore($period, $date, $score);
     }
 
     /**
-     * The start date (Y-m-d) of the latest period up to today that has a score, in the unit of the period shown; null
+     * The start date (Y-m-d) and the score of the latest period up to today that has a score, in the unit given; null
      * when none of the SPARK_PERIODS up to today has one. The periods up to today are not read again when the date shown
      * is in today's period: then they are $history, read above.
      *
      * @param array{scores: array<int, float|null>, dates: array<int, string>}|null $history the periods up to the date shown
+     * @return array{date: string, score: float}|null
      */
-    private static function latestUpToToday(int $idSite, string $period, string $segment, ?array $history, string $timezone): ?string
+    private static function latestUpToToday(int $idSite, string $period, string $segment, ?array $history, string $timezone): ?array
     {
         $later = $history !== null && $history['dates'] !== []
             && self::periodStart($period, 'today', $timezone) === $history['dates'][count($history['dates']) - 1]
@@ -487,8 +524,9 @@ final class ScoreWidget
             : self::history($idSite, $period, 'today', $segment);
         $latest = $later !== null ? ScoreCard::latestScored($later['scores']) : null;
         $start = $latest !== null ? ($later['dates'][$latest] ?? '') : '';
+        $score = $latest !== null ? ($later['scores'][$latest] ?? null) : null;
 
-        return $start !== '' ? $start : null;
+        return $start !== '' && $score !== null ? ['date' => $start, 'score' => (float) $score] : null;
     }
 
     /** The year of the date in the website's timezone; 0 when the date cannot be read. */

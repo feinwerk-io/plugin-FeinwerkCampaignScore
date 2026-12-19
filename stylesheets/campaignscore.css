@@ -51,6 +51,58 @@
     flex-wrap: wrap;
 }
 
+/* the score and its sparkline stay together in one row */
+.fwcs-card__scoreline {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-width: 0;
+}
+
+/* the report page (beside the guide or alone, as for view-only users): one column in the middle of the card, the
+   same at every width and with or without a sparkline; the score with its sparkline in the first row, the text below,
+   both from the column's left edge. The dashboard widget keeps its row */
+.fwcs-card:not(.fwcs-card--widget) .fwcs-card__head {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    width: min(340px, 100%);
+    margin-left: auto;
+    margin-right: auto;
+    gap: 16px;
+}
+
+.fwcs-card:not(.fwcs-card--widget) .fwcs-card__scoreline {
+    width: 100%;
+}
+
+.fwcs-card:not(.fwcs-card--widget) .fwcs-card__text {
+    /* the column's width, so text and score row start at the same place */
+    flex: none;
+    width: 100%;
+}
+
+/* without the guide beside it (view-only users, promotions off): the downloads under the column, and an empty card
+   centred as beside the guide */
+.fwcs-card:not(.fwcs-card--widget) > .fwcs-card__downloads {
+    width: min(340px, 100%);
+    margin-left: auto;
+    margin-right: auto;
+}
+
+.fwcs-card--empty:not(.fwcs-card--widget) {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.fwcs-card--empty:not(.fwcs-card--widget) > .fwcs-card__nodata,
+.fwcs-card--empty:not(.fwcs-card--widget) > .fwcs-card__target,
+.fwcs-card--empty:not(.fwcs-card--widget) > .fwcs-card__meta {
+    max-width: 60ch;
+    text-align: center;
+}
+
 .fwcs-card__score {
     font-size: 40px;
     font-weight: 600;
@@ -158,6 +210,15 @@
     color: var(--theme-color-text, #212121);
 }
 
+/* the score of the period the button leads to: the answer before the click */
+.fwcs-card__target {
+    margin-top: 12px;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--theme-color-text, #212121);
+}
+
 .fwcs-card .fwcs-card__longer {
     margin-top: 12px;
     padding: 4px 10px;
@@ -167,6 +228,10 @@
     text-decoration: none;
     /* a long label that wraps stays centred under the centred sentence */
     text-align: center;
+}
+
+.fwcs-card .fwcs-card__target + .fwcs-card__longer {
+    margin-top: 8px;
 }
 
 .fwcs-card .fwcs-card__longer:hover,
@@ -355,9 +420,16 @@
 }
 
 /* the dashboard widget's content in line with the widget title */
-.fwcs-card--widget .fwcs-card__head {
+.fwcs-card--widget .fwcs-card__head,
+.fwcs-card--widget .fwcs-card__scoreline {
     /* a 241px dashboard column keeps the sparkline beside a score such as "100 %" */
     gap: 12px;
+}
+
+/* narrower dashboard columns (four at 1024px): the sparkline goes under the score instead of past the widget's edge;
+   the report page keeps score and sparkline in one row */
+.fwcs-card--widget .fwcs-card__scoreline {
+    flex-wrap: wrap;
 }
 
 .fwcs-card--widget {

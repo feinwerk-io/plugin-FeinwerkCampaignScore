@@ -1,5 +1,11 @@
 # Changelog
 
+## 5.30.0
+
+- The weekly email's heading gives the score first where there is one and, after a drop of 5 points or more, the change beside it: "Campaign Score: 66.7% (-11)"; the section still leads the email then. The score's row under it goes in both cases. CSV and TSV attachments keep every column.
+- The empty score card also names the score of the period it leads to, where it is known, for example "November 2026: 67%" above "Show November 2026": the answer without a click, on the dashboard and on the report page.
+- On the report page the score card has one layout at every width and with or without the small line, also for view-only users and without the guide beside it: the score with its line in the first row, the text below, both starting at the same place in a column in the middle of the card.
+
 ## 5.29.0
 
 - Comparing periods: "Campaign Score over time" and the API show the score of every compared period instead of 0 %, and the graph leaves a gap where a period has no score, as it does without a comparison, also where one range has fewer periods than the other (30 days against 31). The extra periods of a longer compared range have no point. The API's score row carries the label campaign_score, by which Matomo finds it.

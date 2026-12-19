@@ -112,14 +112,14 @@
 
 /* the empty card: the sentence and the hint as one centred block */
 .fwcs-split__main > .card-content > .fwcs-card > .fwcs-card__nodata,
+.fwcs-split__main > .card-content > .fwcs-card > .fwcs-card__target,
 .fwcs-split__main > .card-content > .fwcs-card > .fwcs-card__meta {
     max-width: 60ch;
     text-align: center;
 }
 
-.fwcs-split .fwcs-card__head {
-    justify-content: center;
-    align-items: center;
+/* beside the guide the score is larger, so its row gets more room (the column itself: campaignscore.css) */
+.fwcs-split .fwcs-card__scoreline {
     gap: 20px;
 }
 
@@ -128,14 +128,15 @@
     line-height: 1;
 }
 
-.fwcs-split .fwcs-card svg.fwcs-sparkline {
-    max-width: 168px;
+/* the smallest phones: "100 %" and the sparkline still in one row, clear of the card's edge also in German and French */
+@media (max-width: 370px) {
+    .fwcs-split .fwcs-card__score {
+        font-size: 52px;
+    }
 }
 
-.fwcs-split .fwcs-card__text {
-    /* as wide as the score row above it, so both start at the same place */
-    flex: 0 1 340px;
-    max-width: 340px;
+.fwcs-split .fwcs-card svg.fwcs-sparkline {
+    max-width: 168px;
 }
 
 .fwcs-split .fwcs-card__basis {

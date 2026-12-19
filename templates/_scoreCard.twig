@@ -3,24 +3,28 @@
    Campaigns only the correction list, templates/_scoreSplit.twig), in the dashboard widget the
    largest problems, a link to the report and the feedback line. Campaign values are
    stored HTML-encoded by Matomo: rawSafeDecoded decodes and escapes them once. #}
-<div class="fwcs-card{% if asDashboardWidget %} fwcs-card--widget{% endif %}">
+<div class="fwcs-card{% if asDashboardWidget %} fwcs-card--widget{% endif %}{% if not card.hasData %} fwcs-card--empty{% endif %}">
     {% if card.hasData %}
         <div class="fwcs-card__head">
-            <div class="fwcs-card__scorebox">
-                <span class="fwcs-card__score fwcs-card__score--{{ card.level }}">{{ card.score }}</span>
-                {% if card.verdict %}<span class="fwcs-card__verdict fwcs-card__verdict--{{ card.level }}">{{ card.verdict }}</span>{% endif %}
+            {# the score and its sparkline as one row: on the report page above the text in one column, in the widget
+               beside it where there is room #}
+            <div class="fwcs-card__scoreline">
+                <div class="fwcs-card__scorebox">
+                    <span class="fwcs-card__score fwcs-card__score--{{ card.level }}">{{ card.score }}</span>
+                    {% if card.verdict %}<span class="fwcs-card__verdict fwcs-card__verdict--{{ card.level }}">{{ card.verdict }}</span>{% endif %}
+                </div>
+                {% if sparkline %}
+                    <svg class="fwcs-sparkline" viewBox="0 0 {{ sparklineWidth }} {{ sparklineHeight }}" width="{{ sparklineWidth }}"
+                         height="{{ sparklineHeight }}" role="img" aria-label="{{ sparklineLabel|default('FeinwerkCampaignScore_SparklineTitle'|translate) }}">
+                        <title>{{ sparklineLabel|default('FeinwerkCampaignScore_SparklineTitle'|translate) }}</title>
+                        {% if sparkline.gaps %}<path class="fwcs-sparkline__gap" d="{{ sparkline.gaps }}" fill="none" stroke="currentColor" stroke-width="1.5"
+                                  stroke-dasharray="1 4" stroke-linecap="round" vector-effect="non-scaling-stroke"/>{% endif %}
+                        <path d="{{ sparkline.line }}" fill="none" stroke="currentColor" stroke-width="2"
+                                  stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+                        {% for dot in sparkline.dots %}<circle class="fwcs-sparkline__dot{% if loop.last %} fwcs-sparkline__dot--now{% endif %}" cx="{{ dot.x }}" cy="{{ dot.y }}" r="{{ loop.last ? 3 : 2 }}"/>{% endfor %}
+                    </svg>
+                {% endif %}
             </div>
-            {% if sparkline %}
-                <svg class="fwcs-sparkline" viewBox="0 0 {{ sparklineWidth }} {{ sparklineHeight }}" width="{{ sparklineWidth }}"
-                     height="{{ sparklineHeight }}" role="img" aria-label="{{ sparklineLabel|default('FeinwerkCampaignScore_SparklineTitle'|translate) }}">
-                    <title>{{ sparklineLabel|default('FeinwerkCampaignScore_SparklineTitle'|translate) }}</title>
-                    {% if sparkline.gaps %}<path class="fwcs-sparkline__gap" d="{{ sparkline.gaps }}" fill="none" stroke="currentColor" stroke-width="1.5"
-                              stroke-dasharray="1 4" stroke-linecap="round" vector-effect="non-scaling-stroke"/>{% endif %}
-                    <path d="{{ sparkline.line }}" fill="none" stroke="currentColor" stroke-width="2"
-                              stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
-                    {% for dot in sparkline.dots %}<circle class="fwcs-sparkline__dot{% if loop.last %} fwcs-sparkline__dot--now{% endif %}" cx="{{ dot.x }}" cy="{{ dot.y }}" r="{{ loop.last ? 3 : 2 }}"/>{% endfor %}
-                </svg>
-            {% endif %}
             <div class="fwcs-card__text">
                 <div class="fwcs-card__basis">{{ card.basis }}</div>
                 {# teams that name campaigns by ID, where numbers cause most of the missing points and a click raises the
@@ -80,6 +84,7 @@
         {# an empty period: the sentence as the card's headline, the longer period as its one action #}
         <div class="fwcs-card__nodata">{{ card.noData }}</div>
         <div class="fwcs-card__meta">{{ card.noDataHint }}</div>
+        {% if longerPeriodScore|default %}<div class="fwcs-card__target">{{ longerPeriodScore }}</div>{% endif %}
         {% if longerPeriodUrl|default %}<a class="fwcs-card__link fwcs-card__longer" href="{{ longerPeriodUrl }}"{% if asDashboardWidget and longerPeriodTarget|default %} data-fwcs-period="{{ longerPeriodTarget.period }}" data-fwcs-date="{{ longerPeriodTarget.date }}"{% endif %}>{{ longerPeriodLabel }}</a>{% endif %}
         {# without campaign visits the note on Marketing Campaigns Reporting is beside the point on the report page #}
         {% if card.hint and asDashboardWidget %}<div class="fwcs-card__meta fwcs-card__mcr">{{ card.hint|raw }}</div>{% endif %}

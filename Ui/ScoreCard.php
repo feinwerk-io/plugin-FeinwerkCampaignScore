@@ -218,6 +218,15 @@ final class ScoreCard
     }
 
     /**
+     * The text with a capital first letter, for the start of a line ("novembre 2026" there reads "Novembre 2026"; inside
+     * a sentence it stays as the language writes it). Pure, multibyte safe.
+     */
+    public static function lineStart(string $text): string
+    {
+        return $text === '' ? '' : mb_strtoupper(mb_substr($text, 0, 1, 'UTF-8'), 'UTF-8') . mb_substr($text, 1, null, 'UTF-8');
+    }
+
+    /**
      * Whether the latest period with a score up to today (its start date Y-m-d) lies in the year of the date shown: then
      * the empty card offers that period, in the unit shown, instead of the whole year. Pure.
      */
