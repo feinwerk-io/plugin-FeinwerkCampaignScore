@@ -29,6 +29,17 @@ final class ScoreCard
     public const OK_FROM = 70.0;
 
     /**
+     * The level of a score for its colour and verdict: good, ok or poor, of the score as shown in whole percent, so a
+     * 69.6 shown as "70 %" is not called poor.
+     */
+    public static function level(float $score): string
+    {
+        $shown = round($score);
+
+        return $shown >= self::GOOD_FROM ? 'good' : ($shown >= self::OK_FROM ? 'ok' : 'poor');
+    }
+
+    /**
      * @param array<string, mixed> $score the columns of the API method getScore
      * @param list<array<string, mixed>> $findings rows of getFindings (columns plus the metadata "values")
      * @param bool $mcrActivated whether Marketing Campaigns Reporting is activated
@@ -94,7 +105,7 @@ final class ScoreCard
                 : $translate('FeinwerkCampaignScore_DeltaChange', ($points > 0 ? '+' : '-') . abs($points));
         }
 
-        $level = $value >= self::GOOD_FROM ? 'good' : ($value >= self::OK_FROM ? 'ok' : 'poor');
+        $level = self::level($value);
         // where the missing points are: the points of all findings per field, in the unit of the Points column; only
         // with source and medium, where there is more than the campaign name
         $lost = [];

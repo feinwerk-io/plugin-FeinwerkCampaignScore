@@ -1,7 +1,7 @@
 {# The Campaign Score card (Ui/ScoreWidget.php, variables from Ui/ScoreCard.php): the score with a sparkline of the last
-   periods and the change to the previous period; on the report page the download links (beside the guide to Feinwerk
-   Campaigns only the correction list, templates/_scoreSplit.twig), in the dashboard widget the
-   largest problems, a link to the report and the feedback line. Campaign values are
+   periods and the change to the previous period; on the report page the download links and the email report in the
+   text (while the guide to Feinwerk Campaigns shows beside it only the correction list, templates/_scoreSplit.twig), in
+   the dashboard widget the largest problems, a link to the report and the feedback line. Campaign values are
    stored HTML-encoded by Matomo: rawSafeDecoded decodes and escapes them once. #}
 <div class="fwcs-card{% if asDashboardWidget %} fwcs-card--widget{% endif %}{% if not card.hasData %} fwcs-card--empty{% endif %}">
     {% if card.hasData %}
@@ -26,6 +26,10 @@
                 {% endif %}
             </div>
             <div class="fwcs-card__text">
+                {# the change to the previous period and what was fixed since, read with the score: under the score row,
+                   before the basis line, so no line hangs under the next step's button #}
+                {% if card.delta %}<div class="fwcs-card__delta fwcs-card__delta--{{ card.deltaDirection }}">{{ card.delta }}</div>{% endif %}
+                {% if card.fixed %}<div class="fwcs-card__fixed"><span aria-hidden="true">&#10003;</span> {{ card.fixed }}</div>{% endif %}
                 <div class="fwcs-card__basis">{{ card.basis }}</div>
                 {# teams that name campaigns by ID, where numbers cause most of the missing points and a click raises the
                    score: the answer, or the names to mark as correct; after the click the website's ID pattern with Remove,
@@ -39,8 +43,6 @@
                     <p class="fwcs-idpattern fwcs-idpattern--next"><span class="fwcs-idpattern__answer"{% if nextStepId|default %} id="{{ nextStepId }}"{% endif %}>{{ nextStep }}</span>
                         <button type="button" class="fwcs-show-findings fwcs-row-btn"{% if nextStepId|default %} aria-describedby="{{ nextStepId }}"{% endif %} data-label="{{ 'FeinwerkCampaignScore_FindingsReport'|translate }}" data-rows="{{ nextStepRows|default(3) }}">{{ 'FeinwerkCampaignScore_CardNextStepShow'|translate }}</button></p>
                 {% endif %}
-                {% if card.delta %}<div class="fwcs-card__delta fwcs-card__delta--{{ card.deltaDirection }}">{{ card.delta }}</div>{% endif %}
-                {% if card.fixed %}<div class="fwcs-card__fixed"><span aria-hidden="true">&#10003;</span> {{ card.fixed }}</div>{% endif %}
                 {% if card.lostPoints is not empty and not asDashboardWidget %}
                     {# where the missing points are, per field, in the unit of the Points column #}
                     <div class="fwcs-lost">
@@ -59,10 +61,11 @@
                 {# on the report page the note on Marketing Campaigns Reporting is one line under the checked fields, so the
                    score comes first (escaped HTML with the plugin's name as its link, Ui/McrHint::noteHtml) #}
                 {% if card.hint and not asDashboardWidget %}<div class="fwcs-card__meta fwcs-card__mcr">{{ card.hint|raw }}</div>{% endif %}
-                {% if split|default and downloads is not empty %}
-                    {# beside the guide: the correction list under this text; the convention export is a step of the
-                       guide and shows here only while the guide is not there (stylesheets/guide.css) #}
-                    <div class="fwcs-card__downloads fwcs-card__downloads--inline">
+                {% if downloads is not empty %}
+                    {# the downloads under this text, then the email report, the same order with and without the guide;
+                       the convention export is a step of the guide and shows here only while the guide is not there
+                       (stylesheets/guide.css) #}
+                    <div class="fwcs-card__downloads">
                         <a href="{{ downloads[0].url }}" rel="noopener" download>{{ downloads[0].label }}</a>
                         {% if downloads[1] is defined %}<a class="fwcs-card__export-alt" href="{{ downloads[1].url }}" rel="noopener" download>{{ downloads[1].label }}</a>{% endif %}
                     </div>
@@ -82,13 +85,14 @@
         </div>
     {% else %}
         {# an empty period: the sentence as the card's headline, the longer period as its one action #}
-        <div class="fwcs-card__nodata">{{ card.noData }}</div>
-        {# where the card shows the target's score the website has campaign visits: no hint about campaign links #}
-        {% if not longerPeriodScore|default %}<div class="fwcs-card__meta">{{ card.noDataHint }}</div>{% endif %}
-        {% if longerPeriodScore|default %}<div class="fwcs-card__target">{{ longerPeriodScore }}</div>{% endif %}
-        {% if longerPeriodUrl|default %}<a class="fwcs-card__link fwcs-card__longer" href="{{ longerPeriodUrl }}"{% if asDashboardWidget and longerPeriodTarget|default %} data-fwcs-period="{{ longerPeriodTarget.period }}" data-fwcs-date="{{ longerPeriodTarget.date }}"{% endif %}>{{ longerPeriodLabel }}</a>{% endif %}
-        {# without campaign visits the note on Marketing Campaigns Reporting is beside the point on the report page #}
-        {% if card.hint and asDashboardWidget %}<div class="fwcs-card__meta fwcs-card__mcr">{{ card.hint|raw }}</div>{% endif %}
+        {# under a segment that is the reason, the sentence says so #}
+        <div class="fwcs-card__nodata">{{ segmentNoData|default(card.noData) }}</div>
+        {# where the card shows the target's score the website has campaign visits, and under a segment that is the
+           reason the links are fine: no hint about campaign links #}
+        {% if not longerPeriodScore|default and not segmentNoData|default %}<div class="fwcs-card__meta">{{ card.noDataHint }}</div>{% endif %}
+        {# the target's score, the percentage in its level's colour; the line describes the link for screen readers #}
+        {% if longerPeriodScore|default %}<div class="fwcs-card__target" id="{{ longerPeriodScore.id }}">{{ longerPeriodScore.before }}<span class="fwcs-card__target-score fwcs-card__target-score--{{ longerPeriodScore.level }}">{{ longerPeriodScore.score }}</span>{{ longerPeriodScore.after }}</div>{% endif %}
+        {% if longerPeriodUrl|default %}<a class="fwcs-card__link fwcs-card__longer" href="{{ longerPeriodUrl }}"{% if longerPeriodScore|default %} aria-describedby="{{ longerPeriodScore.id }}"{% endif %}{% if asDashboardWidget and longerPeriodTarget|default %} data-fwcs-period="{{ longerPeriodTarget.period }}" data-fwcs-date="{{ longerPeriodTarget.date }}"{% if longerPeriodTarget.segment is defined %} data-fwcs-segment="{{ longerPeriodTarget.segment }}"{% endif %}{% endif %}>{{ longerPeriodLabel }}</a>{% endif %}
     {% endif %}
 
     {% if asDashboardWidget and card.hasData %}
@@ -121,12 +125,6 @@
     {% endif %}
 
     {% if promoCard|default %}{% include '@FeinwerkCampaignScore/_promoCard.twig' %}{% endif %}
-
-    {% if downloads is not empty and not split|default %}
-        <div class="fwcs-card__downloads">
-            {% for download in downloads %}<a href="{{ download.url }}" rel="noopener" download>{{ download.label }}</a>{% endfor %}
-        </div>
-    {% endif %}
 
     {{ feedback|raw }}
 </div>

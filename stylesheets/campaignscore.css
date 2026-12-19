@@ -108,14 +108,7 @@
     width: 100%;
 }
 
-/* without the guide beside it (view-only users, promotions off): the downloads under the column, and an empty card
-   centred as beside the guide */
-.fwcs-card:not(.fwcs-card--widget) > .fwcs-card__downloads {
-    width: min(340px, 100%);
-    margin-left: auto;
-    margin-right: auto;
-}
-
+/* without the guide beside it (view-only users, promotions off): an empty card centred as beside the guide */
 .fwcs-card--empty:not(.fwcs-card--widget) {
     display: flex;
     flex-direction: column;
@@ -236,6 +229,15 @@
     color: var(--theme-color-text, #212121);
 }
 
+/* the empty widget's sentence in narrow columns: long words such as "Kampagnenbesuche" break at a syllable (by the
+   page's language) instead of reaching into the padding */
+.fwcs-card--widget .fwcs-card__nodata {
+    -webkit-hyphens: auto;
+    hyphens: auto;
+    /* where the browser has no hyphenation for the language, the word breaks rather than reach into the padding */
+    overflow-wrap: break-word;
+}
+
 /* the score of the period the button leads to: the answer before the click */
 .fwcs-card__target {
     margin-top: 12px;
@@ -243,6 +245,19 @@
     font-weight: 600;
     line-height: 1.4;
     color: var(--theme-color-text, #212121);
+}
+
+/* only its percentage in the level's colour, as the card's score (at least 4.5:1 as text in light and dark mode) */
+.fwcs-card__target-score--good {
+    color: var(--fwcs-good);
+}
+
+.fwcs-card__target-score--ok {
+    color: var(--fwcs-ok);
+}
+
+.fwcs-card__target-score--poor {
+    color: var(--fwcs-poor);
 }
 
 .fwcs-card .fwcs-card__longer {
@@ -268,11 +283,6 @@
 /* its ring outside the frame, as on the other outlined buttons */
 .fwcs-card .fwcs-card__longer:focus-visible {
     outline-offset: 2px;
-}
-
-/* the note on Marketing Campaigns Reporting under it (dashboard widget) */
-.fwcs-card .fwcs-card__longer + .fwcs-card__meta {
-    margin-top: 12px;
 }
 
 .fwcs-card .fwcs-feedback {
@@ -309,6 +319,12 @@
     font-size: 12px;
 }
 
+/* the basis line after the change and the fixed line above it */
+.fwcs-card__delta + .fwcs-card__basis,
+.fwcs-card__fixed + .fwcs-card__basis {
+    margin-top: 6px;
+}
+
 .fwcs-card__delta--up {
     color: var(--fwcs-good);
 }
@@ -321,12 +337,15 @@
     color: var(--theme-color-text-lighter, #646464);
 }
 
+/* in the card's text, one under the other, before the email report */
 .fwcs-card__downloads {
     display: flex;
-    flex-wrap: wrap;
-    gap: 4px 16px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
     margin-top: 12px;
     font-size: 13px;
+    text-align: left;
 }
 
 .fwcs-card__downloads a {
@@ -1071,6 +1090,13 @@ body:has(.fwcs-card:not(.fwcs-card--widget) .fwcs-idpattern--accepted-card) .fwc
 .fwcs-card .fwcs-idpattern--next .fwcs-row-btn {
     padding: 4px 12px;
     font-size: 13px;
+}
+
+/* the next step's button on a line of its own under the sentence, so the sentence keeps its line height in every
+   language (p: above the 3px of the card's other line buttons) */
+.fwcs-card p.fwcs-idpattern--next .fwcs-row-btn {
+    display: block;
+    margin-top: 6px;
 }
 
 /* the question in the score card, the button as the one above the findings */

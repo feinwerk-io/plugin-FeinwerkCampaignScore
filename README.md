@@ -250,7 +250,8 @@ switch the aliases off.
   (`variants`, `alias`, `format`, `unusual_medium`, `separator`, `pattern`, `numeric`, `incomplete`, `similar`),
   `field` (`name`, `keyword`, `source`, `medium`, `content`, `group`, `placement`), `suggestion`, `values` (the visits
   per spelling), `contexts` (where the values occur), `new`, `accept` (the values an admin can mark as correct with
-  `acceptValues`) and `segment`. `findingType` filters by type (comma separated).
+  `acceptValues`) and `segment`. `findingType` filters by type (comma separated). A comparison of periods or segments
+  (`compare=1`) is ignored: the findings of the period requested only.
 - `FeinwerkCampaignScore.getCorrections`: one row per value to fix with field, type, visits and suggestion.
 - `FeinwerkCampaignScore.getConvention`: the clean values as a starting convention (format
   `feinwerk-campaign-convention`, version 1).

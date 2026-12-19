@@ -120,7 +120,10 @@ class API extends \Piwik\Plugin\API
      *                            unusual_medium, separator, pattern, numeric, incomplete, similar; default '': all
      *                            findings.
      *                            Another value answers with HTTP 400
-     * @return DataTable|DataTable\Map one table for a single period; a Map keyed by period for several periods
+     * @return DataTable|DataTable\Map one table for a single period; a Map keyed by period for several periods. A
+     *         comparison of periods or segments (compare=1) is ignored: the findings of the period requested only
+     *         (where several periods are compared with a range of more periods, Matomo still appends the extra
+     *         periods with its comparison)
      */
     public function getFindings($idSite, $period, $date, $segment = false, $findingType = '')
     {
@@ -141,7 +144,7 @@ class API extends \Piwik\Plugin\API
             return $table;
         };
 
-        return ResultTables::output($this->analyze($idSite, $period, $date, $segment), $build);
+        return ResultTables::withoutComparison(ResultTables::output($this->analyze($idSite, $period, $date, $segment), $build));
     }
 
     /**

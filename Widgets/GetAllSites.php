@@ -110,7 +110,7 @@ class GetAllSites extends Widget
                     'name' => (string) $row->getColumn('label'),
                     'url' => ScoreWidget::reportUrl($idSite, $period, $date, $segment),
                     'score' => $score === false ? '' : $formatter->formatPercent((int) round((float) $score), 0),
-                    'level' => $score === false ? '' : ((float) $score >= ScoreCard::GOOD_FROM ? 'good' : ((float) $score >= ScoreCard::OK_FROM ? 'ok' : 'poor')),
+                    'level' => $score === false ? '' : ScoreCard::level((float) $score),
                     'visits' => $formatter->formatNumber((int) $row->getColumn('campaign_visits')),
                     'campaignVisits' => (int) $row->getColumn('campaign_visits'),
                     'findings' => $formatter->formatNumber((int) $row->getColumn('findings')),

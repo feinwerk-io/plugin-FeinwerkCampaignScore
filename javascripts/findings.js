@@ -284,7 +284,8 @@
 
 /*
  * The empty score card in a dashboard widget: its link to another period (data-fwcs-period, data-fwcs-date) changes the
- * dashboard's period as Matomo's period selector does, so the user stays on the dashboard. A click with a modifier key
+ * dashboard's period as Matomo's period selector does, and its link to all visits (data-fwcs-segment, empty) leaves the
+ * segment as Matomo's segment selector does (the page loads anew), so the user stays on the dashboard. A click with a modifier key
  * or the middle button, a widget outside a dashboard and a Matomo without its URL helper follow the link's address to
  * the report page. Plain script without a build, for Matomo 5.0 to 6.x.
  */
@@ -314,6 +315,18 @@
         params.period = link.getAttribute('data-fwcs-period');
         params.date = link.getAttribute('data-fwcs-date');
         if (!params.period || !params.date) {
+            return;
+        }
+        if (link.hasAttribute('data-fwcs-segment')) {
+            // a segment also sits in the address's query part, which a new hash does not change: Matomo's own way, as
+            // its segment selector's "All visits", sets both and loads the page anew
+            if (!window.broadcast || typeof window.broadcast.propagateNewPage !== 'function') {
+                return;
+            }
+            var change = 'segment=' + encodeURIComponent(link.getAttribute('data-fwcs-segment'))
+                + '&period=' + encodeURIComponent(params.period) + '&date=' + encodeURIComponent(params.date);
+            event.preventDefault();
+            window.broadcast.propagateNewPage(change, true, change, ['compareSegments', 'comparePeriods', 'compareDates']);
             return;
         }
         event.preventDefault();
