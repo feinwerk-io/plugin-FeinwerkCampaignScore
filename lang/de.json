@@ -244,6 +244,7 @@
         "ScoreShowWeekOf": "Woche vom %s anzeigen",
         "ScoreShowMonthOf": "%s anzeigen",
         "ScorePeriodWeekOf": "Woche vom %s",
+        "ScorePeriodYearOf": "Jahr %s",
         "BuildCampaignLink": "Kampagnenlink erstellen",
         "ScoreNoneChecked": "Keiner der Kampagnenbesuche in diesem Zeitraum konnte geprüft werden.",
         "ScoreUnchecked": "%s Kampagnenbesuche konnten nicht geprüft werden (Zeilen unter „Sonstige“, maskierte Werte oder Besuche aus der Zeit vor Marketing Campaigns Reporting).",

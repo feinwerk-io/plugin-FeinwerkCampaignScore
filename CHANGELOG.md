@@ -1,5 +1,11 @@
 # Changelog
 
+## 6.26.0
+
+- Without the guide beside it (view-only users, promotions off) the report page's score card shows the score as large as beside the guide.
+- Where the empty score card shows the score of the period it leads to, it leaves out the hint about mtm_ and utm_ parameters: the website has campaign visits. A year there reads "Year 2026: 69%". The link to the whole month or year of the date shown, and to this or last year, also comes with that period's score now ("October 2026: 100%").
+- Comparing periods: the findings table shows the period shown only, with Matomo's note that it does not compare. Its rows are matched by their spellings, which differ between periods, so the compared period read 0 visits and points.
+
 ## 6.25.0
 
 - The weekly email's heading gives the score first where there is one and, after a drop of 5 points or more, the change beside it: "Campaign Score: 66.7% (-11)"; the section still leads the email then. The score's row under it goes in both cases. CSV and TSV attachments keep every column.
