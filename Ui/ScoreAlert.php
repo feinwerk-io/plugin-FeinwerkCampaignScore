@@ -60,29 +60,35 @@ final class ScoreAlert
         return is_array($report) && ($report['format'] ?? '') === 'pdf' ? self::PDF_VALUE_LENGTH : null;
     }
 
+    /** The drop in whole points when it is DROP_POINTS or more, else null (also without a score or a previous one). */
+    public static function drop(?float $score, ?float $previous): ?int
+    {
+        if ($score === null || $previous === null) {
+            return null;
+        }
+        $drop = (int) round($previous) - (int) round($score);
+
+        return $drop >= self::DROP_POINTS ? $drop : null;
+    }
+
     /**
-     * The alert heading, or null without a drop of DROP_POINTS or more (or without a previous score).
+     * The alert heading of the plain attachments (CSV, TSV), or null without a drop of DROP_POINTS or more (or without a
+     * previous score). For people the heading gives the score with the drop beside it (apply()).
      *
      * @param callable(string, array=): string $translate like Piwik::translate(string $key, array $args = [])
      * @param callable(int|float): string $formatNumber
      */
     public static function heading(?float $score, ?float $previous, callable $translate, callable $formatNumber): ?string
     {
-        if ($score === null || $previous === null) {
-            return null;
-        }
-        $drop = (int) round($previous) - (int) round($score);
-        if ($drop < self::DROP_POINTS) {
-            return null;
-        }
-        // one short line: Matomo sets the section title large without room for a second line; the score before and the
-        // new findings are rows of the table under it
-        return $translate('FeinwerkCampaignScore_AlertDrop', [$formatNumber($drop)]);
+        $drop = self::drop($score, $previous);
+
+        return $drop === null ? null : $translate('FeinwerkCampaignScore_AlertDrop', [$formatNumber($drop)]);
     }
 
     /**
-     * Changes the email's processed reports: the alert heading on the score's section, moved to the top; new findings
-     * marked. Only the plugin's own sections are touched, the order of the others is kept.
+     * Changes the email's processed reports: for people the score's section heading gives the score, with the change
+     * after a drop, which moves the section to the top (CSV and TSV: the alert heading); new findings marked. Only the
+     * plugin's own sections are touched, the order of the others is kept.
      *
      * @param array<int, array<string, mixed>> $processedReports entries of API.getProcessedReport
      * @param callable(string, array=): string $translate
@@ -154,12 +160,12 @@ final class ScoreAlert
             $row->deleteColumn($column);
         }
         $heading = self::heading($score, $previous, $translate, $formatNumber);
-        // for people the section says each number once (CSV and TSV keep every column): the score's row goes where the
-        // heading carries the score, and without Marketing Campaigns Reporting the campaign name is the only field that
-        // is scored, so its clean share is the score again
+        // for people the section says each number once (CSV and TSV keep every column): the heading carries the score,
+        // so its row goes, and without Marketing Campaigns Reporting the campaign name is the only field that is
+        // scored, so its clean share is the score again
         if ($row && $formatScore !== null && $score !== null) {
             $names = $processedReports[$scoreIndex]['columns'] ?? [];
-            $repeats = $heading === null ? ['score'] : [];
+            $repeats = ['score'];
             if (!array_key_exists('score_source', $names) && !array_key_exists('score_medium', $names)) {
                 $repeats[] = 'score_name';
             }
@@ -174,30 +180,34 @@ final class ScoreAlert
                 $row->setColumn($column, $formatScore((float) $value));
             }
         }
-        if ($heading === null) {
-            // for people the heading answers first: "Campaign Score: 78.1 %". Without a score (no campaign visits, or
-            // none that could be checked) the section keeps its name and its table no row, so Matomo writes its own
-            // "There is no data for this report." under it, in HTML and PDF, instead of a table that reads 0; a
-            // sentence in the heading wrapped into itself in Matomo's email and ran past the PDF page. CSV and TSV keep
-            // the name and the table
-            if ($formatScore !== null && $score !== null) {
-                $processedReports[$scoreIndex]['metadata']['name'] = self::labelled(
-                    $translate('FeinwerkCampaignScore_ScoreMetric'),
-                    $formatScore($score),
-                    $translate
-                );
-            } elseif ($formatScore !== null) {
-                foreach (['reportData', 'reportMetadata'] as $key) {
-                    if (($processedReports[$scoreIndex][$key] ?? null) instanceof DataTable) {
-                        $processedReports[$scoreIndex][$key]->setRows([]);
-                    }
+        // for people the heading answers first, the score and, after a drop, the change beside it: "Campaign Score: 78.1 %",
+        // "Campaign Score: 66.7 % (-11)", one short line in every language. Without a score (no campaign visits, or none
+        // that could be checked) the section keeps its name and its table no row, so Matomo writes its own "There is no
+        // data for this report." under it, in HTML and PDF, instead of a table that reads 0. CSV and TSV keep the name
+        // and the table, with the alert heading after a drop
+        $drop = self::drop($score, $previous);
+        if ($formatScore !== null && $score !== null) {
+            $processedReports[$scoreIndex]['metadata']['name'] = self::labelled(
+                $translate('FeinwerkCampaignScore_ScoreMetric'),
+                $drop === null
+                    ? $formatScore($score)
+                    : $translate('FeinwerkCampaignScore_EmailScoreDrop', [$formatScore($score), $formatNumber($drop)]),
+                $translate
+            );
+        } elseif ($formatScore !== null) {
+            foreach (['reportData', 'reportMetadata'] as $key) {
+                if (($processedReports[$scoreIndex][$key] ?? null) instanceof DataTable) {
+                    $processedReports[$scoreIndex][$key]->setRows([]);
                 }
             }
-
+        } elseif ($heading !== null) {
+            $processedReports[$scoreIndex]['metadata']['name'] = $heading;
+        }
+        if ($drop === null) {
             return $processedReports;
         }
+        // a drop leads the email
         $section = $processedReports[$scoreIndex];
-        $section['metadata']['name'] = $heading;
         unset($processedReports[$scoreIndex]);
 
         return array_merge([$section], array_values($processedReports));
