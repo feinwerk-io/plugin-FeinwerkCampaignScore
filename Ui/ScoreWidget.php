@@ -214,9 +214,13 @@ final class ScoreWidget
                     // the same unit as the period shown (or the month for a day) says more than the whole year
                     self::offer($view, $idSite, $laterPeriod, (string) $later, $params['segment'], self::showPeriodLabel($laterPeriod, (string) $later), $hit['score'] ?? null);
                 } elseif ($longer !== null) {
-                    self::offer($view, $idSite, $longer, $date, $params['segment'], Piwik::translate(
+                    // the whole month or year of the date shown, with its score read once for this one link; the day in
+                    // the website's timezone, so the link, the score and its name are the same period ("today" can be
+                    // another day in UTC)
+                    $day = self::dayOf($date, $timezone);
+                    self::offer($view, $idSite, $longer, $day, $params['segment'], Piwik::translate(
                         $longer === 'year' ? 'FeinwerkCampaignScore_ScoreShowYear' : 'FeinwerkCampaignScore_ScoreShowMonth'
-                    ));
+                    ), self::scoreOf($idSite, $longer, $day, $params['segment']));
                 } elseif ($params['segment'] === '') {
                     // under a segment the segment may be the reason, not missing campaign links. A website with
                     // campaign visits after the date shown (it started later) gets one click to its latest period with
@@ -226,7 +230,8 @@ final class ScoreWidget
                         self::offer($view, $idSite, $laterPeriod, $later, '', self::showPeriodLabel($laterPeriod, $later), $hit['score'] ?? null);
                     } elseif ($year !== null) {
                         // another year than the date shown: the label names it
-                        self::offer($view, $idSite, 'year', $year, '', Piwik::translate('FeinwerkCampaignScore_ScoreShowYearOf', [substr($year, 0, 4)]));
+                        self::offer($view, $idSite, 'year', $year, '', Piwik::translate('FeinwerkCampaignScore_ScoreShowYearOf', [substr($year, 0, 4)]),
+                            self::scoreOf($idSite, 'year', $year, ''));
                     } else {
                         $view->longerPeriodUrl = self::reportUrl($idSite, $period, $date, '', self::URL_BUILDER);
                         $view->longerPeriodLabel = Piwik::translate('FeinwerkCampaignScore_BuildCampaignLink');
@@ -487,8 +492,10 @@ final class ScoreWidget
         if ($name === null) {
             return '';
         }
-        // the name starts the line: a month written in lower case in a sentence ("novembre 2026") gets its capital here
-        $name = $period === 'week' ? Piwik::translate('FeinwerkCampaignScore_ScorePeriodWeekOf', [$name]) : ScoreCard::lineStart($name);
+        // the name starts the line: a month written in lower case in a sentence ("novembre 2026") gets its capital here;
+        // a week and a year are named as such ("Year 2026: 69 %", a bare year would read like a count)
+        $kinds = ['week' => 'ScorePeriodWeekOf', 'year' => 'ScorePeriodYearOf'];
+        $name = isset($kinds[$period]) ? Piwik::translate('FeinwerkCampaignScore_' . $kinds[$period], [$name]) : ScoreCard::lineStart($name);
 
         return Piwik::translate('FeinwerkCampaignScore_EmailLabelled', [
             $name,
@@ -570,6 +577,40 @@ final class ScoreWidget
         }
 
         return null;
+    }
+
+    /** The date as a day Y-m-d in the website's timezone ("today", "yesterday" resolved there); the date itself on an error. */
+    private static function dayOf(string $date, string $timezone): string
+    {
+        try {
+            return PreviousPeriod::date($date, $timezone)->toString();
+        } catch (\Throwable $e) {
+            return $date;
+        }
+    }
+
+    /**
+     * The score of the one period that contains the day (Y-m-d), read as a range of one period (the score only: no
+     * previous period, no findings); null without checked campaign visits or on an error.
+     */
+    private static function scoreOf(int $idSite, string $period, string $day, string $segment): ?float
+    {
+        try {
+            $table = self::lastTable(Request::processRequest('FeinwerkCampaignScore.getScore', [
+                'idSite' => $idSite,
+                'period' => $period,
+                'date' => $day . ',' . $day,
+                'segment' => $segment,
+            ], []));
+            $row = $table !== null ? $table->getFirstRow() : false;
+            if (!$row || (int) $row->getColumn('checked_visits') <= 0 || !is_numeric($row->getColumn('score'))) {
+                return null;
+            }
+
+            return (float) $row->getColumn('score');
+        } catch (\Throwable $e) {
+            return null;
+        }
     }
 
     /**

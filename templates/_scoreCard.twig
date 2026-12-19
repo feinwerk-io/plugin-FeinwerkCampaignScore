@@ -83,7 +83,8 @@
     {% else %}
         {# an empty period: the sentence as the card's headline, the longer period as its one action #}
         <div class="fwcs-card__nodata">{{ card.noData }}</div>
-        <div class="fwcs-card__meta">{{ card.noDataHint }}</div>
+        {# where the card shows the target's score the website has campaign visits: no hint about campaign links #}
+        {% if not longerPeriodScore|default %}<div class="fwcs-card__meta">{{ card.noDataHint }}</div>{% endif %}
         {% if longerPeriodScore|default %}<div class="fwcs-card__target">{{ longerPeriodScore }}</div>{% endif %}
         {% if longerPeriodUrl|default %}<a class="fwcs-card__link fwcs-card__longer" href="{{ longerPeriodUrl }}"{% if asDashboardWidget and longerPeriodTarget|default %} data-fwcs-period="{{ longerPeriodTarget.period }}" data-fwcs-date="{{ longerPeriodTarget.date }}"{% endif %}>{{ longerPeriodLabel }}</a>{% endif %}
         {# without campaign visits the note on Marketing Campaigns Reporting is beside the point on the report page #}

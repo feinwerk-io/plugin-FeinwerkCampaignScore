@@ -86,6 +86,10 @@ class GetFindings extends Report
 
     public function configureView(ViewDataTable $view)
     {
+        // the findings of the period shown only: a finding's label lists its spellings and differs between periods, and
+        // Matomo's comparison matches rows by label, so a compared period read 0 visits and points with a "0" as its
+        // suggestion. Matomo's own note says the table does not compare (it adds that note only for views that cannot)
+        $view->config->disable_comparison = true;
         // the fix right beside the value: Value | Suggestion | Visits; problem and field are a small line under the
         // value; exports and the API keep every column plus the score points of each fix, the table sorted by them
         $view->config->columns_to_display = ['label', 'suggestion', 'score_gain', 'nb_visits'];
@@ -331,8 +335,21 @@ class GetFindings extends Report
                 $view->config->show_totals_row = false;
             }
             // the link with the mark of Feinwerk Campaigns in place of the tip line
-            $view->config->show_footer_message = FeedbackBar::forReport(FeedbackBar::TOPIC_REPORT, $view, $idSite)
+            $view->config->show_footer_message = self::comparisonNote()
+                . FeedbackBar::forReport(FeedbackBar::TOPIC_REPORT, $view, $idSite)
                 . FooterLink::forReport($view);
+        }
+    }
+
+    /** Matomo's note that this table does not compare periods or segments, while a comparison is on; '' otherwise. */
+    private static function comparisonNote(): string
+    {
+        try {
+            return \Piwik\Plugins\API\Filter\DataComparisonFilter::isCompareParamsPresent()
+                ? '<p class="fwcs-compare-note">' . Piwik::translate('General_VisualizationDoesNotSupportComparison') . '</p>'
+                : '';
+        } catch (\Throwable $e) {
+            return '';
         }
     }
 
