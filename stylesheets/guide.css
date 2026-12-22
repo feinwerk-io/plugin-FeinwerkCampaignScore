@@ -304,7 +304,9 @@
 }
 
 [data-theme-mode="dark"] .fwcs-step__link:focus-visible,
-[data-theme-mode="dark"] .fwcs-footlink:focus-visible {
+[data-theme-mode="dark"] .fwcs-footlink:focus-visible,
+[data-theme-mode="dark"] .fwpromo-card .fwpromo-card__link:focus-visible,
+[data-theme-mode="dark"] .fwpromo-card .fwpromo-card__close:focus-visible {
     outline-color: #8fc0f5;
 }
 
@@ -315,7 +317,9 @@
     }
 
     [data-theme-mode="auto"] .fwcs-step__link:focus-visible,
-    [data-theme-mode="auto"] .fwcs-footlink:focus-visible {
+    [data-theme-mode="auto"] .fwcs-footlink:focus-visible,
+    [data-theme-mode="auto"] .fwpromo-card .fwpromo-card__link:focus-visible,
+    [data-theme-mode="auto"] .fwpromo-card .fwpromo-card__close:focus-visible {
         outline-color: #8fc0f5;
     }
 }

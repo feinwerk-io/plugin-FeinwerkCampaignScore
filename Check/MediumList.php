@@ -10,22 +10,33 @@
 namespace Piwik\Plugins\FeinwerkCampaignScore\Check;
 
 /**
- * The mediums that count as usual. A clean medium must be in this list exactly.
+ * The mediums that count as usual: those of the list, and while it still holds the whole default list also the kinds of
+ * mediums that Channel Grouping's default grouping assigns to a channel by a rule (DEFAULT_KINDS). Any other list says
+ * exactly what is usual.
  */
 final class MediumList
 {
-    /**
-     * Every clean medium value that Feinwerk Channel Grouping's default grouping (DefaultGroupingV2) assigns to a
-     * channel, so both plugins agree on a clean medium.
-     */
+    /** Common mediums, each in a spelling that Feinwerk Channel Grouping's default grouping assigns to a channel. */
     public const DEFAULTS = [
         'affiliate', 'app', 'audio', 'banner', 'cpa', 'cpc', 'cpm', 'cpv', 'display', 'e-mail', 'e_mail', 'email',
         'expandable', 'interstitial', 'link', 'mobile', 'newsletter', 'notification', 'organic', 'paid', 'ppc',
         'push', 'referral', 'retargeting', 'sm', 'sms', 'social', 'social-media', 'social-network', 'video',
     ];
 
+    /**
+     * Mediums that start with "paid", contain "cp", "video", "mobile" or "notification", or end with "push", such as
+     * "paid_social", "cpc-brand", "shorts-video" or "web-push".
+     */
+    public const DEFAULT_KINDS = '/^(paid.*|.*cp.*|.*video.*|.*mobile.*|.*notification.*|.*push)$/';
+
     /** @var array<string, true> */
     private $values;
+
+    /** @var bool whether the kinds of the default list count, too */
+    private $withKinds;
+
+    /** @var array<string, list<string>> the mediums by their form without case, spaces and separators */
+    private $spellings = [];
 
     /**
      * @param list<string> $values
@@ -33,6 +44,10 @@ final class MediumList
     private function __construct(array $values)
     {
         $this->values = array_fill_keys($values, true);
+        $this->withKinds = array_diff(self::DEFAULTS, $values) === [];
+        foreach ($values as $value) {
+            $this->spellings[ValueRules::normalize($value)][] = $value;
+        }
     }
 
     /**
@@ -104,5 +119,28 @@ final class MediumList
     public function contains(string $medium): bool
     {
         return isset($this->values[$medium]);
+    }
+
+    /** In the list, or with the default list one of its kinds. */
+    public function isUsual(string $medium): bool
+    {
+        return $this->contains($medium)
+            || ($this->withKinds && ValueRules::isClean($medium) && preg_match(self::DEFAULT_KINDS, $medium) === 1);
+    }
+
+    /** Whether the kinds of the default list count: while the list holds the whole default list. */
+    public function hasKinds(): bool
+    {
+        return $this->withKinds;
+    }
+
+    /**
+     * How the list spells a medium that differs only in case, spaces or separators ("social_media": "social-media").
+     *
+     * @return list<string>
+     */
+    public function spellings(string $medium): array
+    {
+        return $this->spellings[ValueRules::normalize($medium)] ?? [];
     }
 }

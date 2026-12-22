@@ -1,5 +1,20 @@
 # Changelog
 
+## 6.28.0
+
+- In narrow dashboard columns (under 240 pixels, for example three columns on a tablet or four on a small laptop) the Campaign Score widget shows the largest finding only and leaves out the note on Marketing Campaigns Reporting, so it is about a quarter shorter. "Show all findings" leads to the others.
+- In the same columns the findings widget keeps the points in view beside each value, without scrolling sideways, and breaks campaign values at their hyphens where possible.
+- With a single finding the heading above it in the Campaign Score widget reads "Top finding".
+- Possible typos: campaigns that differ in a short word on purpose, such as a month, a language, an audience or a variant ("newsletter-juni" and "newsletter-juli", "sale-de" and "sale-fr"), are no longer called typos of each other, and the naming convention export keeps all of them. A longer word with one letter wrong or two letters swapped, such as "newsleter-november", stays a hint.
+- Under a segment without campaign visits the empty score card no longer looks through the whole year: Matomo processes a segment when a page asks for it, which could take long on large websites. It looks at the month as before, then at all visits.
+- Mediums such as "paid_social", "shorts-video" or "web-push" count as usual now, by the same rules as in Feinwerk Channel Grouping, as long as the list of usual mediums still holds the default list, also with mediums you added. The score rises where campaigns use them. Any other list stays strict.
+- A listed medium in another spelling gets a suggestion, for example "social-media" for "social_media".
+- A finding with several spellings shows what the campaign brought in all of them together, for example "Together 112 visits and 14 conversions", where Matomo's campaign report splits them. The API returns the conversions of every finding (`nb_conversions`).
+- Each finding about a campaign name, source or medium says whether its value still arrives: "still arriving", "last seen Nov 9, 2026" or "no longer arriving". A corrected link shows within days instead of at the end of the period. Findings not seen for seven days move below those that still cost points, also in the weekly email, and the score card no longer counts them as to be fixed. The API returns `arrival` and `last_seen`.
+- In narrow dashboard columns the findings widget leaves out the filter buttons where all findings stand below them anyway.
+- Where Feinwerk Campaign Manager is connected to Feinwerk Campaigns, Campaign Score no longer recommends Feinwerk Campaigns. Beside the score only the steps to export and upload the naming convention stay. Without the plugin, the link under the findings leads to the free Feinwerk Campaign Manager.
+- Shorter French, Spanish and Italian labels in the settings, so they stay on one line on phones.
+
 ## 6.27.0
 
 - Under a segment without campaign visits, where all visits of the period have them, the empty score card says that the selected segment has none and shows the score of all visits ("All visits: 67%") with a link to them, instead of the hint about campaign links. This also holds for a date range.

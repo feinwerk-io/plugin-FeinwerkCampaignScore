@@ -25,6 +25,8 @@ final class CampaignData
      * @param int $uncheckedVisits visits whose combination is unknown because the report put them into "Others"
      * @param int $unknownVisits visits without any value in the checked fields' reports (with Marketing Campaigns
      *                           Reporting: tracked before it was activated); not checked and no missing values
+     * @param array<string, array<string|int, int>> $conversions field => value => conversions Matomo gives the value (all
+     *        goals and orders, no abandoned carts), only those above 0
      */
     public function __construct(
         public readonly int $campaignVisits,
@@ -33,7 +35,8 @@ final class CampaignData
         public readonly array $fieldOthers,
         public readonly array $units,
         public readonly int $uncheckedVisits,
-        public readonly int $unknownVisits = 0
+        public readonly int $unknownVisits = 0,
+        public readonly array $conversions = []
     ) {
     }
 }

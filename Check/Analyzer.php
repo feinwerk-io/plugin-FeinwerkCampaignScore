@@ -20,7 +20,7 @@ namespace Piwik\Plugins\FeinwerkCampaignScore\Check;
  */
 final class Analyzer
 {
-    private const SCORED_FIELDS = ['name', 'source', 'medium'];
+    public const SCORED_FIELDS = ['name', 'source', 'medium'];
     private const CONTEXTS = 3;
 
     /**
@@ -40,8 +40,7 @@ final class Analyzer
 
         if ($data->withSourceMedium) {
             foreach (self::SCORED_FIELDS as $field) {
-                $missing = $data->campaignVisits - $data->unknownVisits
-                    - (int) array_sum($data->fields[$field] ?? []) - ($data->fieldOthers[$field] ?? 0);
+                $missing = self::missingVisits($data, $field);
                 if ($missing > 0) {
                     $findings[] = new Finding(Finding::INCOMPLETE, $field, [], $missing, null);
                 }
@@ -65,12 +64,21 @@ final class Analyzer
         }
         $decorated = [];
         $currentKeys = [];
+        $groups = [];
         foreach ($findings as $finding) {
             $currentKeys[$finding->key()] = true;
+            $field = $finding->field;
+            [$conversions, $together] = self::conversions($finding, $data->conversions[$field] ?? [],
+                // once per field, for typo hints only
+                static function () use (&$groups, $field, $data, $convention): array {
+                    return $groups[$field] ?? ($groups[$field] = self::conversionsByGroup($field, $data->conversions[$field] ?? [], $convention));
+                }, $convention);
             $decorated[] = $finding->with(
                 $data->withSourceMedium ? self::contexts($finding, $data->units) : [],
                 $previous !== null && !isset($previousKeys[$finding->key()]),
-                self::scoreGain($finding, $uncleanShares, $checked, $data->withSourceMedium)
+                self::scoreGain($finding, $uncleanShares, $checked, $data->withSourceMedium),
+                $conversions,
+                $together
             );
         }
 
@@ -86,6 +94,55 @@ final class Analyzer
             self::fieldShares($data, $isClean),
             $previous !== null && $checked > 0 ? self::fixedFindings($previous, $currentKeys, $data) : null
         );
+    }
+
+    /** The campaign visits without a value in a field (with Marketing Campaigns Reporting; unknown ones are not missing). */
+    public static function missingVisits(CampaignData $data, string $field): int
+    {
+        return $data->campaignVisits - $data->unknownVisits
+            - (int) array_sum($data->fields[$field] ?? []) - ($data->fieldOthers[$field] ?? 0);
+    }
+
+    /**
+     * The conversions of a finding, those behind its visits and those of all its values together. They differ for a typo
+     * hint only: its visits are those of the rarer value. Its two values stand for all their spellings, so do the numbers.
+     * Null for a missing value: Matomo's reports have no row for it.
+     *
+     * @param array<string|int, int> $conversions value => conversions of the field
+     * @param callable(): array<string, int> $byGroup the same by FieldChecker::groupKey()
+     * @return array{0: ?int, 1: ?int}
+     */
+    private static function conversions(Finding $finding, array $conversions, callable $byGroup, Convention $convention): array
+    {
+        if ($finding->type === Finding::INCOMPLETE) {
+            return [null, null];
+        }
+        if ($finding->type !== Finding::SIMILAR) {
+            $sum = (int) array_sum(array_intersect_key($conversions, $finding->values));
+
+            return [$sum, $sum];
+        }
+        $counts = array_map(static function ($value) use ($finding, $byGroup, $convention): int {
+            return $byGroup()[FieldChecker::groupKey($finding->field, (string) $value, $convention)] ?? 0;
+        }, array_keys($finding->values));
+
+        return [(int) end($counts), (int) array_sum($counts)];
+    }
+
+    /**
+     * @param array<string|int, int> $conversions value => conversions of a field
+     * @return array<string, int> FieldChecker::groupKey() => conversions, without the values marked as correct
+     */
+    private static function conversionsByGroup(string $field, array $conversions, Convention $convention): array
+    {
+        $groups = [];
+        foreach ($conversions as $value => $count) {
+            if (!$convention->isAccepted((string) $value)) {
+                $key = FieldChecker::groupKey($field, (string) $value, $convention);
+                $groups[$key] = ($groups[$key] ?? 0) + $count;
+            }
+        }
+        return $groups;
     }
 
     /**

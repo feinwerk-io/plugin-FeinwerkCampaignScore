@@ -1,2 +1,2 @@
-{# Under "Campaign data findings": the link with the mark of Feinwerk Campaigns (Promo/FooterLink.php). #}
-<a class="fwcs-footlink" href="{{ footLink.url }}" target="_blank" rel="noopener">{% include '@FeinwerkCampaignScore/_campaignsMark.twig' with {markId: 'Foot'} %}<span>{{ footLink.text }}</span></a>
+{# Under "Campaign data findings": the link with the mark of Feinwerk Campaigns, or to its free plugin (Promo/FooterLink.php). #}
+<a class="fwcs-footlink" href="{{ footLink.url }}"{% if footLink.external %} target="_blank" rel="noopener"{% endif %}>{% include '@FeinwerkCampaignScore/_campaignsMark.twig' with {markId: 'Foot'} %}<span>{{ footLink.text }}</span></a>

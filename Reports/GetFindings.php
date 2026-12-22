@@ -27,6 +27,7 @@ use Piwik\Plugins\FeinwerkCampaignScore\Data\ConventionFactory;
 use Piwik\Plugins\FeinwerkCampaignScore\Data\IdPatternState;
 use Piwik\Plugins\FeinwerkCampaignScore\Data\PeriodGroups;
 use Piwik\Plugins\FeinwerkCampaignScore\Feedback\FeedbackBar;
+use Piwik\Plugins\FeinwerkCampaignScore\Data\ResultTables;
 use Piwik\Plugins\FeinwerkCampaignScore\MeasurableSettings;
 use Piwik\Plugins\FeinwerkCampaignScore\Promo\FooterLink;
 use Piwik\Plugins\FeinwerkCampaignScore\Ui\FindingTexts;
@@ -48,8 +49,8 @@ class GetFindings extends Report
         $this->dimension = new FindingValue();
         $this->metrics = ['nb_visits', 'score_gain'];
         $this->processedMetrics = [];
-        // what to fix first: the most score points first
-        $this->defaultSortColumn = 'score_gain';
+        // what to fix first: the API's own order (Check/Arrival::order())
+        $this->defaultSortColumn = '';
         $this->order = 3;
     }
 
@@ -109,6 +110,12 @@ class GetFindings extends Report
         // header still sorts by that column
         $view->requestConfig->filter_sort_column = 'score_gain';
         $view->requestConfig->filter_sort_order = 'desc';
+        // Matomo sorts the table by a column it shows: the points are changed for the sort, so it gives the same order
+        $view->config->filters[] = [static function (DataTable $table) use ($view): void {
+            if ($view->requestConfig->filter_sort_column === 'score_gain') {
+                ResultTables::setPointsForSort($table);
+            }
+        }, [], true];
         $view->config->show_all_views_icons = false;
         $view->config->show_table_all_columns = false;
         $view->config->show_exclude_low_population = false;
@@ -225,6 +232,7 @@ class GetFindings extends Report
                 return (string) $formatter->formatNumber($number);
             };
             $translate = [Piwik::class, 'translate'];
+            ResultTables::restorePoints($table);
             foreach ($table->getRows() as $row) {
                 $type = (string) $row->getMetadata('type');
                 $values = $row->getMetadata('values');
@@ -314,7 +322,13 @@ class GetFindings extends Report
                 }
                 $suffix = '<span class="fwcs-context fwcs-context--kind">'
                     . htmlspecialchars((string) $row->getColumn('type') . ' · ' . (string) $row->getColumn('field'), ENT_QUOTES)
+                    . FindingTexts::arrivalHtml($type, (string) $row->getMetadata('arrival'), (string) $row->getMetadata('last_seen'), $translate)
                     . '</span>';
+                // several spellings: what the campaign brought in all of them, which Matomo's report shows split
+                $together = FindingTexts::together(is_array($values) ? $values : [], (int) $row->getMetadata('conversions_together'), $translate, $formatNumber);
+                if ($together !== '') {
+                    $suffix .= '<span class="fwcs-context">' . htmlspecialchars($together, ENT_QUOTES) . '</span>';
+                }
                 $contexts = $row->getMetadata('contexts');
                 if (is_array($contexts) && $contexts !== []) {
                     $suffix .= '<span class="fwcs-context">'
@@ -473,6 +487,7 @@ class GetFindings extends Report
                 'date' => $date,
                 'segment' => (string) (\Piwik\API\Request::getRawSegmentFromRequest() ?: ''),
                 'filter_limit' => -1,
+                'withArrival' => 0,
                 'format' => 'original',
             ], []);
             if (!$table instanceof DataTable) {

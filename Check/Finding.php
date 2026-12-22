@@ -48,6 +48,8 @@ final class Finding
      *        do not lower the score
      * @param string $group the value without its spelling (FieldChecker groups the spellings by it); '' for a missing
      *        value, the two groups of a typo hint sorted and joined
+     * @param int|null $conversions the conversions behind its visits, null for a missing value
+     * @param int|null $conversionsTogether those of all its values: for a typo hint also those of the more visited value
      */
     public function __construct(
         public readonly string $type,
@@ -58,7 +60,9 @@ final class Finding
         public readonly array $contexts = [],
         public readonly bool $isNew = false,
         public readonly float $scoreGain = 0.0,
-        public readonly string $group = ''
+        public readonly string $group = '',
+        public readonly ?int $conversions = null,
+        public readonly ?int $conversionsTogether = null
     ) {
     }
 
@@ -108,15 +112,15 @@ final class Finding
     /** The same finding with another suggestion (FieldChecker: the spelling of that value that is in use already). */
     public function withSuggestion(?string $suggestion): self
     {
-        return new self($this->type, $this->field, $this->values, $this->visits, $suggestion, $this->contexts, $this->isNew, $this->scoreGain, $this->group);
+        return new self($this->type, $this->field, $this->values, $this->visits, $suggestion, $this->contexts, $this->isNew, $this->scoreGain, $this->group, $this->conversions, $this->conversionsTogether);
     }
 
     /**
      * @param list<array{name: ?string, source: ?string, medium: ?string, visits: int}> $contexts
      */
-    public function with(array $contexts, bool $isNew, float $scoreGain = 0.0): self
+    public function with(array $contexts, bool $isNew, float $scoreGain = 0.0, ?int $conversions = null, ?int $conversionsTogether = null): self
     {
-        return new self($this->type, $this->field, $this->values, $this->visits, $this->suggestion, $contexts, $isNew, $scoreGain, $this->group);
+        return new self($this->type, $this->field, $this->values, $this->visits, $this->suggestion, $contexts, $isNew, $scoreGain, $this->group, $conversions, $conversionsTogether);
     }
 
     /**

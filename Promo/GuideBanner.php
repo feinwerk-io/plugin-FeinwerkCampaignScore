@@ -16,6 +16,7 @@ use Piwik\Plugins\FeinwerkCampaignScore\Data\ConventionExport;
  * on the report page, a banner that is a short guide to Feinwerk Campaigns: why (the missing points), then export the
  * convention, upload it, build clean links only. The exports meant for Feinwerk Campaigns live in this banner. Its x
  * hides it for 30 days; then the paid Feinwerk plugins follow in the same place (PremiumPromo, javascripts/promocard.js).
+ * Where Feinwerk Campaigns is in use already (CampaignsAccount) it recommends nothing: only export and upload stay.
  * Only where promotions show (PromoLine::shownToCurrentUser()), never in a Widgetize embed. Pure.
  */
 final class GuideBanner
@@ -39,14 +40,16 @@ final class GuideBanner
      * @param string|null $exportUrl the download of the convention, null when there is nothing to export
      * @param callable(string, array): string $translate Piwik::translate
      * @param bool $demo demo mode (PromoLine::demo()): × keeps it away for the browser session only
+     * @param bool $connected Feinwerk Campaigns is in use (CampaignsAccount): export and upload only, no label and link;
+     *     null without a convention to export
      * @return array{id: string, days: int, pauseDays: int, label: string, title: string, text: string, guideTitle: string,
      *     steps: list<array{title: string, text: string, url: string, download: bool}>, cta: string, url: string,
      *     dismiss: string, demo: bool}|null
      */
     public static function variables(bool $shown, bool $embedded, ?float $score, ?string $exportUrl, string $language,
-                                     callable $translate, bool $demo = false): ?array
+                                     callable $translate, bool $demo = false, bool $connected = false): ?array
     {
-        if (!$shown || $embedded) {
+        if (!$shown || $embedded || ($connected && (string) $exportUrl === '')) {
             return null;
         }
         // the missing points as the score card shows them: 100 minus the rounded score
@@ -61,23 +64,26 @@ final class GuideBanner
             $steps[] = ['title' => $translate('FeinwerkCampaignScore_GuideStepUpload', []),
                 'text' => $translate('FeinwerkCampaignScore_GuideStepUploadText', []), 'url' => ConventionExport::IMPORT_URL,
                 'download' => false];
-            $steps[] = ['title' => $translate('FeinwerkCampaignScore_GuideStepBuild', []),
-                'text' => $translate('FeinwerkCampaignScore_GuideStepBuildText', []), 'url' => $url, 'download' => false];
+            if (!$connected) {
+                $steps[] = ['title' => $translate('FeinwerkCampaignScore_GuideStepBuild', []),
+                    'text' => $translate('FeinwerkCampaignScore_GuideStepBuildText', []), 'url' => $url, 'download' => false];
+            }
         }
+        $text = $gap > 1
+            ? $translate('FeinwerkCampaignScore_GuideTextGap', [$gap])
+            : $translate($gap === 1 ? 'FeinwerkCampaignScore_GuideTextGapFew' : 'FeinwerkCampaignScore_GuideText', []);
 
         return [
             'id' => self::ID,
             'days' => $demo ? 0 : self::ITEM_DAYS,
             'pauseDays' => $demo ? 0 : self::DAYS,
             'demo' => $demo,
-            'label' => $translate('FeinwerkCampaignScore_GuideLabel', []),
+            'label' => $connected ? '' : $translate('FeinwerkCampaignScore_GuideLabel', []),
             'title' => PromoCard::PRODUCT,
-            'text' => $gap > 1
-                ? $translate('FeinwerkCampaignScore_GuideTextGap', [$gap])
-                : $translate($gap === 1 ? 'FeinwerkCampaignScore_GuideTextGapFew' : 'FeinwerkCampaignScore_GuideText', []),
-            'guideTitle' => $translate('FeinwerkCampaignScore_GuideTitle', []),
+            'text' => $connected ? $translate('FeinwerkCampaignScore_GuideTextConnected', []) : $text,
+            'guideTitle' => $connected ? '' : $translate('FeinwerkCampaignScore_GuideTitle', []),
             'steps' => $steps,
-            'cta' => $translate('FeinwerkCampaignScore_GuideCta', []),
+            'cta' => $connected ? '' : $translate('FeinwerkCampaignScore_GuideCta', []),
             'url' => $url,
             'dismiss' => $translate('FeinwerkCampaignScore_GuideDismiss', []),
         ];

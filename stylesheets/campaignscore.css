@@ -174,6 +174,21 @@
     color: var(--theme-color-text-light, #444);
 }
 
+/* a score widget narrower than 240px (four columns at 1024px), switched by javascripts/findings.js from the widget's own
+   width: the largest finding only, under a title for one, without the note on Marketing Campaigns Reporting */
+.fwcs-card__if-narrow,
+.fwcs-card--narrow .fwcs-card__if-wide {
+    display: none;
+}
+
+.fwcs-card--narrow .fwcs-card__if-narrow {
+    display: inline;
+}
+
+.fwcs-card--narrow div.fwcs-card__if-narrow {
+    display: block;
+}
+
 .fwcs-card__problems {
     margin: 4px 0 0;
     padding: 0;
@@ -1318,6 +1333,66 @@ body:has(.fwcs-card:not(.fwcs-card--widget) .fwcs-idpattern--accepted-card) .fwc
 
 .fwcs-findings.fwcs-findings--narrow .fwcs-fix-inline:empty {
     display: none;
+}
+
+/* narrower than 240px (four dashboard columns at 1024px): the points stay in view beside the value. No fixed width for the
+   value, less space around the points (the sort arrow keeps its room), and a word breaks before the table gets wider */
+.fwcs-findings.fwcs-findings--tight table.dataTable td.label {
+    min-width: 0;
+}
+
+.fwcs-findings.fwcs-findings--tight table.dataTable th:nth-child(3),
+.fwcs-findings.fwcs-findings--tight table.dataTable tr:not(.subDataTableContainer) td.column:nth-child(3) {
+    padding-left: 14px;
+    padding-right: 8px;
+}
+
+.fwcs-findings.fwcs-findings--tight table.dataTable td.label span.label,
+.fwcs-findings.fwcs-findings--tight .fwcs-context,
+.fwcs-findings.fwcs-findings--tight .fwcs-fix-inline {
+    overflow-wrap: anywhere;
+}
+
+/* the lines under the value: into the empty space under the points, which stand on the first line only */
+.fwcs-findings.fwcs-findings--tight .fwcs-context,
+.fwcs-findings.fwcs-findings--tight .fwcs-fix-inline {
+    margin-right: -52px;
+}
+
+/* hyphens only in the plugin's own words (the problem and the field, the hint what to do), never in a campaign value,
+   where one would read as part of it */
+.fwcs-findings.fwcs-findings--tight .fwcs-context--kind,
+.fwcs-findings.fwcs-findings--tight .fwcs-hint {
+    -webkit-hyphens: auto;
+    hyphens: auto;
+}
+
+.fwcs-findings.fwcs-findings--tight .fwcs-hint {
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+/* no filter chips where all findings stand below them anyway: the first one moves up */
+.fwcs-findings.fwcs-findings--tight.fwcs-findings--complete .fwcs-filter {
+    display: none;
+}
+
+/* a finding whose value stopped arriving: probably corrected already */
+.fwcs-arrival--stopped {
+    color: var(--fwcs-good);
+}
+
+/* the number of visits follows the value in the text, so a value breaks at its hyphens instead of within a word */
+.fwcs-findings.fwcs-findings--tight .fwcs-chip {
+    display: inline-block;
+}
+
+.fwcs-findings.fwcs-findings--tight .fwcs-chip__mark {
+    margin-right: 3px;
+}
+
+.fwcs-findings.fwcs-findings--tight .fwcs-chip__count {
+    margin-left: 3px;
 }
 
 /* the rows the card's next step counts, marked for a moment after the jump: a bar in the link colour at the row's

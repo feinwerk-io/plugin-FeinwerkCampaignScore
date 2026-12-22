@@ -174,7 +174,8 @@ final class ConventionFactory
             'separator' => ['value' => $separatorNames[$convention->separator] ?? 'any', 'source' => $sourceOf('separator')],
             'name_pattern' => ['value' => $convention->namePattern, 'source' => $convention->namePattern === null ? 'default' : $sourceOf('namePattern')],
             // the list in force, the website's additional mediums included; source: where its base list comes from
-            'mediums' => ['value' => $convention->mediums->values(), 'source' => $sourceOf('mediums')],
+            // kinds: with the default list, mediums such as "paid_social" count without being in it (MediumList)
+            'mediums' => ['value' => $convention->mediums->values(), 'source' => $sourceOf('mediums'), 'kinds' => $convention->mediums->hasKinds()],
             'additional_mediums' => MediumList::parse((string) ($site['extraMediums'] ?? '')),
             'accepted_values' => array_map('strval', array_keys(Convention::acceptedFromText((string) ($site['accepted'] ?? '')))),
             'source_aliases' => self::flag($system['sourceAliases'] ?? true),

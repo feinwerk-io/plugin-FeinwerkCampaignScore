@@ -110,7 +110,11 @@ final class ConventionExport
             'separator' => $separator,
             // without Marketing Campaigns Reporting Matomo lowercases names and keywords: the original case is unknown
             'case' => $data->withSourceMedium ? 'lower' : null,
-            'allowed_mediums' => $convention->mediums->values(),
+            // the list, and the clean mediums in use that count without being in it (kinds of the default list, accepted)
+            'allowed_mediums' => array_values(array_unique(array_merge(
+                $convention->mediums->values(),
+                array_column($fields[self::FIELDS['medium']], 'value')
+            ))),
             'fields' => $fields,
         ];
     }

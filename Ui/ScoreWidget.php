@@ -27,6 +27,7 @@ use Piwik\Plugins\FeinwerkCampaignScore\Data\PeriodGroups;
 use Piwik\Plugins\FeinwerkCampaignScore\Data\PreviousPeriod;
 use Piwik\Plugins\FeinwerkCampaignScore\Feedback\FeedbackBar;
 use Piwik\Plugins\FeinwerkCampaignScore\MeasurableSettings;
+use Piwik\Plugins\FeinwerkCampaignScore\Promo\CampaignsAccount;
 use Piwik\Plugins\FeinwerkCampaignScore\Promo\GuideBanner;
 use Piwik\Plugins\FeinwerkCampaignScore\Promo\PremiumPromo;
 use Piwik\Plugins\FeinwerkCampaignScore\Promo\PromoCard;
@@ -75,11 +76,13 @@ final class ScoreWidget
             $findings[] = $row->getColumns() + (array) $row->getMetadata();
         }
 
+        $listed = $asDashboardWidget ? ScoreCard::topFindings($findings) : $findings;
+
         $formatter = NumberFormatter::getInstance();
         $embedded = FeedbackBar::isEmbedded(Piwik::getModule(), Common::getRequestVar('disableLink', 0, 'int'));
         $card = ScoreCard::variables(
             $scoreRow ? $scoreRow->getColumns() : [],
-            $findings,
+            $listed,
             PluginManager::getInstance()->isPluginActivated(CampaignReader::MCR),
             static function (string $key, ...$args): string {
                 return Piwik::translate($key, $args);
@@ -104,7 +107,7 @@ final class ScoreWidget
         // the offer; its button names the score the click reaches, so the points of the top findings above the list go
         // (one figure for the gain, as in the card on the report page)
         $offer = $asDashboardWidget ? IdPatternUi::idOffer([$idUi['kind']]) : '';
-        $card = IdPatternUi::withOffer($card, $findings, $offer);
+        $card = IdPatternUi::withOffer($card, $listed, $offer);
         // the note on Marketing Campaigns Reporting (a line in the card on the report page, after the findings in the
         // dashboard widget) as escaped HTML: the plugin's name leads to where the current user can get it; an embedded
         // widget has no one who could act on it
@@ -125,7 +128,7 @@ final class ScoreWidget
                 : null;
             $guide = GuideBanner::variables(PromoLine::shownToCurrentUser(), $embedded, $score,
                 $downloads[1]['url'] ?? null, PromoLine::language(), [Piwik::class, 'translate'],
-                PromoLine::shownToCurrentUser() && PromoLine::demo());
+                PromoLine::shownToCurrentUser() && PromoLine::demo(), CampaignsAccount::isConnected());
         }
 
         $view = new View($guide !== null ? '@FeinwerkCampaignScore/_scoreSplit' : '@FeinwerkCampaignScore/_scoreCard');
@@ -170,7 +173,7 @@ final class ScoreWidget
             })
             : null;
         // the rows the next step counts, tinted after the jump
-        $view->nextStepRows = min(ScoreCard::NEXT_STEP, count($findings));
+        $view->nextStepRows = count(ScoreCard::nextFindings($findings));
         // its sentence describes its button for screen readers, as on the lines for IDs
         $view->nextStepId = $view->nextStep !== null ? IdPatternUi::lineId() : '';
         // no campaign visits: one click to a score. The latest of the periods before that has a score, else the month or
@@ -200,7 +203,7 @@ final class ScoreWidget
         // the card for Feinwerk Campaigns in the dashboard widget (the shared design for dashboard widgets)
         $view->promoCard = $asDashboardWidget
             ? PromoCard::variables(PromoLine::shownToCurrentUser(), $embedded, PromoLine::language(), [Piwik::class, 'translate'],
-                PromoLine::shownToCurrentUser() && PromoLine::demo())
+                PromoLine::shownToCurrentUser() && PromoLine::demo(), CampaignsAccount::isConnected())
             : null;
 
         return $view->render();
@@ -595,7 +598,7 @@ final class ScoreWidget
             $timezone = (string) Site::getTimezoneFor($idSite);
             $longer = ScoreCard::longerPeriodWithVisits($period, static function (string $longer) use ($idSite, $date, $segment): bool {
                 return self::hasCampaignVisits($idSite, $longer, $date, $segment);
-            });
+            }, $segment !== '');
             // the latest period up to today with a score: for a year whose campaign visits come after the date shown
             // (the periods before it had none), and where neither the month nor the year has any
             $looksLater = $longer === 'year' || ($longer === null && $segment === '');
@@ -641,8 +644,8 @@ final class ScoreWidget
                     $view->longerPeriodLabel = Piwik::translate('FeinwerkCampaignScore_BuildCampaignLink');
                 }
             } elseif (!self::segmentReason($view, $idSite, $period, $date, self::dayOf($date, $timezone))) {
-                // a segment without campaign visits in the month and the year either, where all visits have none in the
-                // period shown either: what the card shows without the segment, its link leaving the segment
+                // a segment without campaign visits in the month either (the year is not read under a segment), where all
+                // visits have none in the period shown: what the card shows without the segment, its link leaving it
                 self::chooseOffer($view, $idSite, $period, $date, '', self::history($idSite, $period, $date, ''));
                 if (is_array($view->longerPeriodTarget)) {
                     $view->longerPeriodTarget = $view->longerPeriodTarget + ['segment' => ''];

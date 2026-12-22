@@ -29,11 +29,12 @@ final class PromoCard
      * Variables of templates/_promoCard.twig, null when no card is shown.
      *
      * @param callable(string): string $translate
+     * @param bool $connected Feinwerk Campaigns is in use already (CampaignsAccount): no card
      * @return array{id: string, days: int, name: string, text: string, link: string, url: string, dismiss: string}|null
      */
-    public static function variables(bool $shown, bool $embedded, string $language, callable $translate, bool $demo = false): ?array
+    public static function variables(bool $shown, bool $embedded, string $language, callable $translate, bool $demo = false, bool $connected = false): ?array
     {
-        if (!$shown || $embedded) {
+        if (!$shown || $embedded || $connected) {
             return null;
         }
 

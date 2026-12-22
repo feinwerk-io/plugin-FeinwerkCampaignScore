@@ -19,17 +19,17 @@
     <div class="fwcs-split__side"{% if guide.pauseDays %} data-fwpromo-pausable="banner" data-fwpromo-pause="fwcs-guide" data-fwpromo-pause-days="{{ guide.pauseDays }}"{% else %} data-fwpromo-rotation="banner"{% endif %}><template>
         {% if guide %}
             <aside class="fwcs-banner fwcs-banner--guide" data-fwpromo-id="{{ guide.id }}" data-fwpromo-days="{{ guide.days }}"{% if guide.demo %} data-fwpromo-demo="1"{% endif %}
-                   aria-label="{{ guide.label }}">
+                   aria-label="{{ guide.label ?: guide.title }}">
                 <div class="fwcs-banner__head">
                     <div class="fwcs-banner__art" aria-hidden="true">{% include '@FeinwerkCampaignScore/_guideArt.twig' with {artId: 'Guide'} %}</div>
                     <div class="fwcs-banner__intro">
-                        <span class="fwcs-banner__label">{{ guide.label }}</span>
+                        {% if guide.label %}<span class="fwcs-banner__label">{{ guide.label }}</span>{% endif %}
                         <h3 class="fwcs-banner__title">{{ guide.title }}</h3>
                         <p class="fwcs-banner__text">{{ guide.text }}</p>
                     </div>
                 </div>
                 {% if guide.steps is not empty %}
-                <div class="fwcs-guide__title">{{ guide.guideTitle }}</div>
+                {% if guide.guideTitle %}<div class="fwcs-guide__title">{{ guide.guideTitle }}</div>{% endif %}
                 <ol class="fwcs-guide__steps">
                     {% for step in guide.steps %}
                         <li class="fwcs-step{% if loop.first %} fwcs-step--next{% endif %}">
@@ -42,7 +42,7 @@
                 </ol>
                 {% endif %}
                 <div class="fwcs-banner__actions">
-                    <a class="btn fwcs-banner__cta" href="{{ guide.url }}" target="_blank" rel="noopener">{{ guide.cta }} <span aria-hidden="true">&rarr;</span></a>
+                    {% if guide.cta %}<a class="btn fwcs-banner__cta" href="{{ guide.url }}" target="_blank" rel="noopener">{{ guide.cta }} <span aria-hidden="true">&rarr;</span></a>{% endif %}
                     {% include '@FeinwerkCampaignScore/_feinwerkLogo.twig' %}
                 </div>
                 <button type="button" class="fwcs-banner__close" data-fwpromo-close title="{{ guide.dismiss }}"

@@ -96,17 +96,32 @@
     {% endif %}
 
     {% if asDashboardWidget and card.hasData %}
-        <div class="fwcs-card__problems-title">{{ 'FeinwerkCampaignScore_TopFindings'|translate }}</div>
-        {% if card.topPoints %}<div class="fwcs-card__meta fwcs-card__top-points">{{ card.topPoints }}</div>{% endif %}
+        {# a widget narrower than 240px (the class fwcs-card--narrow, javascripts/findings.js) shows the largest finding: the
+           note on Marketing Campaigns Reporting goes, and where the link to all findings follows also the others, so none
+           is out of reach in an embedded widget. The sentence on the points is then the one for this finding, in place of
+           the bare number beside it #}
+        {% set shortens = reportUrl and card.problems|length > 1 %}
+        {% set pointsOne = shortens ? card.topPointsOne|default : '' %}
+        <div class="fwcs-card__problems-title">
+            {%- if shortens -%}
+                <span class="fwcs-card__if-wide">{{ 'FeinwerkCampaignScore_TopFindings'|translate }}</span><span class="fwcs-card__if-narrow">{{ 'FeinwerkCampaignScore_TopFinding'|translate }}</span>
+            {%- elseif card.problems|length == 1 -%}
+                {{ 'FeinwerkCampaignScore_TopFinding'|translate }}
+            {%- else -%}
+                {{ 'FeinwerkCampaignScore_TopFindings'|translate }}
+            {%- endif -%}
+        </div>
+        {% if card.topPoints %}<div class="fwcs-card__meta fwcs-card__top-points{% if shortens %} fwcs-card__if-wide{% endif %}">{{ card.topPoints }}</div>{% endif %}
+        {% if pointsOne %}<div class="fwcs-card__meta fwcs-card__top-points fwcs-card__if-narrow">{{ pointsOne }}</div>{% endif %}
         {% if card.problems is empty %}
             <div class="fwcs-card__meta">{{ 'FeinwerkCampaignScore_NoProblems'|translate }}</div>
         {% else %}
             <ul class="fwcs-card__problems">
                 {% for problem in card.problems %}
-                    <li>
+                    <li{% if shortens and not loop.first %} class="fwcs-card__if-wide"{% endif %}>
                         <span class="fwcs-card__value">{{ problem.value|rawSafeDecoded }}</span>
-                        <span class="fwcs-card__visits fwcs-card__points" title="{{ 'FeinwerkCampaignScore_ColumnScoreGain'|translate }}">{{ problem.points ?: '-' }}</span>
-                        <span class="fwcs-card__problem">{{ problem.problem }} ({{ problem.field }}){% if problem.suggestion %} <span aria-hidden="true">&rarr;</span>&nbsp;<span class="fwcs-card__suggestion">{{ problem.suggestion|rawSafeDecoded }}</span>{% elseif problem.hint %} <span aria-hidden="true">&rarr;</span>&nbsp;<span class="fwcs-card__hint">{{ problem.hint }}</span>{% endif %}</span>
+                        <span class="fwcs-card__visits fwcs-card__points{% if pointsOne and loop.first %} fwcs-card__if-wide{% endif %}" title="{{ 'FeinwerkCampaignScore_ColumnScoreGain'|translate }}">{{ problem.points ?: '-' }}</span>
+                        <span class="fwcs-card__problem">{{ problem.problem }} ({{ problem.field }}){% if problem.suggestion %} <span aria-hidden="true">&rarr;</span>&nbsp;<span class="fwcs-card__suggestion">{{ problem.suggestion|rawSafeDecoded }}</span>{% elseif problem.hint %} <span aria-hidden="true">&rarr;</span>&nbsp;<span class="fwcs-card__hint">{{ problem.hint }}</span>{% endif %}{% if problem.stopped|default %} <span class="fwcs-arrival fwcs-arrival--stopped"><span aria-hidden="true">&#10003;</span>&nbsp;{{ problem.stopped }}</span>{% endif %}</span>
                     </li>
                 {% endfor %}
             </ul>
@@ -117,9 +132,9 @@
            pattern with Remove, or the values marked as correct with Take back. Built and escaped by
            Ui/IdPatternUi::cardLine() #}
         {% if idHint|default %}<div class="fwcs-card__idhint">{{ idHint|raw }}</div>{% endif %}
-        {# the note on Marketing Campaigns Reporting after the findings and the action, so they come first in a narrow widget;
+        {# the note on Marketing Campaigns Reporting after the findings and the action, not in a widget narrower than 240px;
            escaped HTML with the plugin's name as its link (Ui/McrHint::noteHtml) #}
-        {% if card.hint %}<div class="fwcs-card__meta fwcs-card__mcr">{{ card.hint|raw }}</div>{% endif %}
+        {% if card.hint %}<div class="fwcs-card__meta fwcs-card__mcr fwcs-card__if-wide">{{ card.hint|raw }}</div>{% endif %}
         {# the link to all findings only where there are findings #}
         {% if reportUrl and card.problems is not empty %}<a class="fwcs-card__link" href="{{ reportUrl }}">{{ 'FeinwerkCampaignScore_ShowAllFindings'|translate }}</a>{% endif %}
     {% endif %}

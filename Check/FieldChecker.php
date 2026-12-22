@@ -33,6 +33,8 @@ final class FieldChecker
 
     /** typo hints: only for normalized values of at least this length, and at most this many per field */
     private const TYPO_MIN_LENGTH = 8;
+    /** the longer of the two words that differ */
+    private const TYPO_MIN_WORD = 6;
     private const TYPO_MAX_FINDINGS = 50;
     /** typo hints look at the most visited values only: Matomo's campaign report keeps 1000 rows by default */
     private const TYPO_MAX_CANDIDATES = 1000;
@@ -53,8 +55,7 @@ final class FieldChecker
             if ($value === '' || $convention->isAccepted($value)) {
                 continue;
             }
-            $canonical = $aliases ? SourceAliases::canonical($value) : null;
-            $groups[ValueRules::normalize($canonical ?? $value)][$value] = (int) $visits;
+            $groups[self::groupKey($field, $value, $convention)][$value] = (int) $visits;
         }
 
         $findings = [];
@@ -93,6 +94,14 @@ final class FieldChecker
         }
 
         return Finding::sort($findings);
+    }
+
+    /** The value without its spelling: all spellings of one value, and the aliases of one source, have the same. */
+    public static function groupKey(string $field, string $value, Convention $convention): string
+    {
+        $canonical = !empty(self::PROFILES[$field]['aliases']) && $convention->sourceAliases ? SourceAliases::canonical($value) : null;
+
+        return ValueRules::normalize($canonical ?? $value);
     }
 
     /**
@@ -172,6 +181,11 @@ final class FieldChecker
         if (!ValueRules::isClean($value)) {
             return new Finding(Finding::FORMAT, $field, $group, $visits, self::cleanForm($field, $value, $convention), [], false, 0.0, $key);
         }
+        // a listed medium in another spelling than the list's, which other tools do not know ("social_media")
+        $listed = !empty($profile['list']) && !$convention->mediums->isUsual($value) ? $convention->listedMedium($value) : null;
+        if ($listed !== null) {
+            return new Finding(Finding::SEPARATOR, $field, $group, $visits, $listed, [], false, 0.0, $key);
+        }
         // every field with the format check also checks the separator (PROFILES)
         if ($convention->separatorFix($value) !== null) {
             return new Finding(Finding::SEPARATOR, $field, $group, $visits, self::cleanForm($field, $value, $convention), [], false, 0.0, $key);
@@ -196,6 +210,7 @@ final class FieldChecker
             $forms[] = $value;
             if (!empty($profile['list'])) {
                 $forms[] = MediumList::form($value);
+                $forms[] = $convention->listedMedium($value) ?? $value;
             }
             $cleaned = ValueRules::cleanSpelling($value, $convention->separator);
             if ($cleaned !== '') {
@@ -209,7 +224,7 @@ final class FieldChecker
         ) {
             return Finding::NUMERIC;
         }
-        if (!empty($profile['list']) && !self::any($forms, [$convention->mediums, 'contains'])) {
+        if (!empty($profile['list']) && !self::any($forms, [$convention->mediums, 'isUsual'])) {
             return Finding::UNUSUAL_MEDIUM;
         }
         if (!empty($profile['pattern']) && !self::any($forms, [$convention, 'matchesNamePattern'])) {
@@ -253,13 +268,20 @@ final class FieldChecker
         if (!empty(self::PROFILES[$field]['aliases']) && $convention->sourceAliases) {
             $suggestion = SourceAliases::canonical($suggestion) ?? $suggestion;
         }
+        if (!empty(self::PROFILES[$field]['list']) && !$convention->mediums->isUsual($suggestion)) {
+            $suggestion = $convention->listedMedium($suggestion) ?? $suggestion;
+        }
         return self::isCleanValue($field, $suggestion, $convention) ? $suggestion : null;
     }
 
     /**
-     * Pairs of values that are close to each other (Levenshtein distance 1, or 2 from 12 characters), compared in
-     * normalized form; values that differ only in digits ("sale-2025", "sale-2026") are not paired. Each value pairs
-     * with the most visited match only.
+     * Pairs of values that are close to each other: the same words except one longer word with one letter wrong, missing
+     * or too many, or with two neighbours swapped ("newsleter-november" beside "newsletter-november"). Values that differ
+     * in digits, in a short word or in more than that ("sale-2025" and "sale-2026", "newsletter-juni" and
+     * "newsletter-juli", "sale-de" and "sale-fr", "onboarding" and "offboarding") are different on purpose. Each value
+     * pairs with the most visited match only.
+     *
+     * Only values that share all other words are compared with each other, so many names cost little.
      *
      * @param array<string, array<string, int>> $groups normalized key => value => visits
      * @param array<string, string> $preferred normalized key => the spelling to use (none: no clean value to point to,
@@ -281,30 +303,45 @@ final class FieldChecker
             return [$b['visits'], $a['value']] <=> [$a['visits'], $b['value']];
         });
         $candidates = array_slice($candidates, 0, self::TYPO_MAX_CANDIDATES);
-        // what each pair needs, worked out once per value: its length, its form without digits, plain ASCII or not
+
+        // a value by its other words, once for every word that is long enough to hold a typo: "*|november" for "newsletter"
+        $words = [];
+        $shared = [];
         foreach ($candidates as $i => $candidate) {
-            $candidates[$i]['length'] = mb_strlen($candidate['key'], 'UTF-8');
-            $candidates[$i]['digitless'] = (string) preg_replace('/[0-9]+/', '', $candidate['key']);
-            $candidates[$i]['ascii'] = !preg_match('/[^\x00-\x7F]/', $candidate['key']);
-            $candidates[$i]['chars'] = $candidates[$i]['ascii'] ? [] : (preg_split('//u', $candidate['key'], -1, PREG_SPLIT_NO_EMPTY) ?: []);
+            $words[$i] = [];
+            $all = self::words($candidate['value']);
+            foreach ($all as $position => $word) {
+                if (mb_strlen($word, 'UTF-8') < self::TYPO_MIN_WORD - 1 || preg_match('/\d/', $word) === 1) {
+                    continue;
+                }
+                $others = $all;
+                $others[$position] = '*';
+                $others = implode('|', $others);
+                $words[$i][$others] = self::letters($word);
+                $shared[$others][] = $i;
+            }
         }
 
         $findings = [];
         $paired = [];
-        $count = count($candidates);
-        for ($i = 0; $i < $count && count($findings) < self::TYPO_MAX_FINDINGS; $i++) {
-            $common = $candidates[$i];
-            // a value without a spelling to point to is never the common half
-            if (!isset($preferred[$common['key']])) {
+        foreach ($candidates as $i => $common) {
+            // a value without a spelling to point to is never the common half, nor is one that is a typo itself
+            if (isset($paired[$i]) || !isset($preferred[$common['key']])) {
                 continue;
             }
-            for ($j = $i + 1; $j < $count && count($findings) < self::TYPO_MAX_FINDINGS; $j++) {
-                $rare = $candidates[$j];
-                if (isset($paired[$j]) || isset($flagged[$rare['value']]) || !self::isLikelyTypo($common, $rare)) {
-                    continue;
+            $matches = [];
+            foreach ($words[$i] as $others => $word) {
+                foreach ($shared[$others] as $j) {
+                    if ($j > $i && !isset($paired[$j]) && self::isOneSlip($word, $words[$j][$others])) {
+                        $matches[$j] = true;
+                    }
                 }
+            }
+            ksort($matches);
+            foreach (array_keys($matches) as $j) {
+                $rare = $candidates[$j];
                 // both have the same spelling to use: that is said already
-                if ($preferred[$common['key']] === ($preferred[$rare['key']] ?? null)) {
+                if (isset($flagged[$rare['value']]) || $preferred[$common['key']] === ($preferred[$rare['key']] ?? null)) {
                     continue;
                 }
                 $paired[$j] = true;
@@ -319,74 +356,58 @@ final class FieldChecker
                     0.0,
                     min($common['key'], $rare['key']) . ' ' . max($common['key'], $rare['key'])
                 );
+                if (count($findings) >= self::TYPO_MAX_FINDINGS) {
+                    return $findings;
+                }
             }
         }
         return $findings;
     }
 
-    /**
-     * @param array{key: string, length: int, digitless: string, ascii: bool, chars: list<string>} $a
-     * @param array{key: string, length: int, digitless: string, ascii: bool, chars: list<string>} $b
-     */
-    private static function isLikelyTypo(array $a, array $b): bool
+    /** @return list<string> the words and the numbers of a value, lowercase ("Summer-Sale2026": summer, sale, 2026) */
+    private static function words(string $value): array
     {
-        $allowed = min($a['length'], $b['length']) >= 12 ? 2 : 1;
-        if (abs($a['length'] - $b['length']) > $allowed || $a['length'] > 255 || $b['length'] > 255) {
-            return false;
-        }
-        if ($a['digitless'] === $b['digitless']) {
-            return false;
-        }
-        if ($a['ascii'] && $b['ascii']) {
-            return levenshtein($a['key'], $b['key']) <= $allowed;
-        }
-        $charsA = $a['ascii'] ? str_split($a['key']) : $a['chars'];
-        $charsB = $b['ascii'] ? str_split($b['key']) : $b['chars'];
+        preg_match_all('/[\p{L}\p{M}]+|\p{N}+/u', mb_strtolower($value, 'UTF-8'), $matches);
 
-        return self::charDistance($charsA, $charsB, $allowed) <= $allowed;
+        return $matches[0];
+    }
+
+    /** @return list<string> the letters of a word: an umlaut is one, not two bytes */
+    private static function letters(string $word): array
+    {
+        return preg_split('//u', $word, -1, PREG_SPLIT_NO_EMPTY) ?: [];
     }
 
     /**
-     * Levenshtein distance of two lists of characters; once it is above $limit it may stop early with a value above it.
+     * Whether two words differ by one slip: one letter wrong, missing or too many, or two neighbours swapped; the longer
+     * one has TYPO_MIN_WORD letters or more. Shorter words are months, languages, sizes and variants.
      *
-     * @param list<string> $x
-     * @param list<string> $y
+     * @param list<string> $a
+     * @param list<string> $b
      */
-    private static function charDistance(array $x, array $y, int $limit): int
+    private static function isOneSlip(array $a, array $b): bool
     {
-        $previous = range(0, count($y));
-        foreach ($x as $i => $charA) {
-            $current = [$i + 1];
-            $smallest = $i + 1;
-            foreach ($y as $j => $charB) {
-                $current[$j + 1] = min($previous[$j + 1] + 1, $current[$j] + 1, $previous[$j] + ($charA === $charB ? 0 : 1));
-                $smallest = min($smallest, $current[$j + 1]);
-            }
-            if ($smallest > $limit) {
-                return $limit + 1;
-            }
-            $previous = $current;
+        $lengthA = count($a);
+        $lengthB = count($b);
+        if (abs($lengthA - $lengthB) > 1 || max($lengthA, $lengthB) < self::TYPO_MIN_WORD) {
+            return false;
         }
-        return (int) $previous[count($y)];
-    }
+        // what is left between the letters both start and both end with
+        $start = 0;
+        while ($start < $lengthA && $start < $lengthB && $a[$start] === $b[$start]) {
+            $start++;
+        }
+        while ($lengthA > $start && $lengthB > $start && $a[$lengthA - 1] === $b[$lengthB - 1]) {
+            $lengthA--;
+            $lengthB--;
+        }
+        $restA = $lengthA - $start;
+        $restB = $lengthB - $start;
+        if ($restA <= 1 && $restB <= 1) {
+            return $restA + $restB > 0;
+        }
 
-    /** Levenshtein distance in characters (PHP's levenshtein() counts bytes, so an umlaut would count twice). */
-    public static function distance(string $a, string $b): int
-    {
-        if (!preg_match('/[^\x00-\x7F]/', $a . $b)) {
-            return levenshtein($a, $b);
-        }
-        $x = preg_split('//u', $a, -1, PREG_SPLIT_NO_EMPTY) ?: [];
-        $y = preg_split('//u', $b, -1, PREG_SPLIT_NO_EMPTY) ?: [];
-        $previous = range(0, count($y));
-        foreach ($x as $i => $charA) {
-            $current = [$i + 1];
-            foreach ($y as $j => $charB) {
-                $current[$j + 1] = min($previous[$j + 1] + 1, $current[$j] + 1, $previous[$j] + ($charA === $charB ? 0 : 1));
-            }
-            $previous = $current;
-        }
-        return (int) $previous[count($y)];
+        return $restA === 2 && $restB === 2 && $a[$start] === $b[$start + 1] && $a[$start + 1] === $b[$start];
     }
 
     /**

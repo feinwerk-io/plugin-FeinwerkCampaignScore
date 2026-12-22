@@ -4,8 +4,8 @@
 
 **How clean is your campaign tracking? Campaign Score answers with one number, and shows you what to fix.**
 
-"Newsletter", "newsletter" and "news_letter" are one campaign, but Matomo reports three. Values like these split your
-campaign reports and make every comparison wrong. Campaign Score reads the campaign reports Matomo already has and
+"newsletter-november", "newsletter_november" and "newsletter november" are one campaign, but Matomo reports three. Values
+like these split your campaign reports and make every comparison wrong. Campaign Score reads the campaign reports Matomo already has and
 gives you the share of campaign visits with clean values, for any website, period and segment.
 
 - **One score with context:** the score of the period with a verdict, its change to the previous period, a small trend
@@ -16,8 +16,8 @@ gives you the share of campaign visits with clean values, for any website, perio
 - **Every finding with a fix:** spelling variants, possible typos, unusual mediums, missing values, source aliases
   such as "fb" for facebook, separators and names outside your pattern, each with the field, the visits and a
   suggestion.
-- **Context for each finding:** where the value occurs, what is new since the previous period, and the matching visits
-  in the visitor log with one click.
+- **Context for each finding:** where the value occurs, whether it still arrives, what the campaign brought in all its
+  spellings together, what is new since the previous period, and the matching visits in the visitor log with one click.
 - **Your rules per website:** values marked as correct, usual mediums (one click adds an unusual one), the separator and
   an optional pattern for campaign names.
 - **All websites at once:** the score of every website in one table, compared with the previous period on request, a
@@ -85,6 +85,14 @@ the score as a graph. *Send me the
 Campaign Score every week by email* creates a Matomo email report with the score and the findings; when the score fell
 by 5 points or more, the email opens with that news and marks the new findings.
 
+**Did the correction work?** Each finding about a campaign name, source or medium says whether its value still arrives:
+"still arriving" (seen today or yesterday), "last seen Nov 9, 2026" or "no longer arriving" (not in the last 14 days).
+So a corrected link shows within days, while the finding keeps its points until its period ends. A finding whose value
+was not seen for seven days moves below those that still cost points. The answer comes from Matomo's daily reports of
+all visits, whatever period or segment you look at. Where they cannot tell, the finding says nothing about it: when a
+day groups rare values as "Others", or shows the value in another case or with other accents, because Matomo's database
+puts "Spring-Sale" and "spring-sale", or "été" and "ete", into one row per day.
+
 **The findings** list every problem with the score points it costs, the most first: fix the top ones first. A visit
 with two problems counts half for each. Together the points make up what the score misses, apart from rounding and from
 the visits whose values Matomo's reports do not name (rows grouped as "Others", or a source or medium that cannot be
@@ -99,12 +107,12 @@ and content, which hold free text, it is a spelling that is in use. Rows without
 | Spelling variants | Values that only differ in case, spaces, underscores, hyphens or full stops, such as "Newsletter", "news_letter" and "newsletter". Only the suggested spelling counts as clean. When no spelling would be clean (number only, unusual medium, outside the pattern), all spellings are one finding of that problem. | The most visited clean variant, else the clean form; for keyword and content a clean variant that is in use, else the most visited one |
 | Source alias | Another spelling of a large platform as source, such as "fb" or "m.facebook.com" for facebook. | The usual name, here "facebook" |
 | Format | A value with capital letters, spaces or other characters, such as "Black Friday 2026". | The clean form, here "black-friday-2026" (umlauts spelled out, accents removed; none where letters of another script, such as Cyrillic, would be lost) |
-| Unusual medium | A medium that is not in the list of usual mediums, such as "Facebook Ads". | Use a medium from the list, or add yours to it |
-| Separator | A value with the other separator than your convention, or one that mixes hyphen and underscore, such as "black-friday_2026". | The value with the right separator |
+| Unusual medium | A medium that is not usual (see the setting *Usual mediums*), such as "facebook-ads". | Use a medium from the list, or add yours to it |
+| Separator | A value with the other separator than your convention, or one that mixes hyphen and underscore, such as "black-friday_2026"; a usual medium written with another separator than in the list, such as "social_media" for "social-media". | The value with the right separator |
 | Outside the pattern | A campaign name that does not match the pattern of your convention. | Rename it to fit the pattern |
 | Missing value | Campaign visits without a campaign name, source or medium (with Marketing Campaigns Reporting). | Add the missing parameter to the links |
 | Number only | A campaign name without letters, such as "12345", "2026-11" or an ad platform's campaign ID. It says nothing in your reports. Where the pattern for campaign names allows only IDs (no names such as summer-sale), the pattern decides instead: a number that matches it is intended. The check can also be switched off in the settings for all websites. | Use a readable campaign name (admins can also mark it as correct; where all campaign names of the website are IDs, Campaign Score offers the pattern for IDs in one click; where readable names are in use too, it offers to mark all campaign names of digits only as correct) |
-| Possible typo | Two values that differ by one or two letters, such as "newsleter" and "newsletter", when the more visited one leads to a clean value. A hint only: it does not lower the score. | The more visited value |
+| Possible typo | Two values with the same words except one longer word (six letters or more, in a value of eight or more) with one letter wrong, missing or too many, or two neighbours swapped, such as "newsleter-november" and "newsletter-november", when the more visited one leads to a clean value. Values that differ in a short word, such as a month, a language or a variant ("sale-de" and "sale-fr"), are different campaigns. A hint only: it does not lower the score. | The more visited value |
 
 Campaign keywords (`utm_term`, `mtm_kwd`) and content are only checked for spelling variants: they often hold search
 terms or ad texts with spaces. With Marketing Campaigns Reporting, campaign group and placement are checked as well.
@@ -153,11 +161,15 @@ Campaign Score of the same period and segment and a link to the findings, for ev
 
 **Settings for all websites** (super users, **Administration → System → General settings → Feinwerk Campaign Score**):
 
-- *Usual mediums*: one medium per line. The default list holds the mediums that the plugin Feinwerk Channel Grouping
-  assigns to a channel (for example `cpc`, `email`, `social`, `display`, `affiliate`, `referral`), so both plugins
-  agree on what a clean medium is; the whole default list is shown below the field. Empty the field and save to go back
+- *Usual mediums*: one medium per line. The default list holds common mediums that the plugin Feinwerk Channel
+  Grouping assigns to a channel as well (for example `cpc`, `email`, `social`, `display`, `affiliate`, `referral`); the
+  whole default list is shown below the field. While the list still holds all of them, also with
+  mediums you added, mediums that start with "paid", contain "cp", "video", "mobile" or "notification", or end with
+  "push" count as usual, too, such as `paid_social`, `shorts-video` or `web-push`. Any other list says exactly what is
+  usual. Empty the field and save to go back
   to the default list.
-- *Separator in campaign values*: either (only values that mix both are a finding), hyphen or underscore.
+- *Separator in campaign values*: either (only values that mix both are a finding), hyphen or underscore. A medium of the
+  list counts in the separator you choose: with underscore, `social_media` is the usual spelling of `social-media`.
 - *Pattern for campaign names*: optional, a regular expression every campaign name should match, for example
   `^[0-9]{4}-` for names that start with a year.
 - *Recognise source aliases* and *Show possible typos*: both on by default.
@@ -246,12 +258,15 @@ switch the aliases off.
   time) each period has the score and its basis, without `findings`: they are read for the score only, a few periods at
   a time.
 - `FeinwerkCampaignScore.getFindings`: one row per finding, the most score points first, with `label` (the value or the
-  spelling variants), `nb_visits`, `score_gain` (the score points the finding costs, up to four decimals), `type`
-  (`variants`, `alias`, `format`, `unusual_medium`, `separator`, `pattern`, `numeric`, `incomplete`, `similar`),
-  `field` (`name`, `keyword`, `source`, `medium`, `content`, `group`, `placement`), `suggestion`, `values` (the visits
-  per spelling), `contexts` (where the values occur), `new`, `accept` (the values an admin can mark as correct with
-  `acceptValues`) and `segment`. `findingType` filters by type (comma separated). A comparison of periods or segments
-  (`compare=1`) is ignored: the findings of the period requested only.
+  spelling variants), `nb_visits`, `nb_conversions` (all goals and orders of these visits), `score_gain` (the score
+  points the finding costs, up to four decimals), `type` (`variants`, `alias`, `format`, `unusual_medium`, `separator`,
+  `pattern`, `numeric`, `incomplete`, `similar`), `field` (`name`, `keyword`, `source`, `medium`, `content`, `group`,
+  `placement`), `suggestion`, `values` (the visits per spelling), `conversions_together` (of all these values; for a
+  typo hint also of the more visited one), `contexts` (where the values occur), `new`, `arrival` and `last_seen` (for
+  name, source and medium: whether the value still arrives: `arriving`, `quiet` or `stopped`, and the last day with it,
+  from Matomo's daily reports of the last 14 days; `withArrival=0` leaves them out), `accept` (the values an admin can
+  mark as correct with `acceptValues`) and `segment`. `findingType` filters by type (comma separated). A comparison of
+  periods or segments (`compare=1`) is ignored: the findings of the period requested only.
 - `FeinwerkCampaignScore.getCorrections`: one row per value to fix with field, type, visits and suggestion.
 - `FeinwerkCampaignScore.getConvention`: the clean values as a starting convention (format
   `feinwerk-campaign-convention`, version 1).
@@ -259,8 +274,8 @@ switch the aliases off.
   most 100, those with the most visits), for one day, week, month or year (`period`, `date`, `segment`); with
   `withPreviousPeriod=1` also `previous_score` and `score_change`.
 - `FeinwerkCampaignScore.getRules`: the rules a website is checked by (`idSite` only): `separator`, `name_pattern` and
-  `mediums`, each with its `value` and its `source` (`website`, `all_websites` or `default`), the `additional_mediums` and
-  `accepted_values` of the website, and whether `source_aliases`, `typo_hints` and `numeric_names` (campaign names
+  `mediums`, each with its `value` and its `source` (`website`, `all_websites` or `default`; for the mediums also `kinds`:
+  whether kinds such as `paid_social` count, too), the `additional_mediums` and `accepted_values` of the website, and whether `source_aliases`, `typo_hints` and `numeric_names` (campaign names
   without letters are findings, unless the name pattern allows only IDs) are on.
 - `FeinwerkCampaignScore.acceptValues`: accepts values for a website (`idSite`, `values`, one per line); admins of the
   website only. With `period`, `date` and optional `segment` it also reports `score` and `score_after` of that period.

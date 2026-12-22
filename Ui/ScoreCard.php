@@ -9,6 +9,8 @@
 
 namespace Piwik\Plugins\FeinwerkCampaignScore\Ui;
 
+use Piwik\Plugins\FeinwerkCampaignScore\Check\Arrival;
+
 /**
  * The variables of templates/_scoreCard.twig: the score with its basis, the fields checked, the visits that could not
  * be checked, a hint without Marketing Campaigns Reporting, and (dashboard widget) the largest problems.
@@ -73,13 +75,19 @@ final class ScoreCard
 
         $problems = [];
         $topPoints = 0.0;
+        // the same sentence for the largest finding alone, which a narrow widget shows
+        $firstPoints = 0.0;
         // the sentence above the list counts only the findings that bring points (a keyword variant brings none)
         $withPoints = 0;
         foreach (array_slice($findings, 0, $topProblems) as $finding) {
             $type = (string) ($finding['type'] ?? '');
             $gain = (float) ($finding['score_gain'] ?? 0);
-            $topPoints += $gain;
-            $withPoints += $gain > 0 ? 1 : 0;
+            // one whose value stopped arriving needs no fix any more: it says so and brings no points in the sentences
+            $stopped = Arrival::hasStopped((string) ($finding['arrival'] ?? ''));
+            $toGain = $stopped ? 0.0 : $gain;
+            $topPoints += $toGain;
+            $firstPoints = $problems === [] ? $toGain : $firstPoints;
+            $withPoints += $toGain > 0 ? 1 : 0;
             $problems[] = [
                 // the widget shows the points it is sorted by; none shows "-", as in Matomo's tables
                 'points' => FindingTexts::points($gain, $formatOneDecimal),
@@ -88,6 +96,11 @@ final class ScoreCard
                 'value' => FindingTexts::value($type, (string) ($finding['label'] ?? ''), (array) ($finding['values'] ?? []), $translate, $formatNumber),
                 // the fix right in the widget; '' where none can be given
                 'suggestion' => (string) ($finding['suggestion'] ?? ''),
+                'stopped' => $stopped
+                    ? FindingTexts::arrival($type, Arrival::STOPPED, (string) ($finding['last_seen'] ?? ''), static function (string $key, array $args = []) use ($translate): string {
+                        return $translate($key, ...$args);
+                    })
+                    : '',
                 // and what to do where there is none, as in the table
                 'hint' => (string) ($finding['suggestion'] ?? '') === ''
                     ? FindingTexts::hint($type, (string) ($finding['field'] ?? ''), $translate)
@@ -146,10 +159,15 @@ final class ScoreCard
             'lostTitle' => !$hasData ? '' : (100 - (int) round($value) > 1
                 ? $translate('FeinwerkCampaignScore_LostPointsTitle', $formatNumber(100 - (int) round($value)))
                 : $translate('FeinwerkCampaignScore_LostPointsTitleFew')),
+            'topPointsOne' => round($firstPoints, 1) > 0
+                ? $translate('FeinwerkCampaignScore_TopFindingsPointsOne', FindingTexts::points($firstPoints, $formatOneDecimal, ''))
+                : null,
             // too little to name a number: no sentence ("up to +< 0.1 points")
             'topPoints' => round($topPoints, 1) > 0 && $withPoints > 0
                 ? ($withPoints === 1
-                    ? $translate('FeinwerkCampaignScore_TopFindingsPointsOne', FindingTexts::points($topPoints, $formatOneDecimal, ''))
+                    // one of several: the first, the others bring no points
+                    ? $translate(count($problems) > 1 ? 'FeinwerkCampaignScore_TopFindingsPointsFirst' : 'FeinwerkCampaignScore_TopFindingsPointsOne',
+                        FindingTexts::points($topPoints, $formatOneDecimal, ''))
                     : $translate('FeinwerkCampaignScore_TopFindingsPoints', $formatNumber($withPoints), FindingTexts::points($topPoints, $formatOneDecimal, '')))
                 : null,
             'fixed' => $hasData && $fixed > 0
@@ -301,17 +319,21 @@ final class ScoreCard
      * visits either) the year; null when the year has none either, so the card's one action never leads to another empty
      * card. Pure: $hasCampaignVisits(period) reads the selected date's month or year.
      *
+     * Under a segment only the month: Matomo processes a segment when a page asks for it, so asking for the year would
+     * make one view of a day process every day of that year.
+     *
      * @param string $period the selected period: day, week, month (year and ranges get null)
      * @param callable(string): bool $hasCampaignVisits whether the given longer period has campaign visits
+     * @param bool $underSegment whether a segment is selected
      * @return string|null 'month', 'year' or null
      */
-    public static function longerPeriodWithVisits(string $period, callable $hasCampaignVisits): ?string
+    public static function longerPeriodWithVisits(string $period, callable $hasCampaignVisits, bool $underSegment = false): ?string
     {
         $longer = self::longerPeriod($period);
         if ($longer === 'month' && !$hasCampaignVisits('month')) {
             $longer = 'year';
         }
-        if ($longer === 'year' && !$hasCampaignVisits('year')) {
+        if ($longer === 'year' && ($underSegment || !$hasCampaignVisits('year'))) {
             return null;
         }
 
@@ -333,6 +355,35 @@ final class ScoreCard
     }
 
     /**
+     * The top findings to list: while there is one that costs points and still arrives, without those that stopped arriving.
+     *
+     * @param list<array<string, mixed>> $findings
+     * @return list<array<string, mixed>>
+     */
+    public static function topFindings(array $findings): array
+    {
+        if (self::nextFindings($findings) === []) {
+            return $findings;
+        }
+        return array_values(array_filter($findings, static function (array $finding): bool {
+            return !Arrival::hasStopped((string) ($finding['arrival'] ?? ''));
+        }));
+    }
+
+    /**
+     * The findings the next step counts: the first NEXT_STEP that still are to be fixed and bring points.
+     *
+     * @param list<array<string, mixed>> $findings in getFindings' order
+     * @return list<array<string, mixed>>
+     */
+    public static function nextFindings(array $findings): array
+    {
+        return array_slice(array_values(array_filter($findings, static function (array $finding): bool {
+            return Arrival::place((float) ($finding['score_gain'] ?? 0), (string) ($finding['arrival'] ?? '')) === 0;
+        })), 0, self::NEXT_STEP);
+    }
+
+    /**
      * The next step in the score card on the report page: what fixing the NEXT_STEP largest
      * findings brings, in the widget's unit; null without findings or points. The findings in getFindings' order (by
      * points). Pure.
@@ -342,7 +393,7 @@ final class ScoreCard
      */
     public static function nextStep(array $findings, callable $translate, callable $formatNumber, callable $formatOneDecimal): ?string
     {
-        $top = array_slice($findings, 0, self::NEXT_STEP);
+        $top = self::nextFindings($findings);
         $points = 0.0;
         foreach ($top as $finding) {
             $points += (float) ($finding['score_gain'] ?? 0);
