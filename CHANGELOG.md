@@ -1,5 +1,15 @@
 # Changelog
 
+## 6.35.0
+
+- "Mark as correct" in a row with several values: you tick the ones that are correct for the website, so single spelling variants can be marked, too. A possible typo beside other spellings comes first and is ticked alone.
+- Where only a possible typo is left to check, because the row has no other finding or its other spellings no longer arrive, the row has a visible button "Not a typo", also for the keyboard.
+- The icons that show when the mouse is over a row no longer cover its spellings in wide tables: the value column is a little wider. Very long names break instead of making the page wider than the window.
+- In very narrow dashboard columns the points stay in view while the mouse is over the findings.
+- The HTML email names a possible typo once, with the day it was last seen. The score widget gives this day, too, where it lists such a row.
+- French and Spanish: the note on when a possible typo was last seen has the right gender.
+- After closing "Mark as correct" the keyboard focus goes back to the row also where the dialog was opened with the row's icon and the row has a button or a link.
+
 ## 6.34.0
 
 - One campaign, one row: a possible typo now stands in the row of the finding on the name it is close to, beside its spelling variants, and several possible typos of one name share a row. Score and points stay as they are, a possible typo costs none. The filter shows such a row under both types; the counts of findings, also in the weekly email, count it once. "Mark as correct" in such a row asks about the possible typo first, alone.

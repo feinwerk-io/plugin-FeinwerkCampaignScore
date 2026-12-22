@@ -430,12 +430,35 @@
     min-width: 14em;
 }
 
-/* Value | Suggestion | Visits: the suggestion reads like text, from the left and on
-   one line, so a value to copy is never split at its hyphens; Visits stays right-aligned on one line. The selectors
-   outrank Matomo's td.column:not(.label) rule, which right-aligns every cell. */
+/* Value | Suggestion | Visits: the suggestion reads like text, from the left; a name too long for its column breaks
+   instead of making the page wider. Visits stays right-aligned on one line. The selectors outrank Matomo's
+   td.column:not(.label) rule, which right-aligns every cell. */
 .fwcs-findings table.dataTable tr:not(.subDataTableContainer) td.column:not(.label):nth-child(2),
 .fwcs-findings table.dataTable tr > th:nth-child(2) {
     text-align: left;
+    white-space: nowrap;
+}
+
+.fwcs-findings table.dataTable tr:not(.subDataTableContainer) td.column:not(.label):nth-child(2),
+.fwcs-findings table.dataTable tr:not(.subDataTableContainer) td.column:not(.label):nth-child(2) > .value {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+/* names of the usual length stay on one line, so a value to copy is not split at its hyphens */
+@media (min-width: 601px) {
+    .fwcs-findings:not(.fwcs-findings--narrow) table.dataTable th:nth-child(2) {
+        min-width: 12em;
+    }
+}
+
+/* longer ones, too, in a table that is wide itself (javascripts/findings.js), not in a dashboard column */
+.fwcs-findings.fwcs-findings--wide:not(.fwcs-findings--narrow) table.dataTable th:nth-child(2) {
+    min-width: 16em;
+}
+
+/* its buttons stay on one line */
+.fwcs-findings table.dataTable td.column:nth-child(2) .fwcs-row-btn {
     white-space: nowrap;
 }
 
@@ -641,6 +664,7 @@
 .fwcs-allsites .fwcs-row-btn,
 .fwcs-card .fwcs-card__longer,
 .fwcs-filter__chip,
+.modal.fwcs-modal .fwcs-choices,
 .modal.fwcs-modal .modal-footer .btn-flat {
     --fwcs-outline: #858585;
 }
@@ -650,6 +674,7 @@
 [data-theme-mode="dark"] .fwcs-allsites .fwcs-row-btn,
 [data-theme-mode="dark"] .fwcs-card .fwcs-card__longer,
 [data-theme-mode="dark"] .fwcs-filter__chip,
+[data-theme-mode="dark"] .modal.fwcs-modal .fwcs-choices,
 [data-theme-mode="dark"] .modal.fwcs-modal .modal-footer .btn-flat {
     --fwcs-outline: #80868f;
 }
@@ -660,6 +685,7 @@
     [data-theme-mode="auto"] .fwcs-allsites .fwcs-row-btn,
     [data-theme-mode="auto"] .fwcs-card .fwcs-card__longer,
     [data-theme-mode="auto"] .fwcs-filter__chip,
+    [data-theme-mode="auto"] .modal.fwcs-modal .fwcs-choices,
     [data-theme-mode="auto"] .modal.fwcs-modal .modal-footer .btn-flat {
         --fwcs-outline: #80868f;
     }
@@ -958,7 +984,9 @@
     background: var(--fwcs-chip-fix);
     font-size: 12px;
     line-height: 1.5;
-    white-space: nowrap;
+    /* on one line where it fits, a long name breaks inside its chip */
+    white-space: normal;
+    overflow-wrap: anywhere;
 }
 
 .fwcs-chip--clean {
@@ -1043,6 +1071,18 @@
 .fwcs-findings td.label .label-prefix .fwcs-chip {
     margin: 0 4px 4px 0;
     vertical-align: middle;
+}
+
+/* Matomo lays a row's icons (about 50px) over the right end of the value: the spellings keep clear of them, and the value
+   column takes the room for it from the wide columns beside it */
+@media (min-width: 601px) {
+    .fwcs-findings:not(.fwcs-findings--narrow) table.dataTable td.label .label-prefix:has(.fwcs-chips) {
+        padding-right: 56px;
+    }
+
+    .fwcs-findings:not(.fwcs-findings--narrow) table.dataTable th:first-child {
+        width: 52%;
+    }
 }
 
 /* phones: points first; the visits per spelling are in the chips, the full table in the exports and on wider screens */
@@ -1174,6 +1214,70 @@ body:has(.fwcs-card:not(.fwcs-card--widget) .fwcs-idpattern--accepted-card) .fwc
     text-align: left;
     /* the focus ring of a wrapped button clears the line above */
     margin-top: 3px;
+}
+
+/* the values of a row as check boxes in "Mark as correct": Matomo's own boxes, long names wrap, a long list scrolls in
+   itself so that the buttons stay in view */
+.modal.fwcs-modal .fwcs-choices {
+    max-height: 40vh;
+    margin: 0 0 14px;
+    padding: 4px;
+    border: 0;
+    overflow-y: auto;
+    text-align: left;
+}
+
+.modal.fwcs-modal .fwcs-choices label {
+    display: block;
+    /* Matomo's check boxes are invisible inputs with an absolute position: with this the list scrolls to the focused one */
+    position: relative;
+    margin: 8px 0;
+    color: inherit;
+}
+
+/* with the further lines of a long name */
+.modal.fwcs-modal .fwcs-choices input {
+    scroll-margin: 12px 0 60px;
+}
+
+.modal.fwcs-modal .fwcs-choices input + span {
+    height: auto;
+    font-size: 14px;
+    line-height: 22px;
+    color: inherit;
+    overflow-wrap: anywhere;
+}
+
+.modal.fwcs-modal .fwcs-choices input:not(:checked) + span::before {
+    border-color: var(--fwcs-outline, #858585);
+}
+
+.modal.fwcs-modal .fwcs-choices input:focus-visible + span {
+    outline: 2px solid var(--theme-color-focus-ring, var(--theme-color-link, #1976d2));
+    outline-offset: 2px;
+}
+
+.modal.fwcs-modal .fwcs-choices .fwcs-choices__note {
+    font-size: 12px;
+    color: var(--theme-color-text-lighter, #646464);
+}
+
+[data-theme-mode="dark"] .modal.fwcs-modal .fwcs-choices .fwcs-choices__note {
+    color: var(--theme-color-text-light, #aaa);
+}
+
+@media (prefers-color-scheme: dark) {
+    [data-theme-mode="auto"] .modal.fwcs-modal .fwcs-choices .fwcs-choices__note {
+        color: var(--theme-color-text-light, #aaa);
+    }
+}
+
+/* nothing ticked: the action is off (javascripts/accept.js stops its click) */
+.modal.fwcs-modal .modal-footer .fwcs-primary--off,
+.modal.fwcs-modal .modal-footer .fwcs-primary--off:hover {
+    opacity: 0.5;
+    box-shadow: none;
+    cursor: default;
 }
 
 /* the plugin's dialogs on phones: the footer grows with its buttons, labels wrap, the action first and Cancel last,
@@ -1473,7 +1577,8 @@ body:has(.fwcs-card:not(.fwcs-card--widget) .fwcs-idpattern--accepted-card) .fwc
 /* narrower than 240px (four dashboard columns at 1024px): the points stay in view beside the value. No fixed width for the
    value, less space around the points (the sort arrow keeps its room), and a word breaks before the table gets wider */
 .fwcs-findings.fwcs-findings--tight table.dataTable td.label {
-    min-width: 0;
+    /* Matomo sets one on the cell itself while the mouse is over the table */
+    min-width: 0 !important;
 }
 
 .fwcs-findings.fwcs-findings--tight table.dataTable th:nth-child(3),
@@ -1609,6 +1714,7 @@ body:has(.fwcs-card .fwcs-idpattern--card) .fwcs-findings .fwcs-row-single {
 [data-theme-mode="dark"] .fwcs-card .fwcs-card__email-btn:focus-visible,
 [data-theme-mode="dark"] .fwcs-filter__chip:focus-visible,
 [data-theme-mode="dark"] .fwcs-allsites .fwcs-allsites__more:focus-visible,
+[data-theme-mode="dark"] .modal.fwcs-modal .fwcs-choices input:focus-visible + span,
 [data-theme-mode="dark"] .fwcs-allsites .fwcs-allsites__compare:focus-visible {
     outline-color: #8fc0f5;
 }
@@ -1620,6 +1726,7 @@ body:has(.fwcs-card .fwcs-idpattern--card) .fwcs-findings .fwcs-row-single {
     [data-theme-mode="auto"] .fwcs-card .fwcs-card__email-btn:focus-visible,
     [data-theme-mode="auto"] .fwcs-filter__chip:focus-visible,
     [data-theme-mode="auto"] .fwcs-allsites .fwcs-allsites__more:focus-visible,
+    [data-theme-mode="auto"] .modal.fwcs-modal .fwcs-choices input:focus-visible + span,
     [data-theme-mode="auto"] .fwcs-allsites .fwcs-allsites__compare:focus-visible {
         outline-color: #8fc0f5;
     }

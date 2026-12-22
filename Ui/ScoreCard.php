@@ -92,17 +92,20 @@ final class ScoreCard
             $topPoints += $toGain;
             $firstPoints = $problems === [] ? $toGain : $firstPoints;
             $withPoints += $toGain > 0 ? 1 : 0;
+            // where only a possible typo in the row is still to check: its state beside it, that of several behind the row's
+            $typoState = FindingTexts::typoState($finding, $withList);
+            $typosToCheck = $typoState === '' ? FindingTexts::typosToCheck($finding, $withList) : '';
             $problems[] = [
                 // the widget shows the points it is sorted by; none shows "-", as in Matomo's tables
                 'points' => FindingTexts::points($gain, $formatOneDecimal),
                 // a possible typo in the row is named beside its value
                 'problem' => FindingTexts::type($type, $withList),
                 'field' => FindingTexts::field((string) ($finding['field'] ?? ''), $translate),
-                'value' => FindingTexts::value($type, (string) ($finding['label'] ?? ''), (array) ($finding['values'] ?? []), $withList, $formatNumber, $finding['typos'] ?? null),
+                'value' => FindingTexts::value($type, (string) ($finding['label'] ?? ''), (array) ($finding['values'] ?? []), $withList, $formatNumber, $finding['typos'] ?? null, $typoState),
                 // the fix right in the widget; '' where none can be given
                 'suggestion' => (string) ($finding['suggestion'] ?? ''),
                 'stopped' => $stopped
-                    ? FindingTexts::arrival($type, Arrival::STOPPED, (string) ($finding['last_seen'] ?? ''), $withList)
+                    ? FindingTexts::arrival($type, Arrival::STOPPED, (string) ($finding['last_seen'] ?? ''), $withList) . ($typosToCheck !== '' ? ' · ' . $typosToCheck : '')
                     : '',
                 // and what to do where there is none, as in the table; nothing once the value stopped arriving
                 'hint' => !$stopped && (string) ($finding['suggestion'] ?? '') === ''

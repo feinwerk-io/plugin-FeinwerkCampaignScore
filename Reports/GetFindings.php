@@ -363,10 +363,22 @@ class GetFindings extends Report
                     ? CountedTogether::forSite($idSite)->groupUrl($qualityUrl, $values, (string) $row->getMetadata('suggestion'), $campaign) : '';
                 $suffix .= FindingTexts::spellingsHtml($campaign, $translate, $groupUrl);
                 // what to do in one place: under the suggestion, on narrow tables (no such column) under the value
-                $link = $open ? FindingTexts::countTogetherLink($groupUrl, $translate) : '';
-                if ($link !== '') {
-                    $row->setMetadata('html_column_suggestion_suffix', '<span class="fwcs-context">' . $link . '</span>');
-                    $suffix .= '<span class="fwcs-context fwcs-context--narrow">' . $link . '</span>';
+                $actions = [$open ? FindingTexts::countTogetherLink($groupUrl, $translate) : ''];
+                if ($canAccept && is_array($typos) && ($typosToCheck !== '' || ($type === Finding::SIMILAR && !$stopped))) {
+                    // only possible typos are left to decide on, in the row of another finding or in one of their own:
+                    // visible, as the row's icons show under the mouse only
+                    $actions[] = self::acceptButton(
+                        Piwik::translate('FeinwerkCampaignScore_TypoAccept'),
+                        $acceptTitle,
+                        Piwik::translate('FeinwerkCampaignScore_TypoAcceptFor', [implode(', ', array_map(static function ($value): string {
+                            return html_entity_decode((string) $value, ENT_QUOTES, 'UTF-8');
+                        }, $typos))]),
+                        'fwcs-accept-btn fwcs-typo-btn fwcs-only-btn'
+                    );
+                }
+                foreach (array_filter($actions) as $action) {
+                    $row->setMetadata('html_column_suggestion_suffix', $row->getMetadata('html_column_suggestion_suffix') . '<span class="fwcs-context">' . $action . '</span>');
+                    $suffix .= '<span class="fwcs-context fwcs-context--narrow">' . $action . '</span>';
                 }
                 $contexts = $row->getMetadata('contexts');
                 if (is_array($contexts) && $contexts !== []) {

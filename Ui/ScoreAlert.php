@@ -291,11 +291,13 @@ final class ScoreAlert
                 continue;
             }
             // a possible typo in the row is named beside its value; a PDF shortens the values
-            $named = $valueLength === null ? FindingTexts::valuesWithTypos($type, (array) $row->getColumn('values'), $row->getColumn('typos'), $translate) : '';
+            // and whether it still arrives, where the row's other values do not
+            $typoState = $valueLength === null ? FindingTexts::typoState($row->getColumns(), $translate) : '';
+            $named = $valueLength === null ? FindingTexts::valuesWithTypos($type, (array) $row->getColumn('values'), $row->getColumn('typos'), $translate, $typoState) : '';
             $label = $type === Finding::INCOMPLETE
                 ? $escape($translate('FeinwerkCampaignScore_EmptyValue'))
                 : self::shortened($named !== '' ? $named : (string) $rows[$position]->getColumn('label'), $valueLength, $escape);
-            $typosToCheck = FindingTexts::typosToCheck($row->getColumns(), $translate);
+            $typosToCheck = $typoState === '' ? FindingTexts::typosToCheck($row->getColumns(), $translate) : '';
             $problem = FindingTexts::type($type, $translate) . ' (' . FindingTexts::field((string) $row->getColumn('field'), $translate) . ')';
             $suggestion = html_entity_decode((string) $row->getColumn('suggestion'), ENT_QUOTES, 'UTF-8');
             $arrival = FindingTexts::arrival($type, (string) $row->getColumn('arrival'), (string) $row->getColumn('last_seen'), $translate);

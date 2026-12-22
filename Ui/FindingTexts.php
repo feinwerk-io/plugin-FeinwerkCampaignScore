@@ -50,8 +50,9 @@ final class FindingTexts
      * @param callable(string, array=): string $translate
      * @param callable(int|float): string $formatNumber
      * @param mixed $typos the row's metadata typos
+     * @param string $typoState typoState(), where no line of its own gives it
      */
-    public static function value(string $type, string $label, array $values, callable $translate, callable $formatNumber, $typos = null): string
+    public static function value(string $type, string $label, array $values, callable $translate, callable $formatNumber, $typos = null, string $typoState = ''): string
     {
         if ($type === Finding::INCOMPLETE) {
             return $translate('FeinwerkCampaignScore_EmptyValue');
@@ -61,7 +62,8 @@ final class FindingTexts
             $parts = [];
             foreach ($values as $value => $visits) {
                 $count = $formatNumber($visits);
-                $parts[] = $value . ' (' . (self::isTypo($type, $typos, (string) $value) ? $translate('FeinwerkCampaignScore_TypeWithTypo', [$count]) : $count) . ')';
+                $parts[] = $value . ' (' . (self::isTypo($type, $typos, (string) $value) ? $translate('FeinwerkCampaignScore_TypeWithTypo', [$count])
+                    . ($typoState !== '' ? ', ' . $typoState : '') : $count) . ')';
             }
             return implode(', ', $parts);
         }
@@ -75,14 +77,19 @@ final class FindingTexts
      * @param array<string|int, int> $values value => visits
      * @param mixed $typos the row's metadata typos
      * @param callable(string, array=): string $translate
+     * @param string $typoState typoState()
      */
-    public static function valuesWithTypos(string $type, array $values, $typos, callable $translate): string
+    public static function valuesWithTypos(string $type, array $values, $typos, callable $translate, string $typoState = ''): string
     {
         if (count(Finding::rowTypes($type, $typos)) < 2) {
             return '';
         }
-        return implode(', ', array_map(static function ($value) use ($type, $typos, $translate): string {
-            return self::isTypo($type, $typos, (string) $value) ? $translate('FeinwerkCampaignScore_TypoValue', [(string) $value]) : (string) $value;
+        return implode(', ', array_map(static function ($value) use ($type, $typos, $translate, $typoState): string {
+            if (!self::isTypo($type, $typos, (string) $value)) {
+                return (string) $value;
+            }
+            return $typoState === '' ? $translate('FeinwerkCampaignScore_TypoValue', [(string) $value])
+                : $translate('FeinwerkCampaignScore_TypoValueState', [(string) $value, $typoState]);
         }, array_keys($values)));
     }
 
@@ -262,9 +269,37 @@ final class FindingTexts
         if (!Arrival::onlyTyposOpen($row)) {
             return '';
         }
-        $arrival = self::arrival(Finding::SIMILAR, (string) ($row['typos_arrival'] ?? ''), (string) ($row['typos_last_seen'] ?? ''), $translate);
+        $arrival = self::typoArrival($row, $translate);
 
         return $arrival !== '' ? $translate('FeinwerkCampaignScore_ArrivalTypo', [$arrival]) : $translate('FeinwerkCampaignScore_ArrivalTypoOpen');
+    }
+
+    /**
+     * The same note for right behind the value ("last seen Dec 18, 2026"), where the row has one such typo and its state is
+     * known: the email and the score widget say it there instead of in typosToCheck(). '' otherwise.
+     *
+     * @param array<string, mixed> $row the row's metadata
+     * @param callable(string, array=): string $translate
+     */
+    public static function typoState(array $row, callable $translate): string
+    {
+        return Arrival::onlyTyposOpen($row) && count((array) ($row['typos'] ?? [])) === 1 ? self::typoArrival($row, $translate) : '';
+    }
+
+    /**
+     * arrival() of the possible typos in a row, in words that go with "possible typo" (its gender in French and Spanish).
+     *
+     * @param array<string, mixed> $row the row's metadata
+     * @param callable(string, array=): string $translate
+     */
+    private static function typoArrival(array $row, callable $translate): string
+    {
+        $state = (string) ($row['typos_arrival'] ?? '');
+        $lastSeen = (string) ($row['typos_last_seen'] ?? '');
+
+        return $state === Arrival::QUIET && $lastSeen !== ''
+            ? $translate('FeinwerkCampaignScore_TypoLastSeen', [self::day($lastSeen)])
+            : self::arrival(Finding::SIMILAR, $state, $lastSeen, $translate);
     }
 
     /** arrival() for the small line under a value, after its problem and field: a tick where the value stopped arriving. */

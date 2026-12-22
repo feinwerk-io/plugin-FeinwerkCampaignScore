@@ -27,18 +27,41 @@
         return typeof window._pk_translate === 'function' ? window._pk_translate(PLUGIN + '_' + key, args || []) : key;
     }
 
-    // a possible typo in the row first, alone: it is the guess in the row, and a wrong one must not take the spelling
-    // variants beside it along (once it is marked, the row offers those)
-    function valuesOfRow(tr) {
+    function metadataOfRow(tr) {
         try {
-            var metadata = JSON.parse($(tr).attr('data-row-metadata') || '{}');
-            if (Array.isArray(metadata.typos) && metadata.typos.length) {
-                return metadata.typos;
-            }
-            return Array.isArray(metadata.accept) ? metadata.accept : [];
+            return JSON.parse($(tr).attr('data-row-metadata') || '{}') || {};
         } catch (e) {
-            return [];
+            return {};
         }
+    }
+
+    function valuesOfRow(tr) {
+        var values = metadataOfRow(tr).accept;
+        return Array.isArray(values) ? values : [];
+    }
+
+    // what "Mark as correct" offers of a row, each value with its visits. A possible typo beside other spellings is the
+    // guess in the row: it comes first and is ticked alone, else all are ticked. typosOnly: the row's possible typos only
+    function choicesOfRow(tr, typosOnly) {
+        var metadata = metadataOfRow(tr);
+        var visits = metadata.values || {};
+        var typos = (Array.isArray(metadata.typos) ? metadata.typos : []).map(String);
+        var isTypo = function (value) {
+            return typos.indexOf(value) !== -1;
+        };
+        var values = typosOnly ? typos : valuesOfRow(tr).map(String);
+        var others = values.filter(function (value) {
+            return !isTypo(value);
+        });
+        var mixed = others.length > 0 && others.length < values.length;
+        return values.filter(isTypo).concat(others).map(function (value) {
+            return {
+                value: value,
+                visits: Object.prototype.hasOwnProperty.call(visits, value) ? visits[value] : null,
+                typo: mixed && isTypo(value),
+                checked: !mixed || isTypo(value)
+            };
+        });
     }
 
     function decode(text) {
@@ -69,12 +92,15 @@
     // Matomo's own dialog (piwikHelper.modalConfirm follows Matomo's theme, also dark mode; the browser's dialog does
     // not), built once; the text is set as plain text. buttons: [[role, label], ...]
     // where the keyboard focus goes back to when a dialog closes: the element that opened it,
-    // else the row's visible button; never the start of the page
+    // else the row's visible button or link; never the start of the page
     var openerRow = null;
     var opener = null;
 
     function restoreFocus() {
-        var candidates = [opener, openerRow && document.body.contains(openerRow) ? openerRow.querySelector('.fwcs-row-btn') : null];
+        // a row has a button in two places, one of them hidden (wide or narrow table): the first that shows
+        var candidates = [opener].concat(openerRow && document.body.contains(openerRow)
+            ? Array.prototype.slice.call(openerRow.querySelectorAll('.fwcs-row-btn'))
+                .concat(Array.prototype.slice.call(openerRow.querySelectorAll('.fwcs-context a[href]'))) : []);
         for (var i = 0; i < candidates.length; i++) {
             var element = candidates[i];
             if (element && document.body.contains(element) && element.offsetParent !== null && typeof element.focus === 'function') {
@@ -92,7 +118,60 @@
         });
     }
 
-    function dialog(className, text, buttons, callbacks, detail) {
+    // the values of a row as check boxes; without a tick the dialog's action is off. A fieldset needs no role attribute
+    // (modalConfirm makes a button of every element with one)
+    function choiceList(choices, headingId) {
+        var list = document.createElement('fieldset');
+        list.className = 'fwcs-choices';
+        list.setAttribute('aria-labelledby', headingId);
+        choices.forEach(function (choice) {
+            var label = document.createElement('label');
+            var input = document.createElement('input');
+            input.type = 'checkbox';
+            input.checked = choice.checked;
+            input.addEventListener('change', function () {
+                choice.checked = input.checked;
+            });
+            var text = document.createElement('span');
+            var name = document.createElement('strong');
+            name.textContent = decode(choice.value);
+            text.appendChild(name);
+            var notes = [choice.visits === null ? '' : number(Number(choice.visits)), choice.typo ? translate('TypoChipTitle') : ''].filter(Boolean);
+            if (notes.length) {
+                var note = document.createElement('span');
+                note.className = 'fwcs-choices__note';
+                note.textContent = ' ' + notes.join(' \u00b7 ');
+                text.appendChild(note);
+            }
+            label.appendChild(input);
+            label.appendChild(text);
+            list.appendChild(label);
+        });
+        return list;
+    }
+
+    // the dialog's action is off while nothing is ticked: Matomo's button is a link, so its click is stopped before
+    // Matomo's own handlers see it
+    function needsChoice(modal, action, choices) {
+        var update = function () {
+            var none = !choices.some(function (choice) {
+                return choice.checked;
+            });
+            action.classList.toggle('fwcs-primary--off', none);
+            action.setAttribute('aria-disabled', none ? 'true' : 'false');
+        };
+        modal.addEventListener('change', update);
+        modal.addEventListener('click', function (event) {
+            if (action.getAttribute('aria-disabled') === 'true' && action.contains(event.target)) {
+                event.preventDefault();
+                event.stopPropagation();
+            }
+        }, true);
+        update();
+    }
+
+    // choices: check boxes under the question (choicesOfRow()), their ticks in choice.checked
+    function dialog(className, text, buttons, callbacks, detail, choices) {
         var parts = paragraphs(detail);
         if (!window.piwikHelper || typeof window.piwikHelper.modalConfirm !== 'function') {
             var plain = parts.map(function (part) {
@@ -129,10 +208,14 @@
         heading.textContent = text;
         heading.id = className + '-title';
         // the paragraphs anew for each opening (no role attribute inside the box: modalConfirm makes those buttons)
-        Array.prototype.slice.call(box.querySelectorAll('p')).forEach(function (old) {
+        Array.prototype.slice.call(box.querySelectorAll('p, .fwcs-choices')).forEach(function (old) {
             old.parentNode.removeChild(old);
         });
         var anchor = heading;
+        if (choices) {
+            anchor = choiceList(choices, heading.id);
+            heading.parentNode.insertBefore(anchor, heading.nextSibling);
+        }
         var ids = [];
         parts.forEach(function (part, i) {
             var p = document.createElement('p');
@@ -145,7 +228,12 @@
             anchor = p;
             ids.push(p.id);
         });
-        window.piwikHelper.modalConfirm(box, callbacks, {onCloseEnd: restoreFocus});
+        var options = {onCloseEnd: restoreFocus};
+        if (choices) {
+            // the first check box has the focus (Matomo 5.0 has no such option: Cancel, as in the other dialogs)
+            options.focusSelector = '.modal.open .fwcs-choices input:first';
+        }
+        window.piwikHelper.modalConfirm(box, callbacks, options);
         // Matomo's modal has no role and no name, so a screen reader would only announce the focused button:
         // on the modal around the box, not on the box (its buttons are outside it)
         var modal = box.closest ? box.closest('.modal') : null;
@@ -157,6 +245,9 @@
             if (links.length > 1) {
                 links[0].classList.remove('btn-flat');
                 links[0].classList.add('btn', 'fwcs-primary');
+                if (choices) {
+                    needsChoice(modal, links[0], choices);
+                }
             }
             modal.setAttribute('role', 'dialog');
             modal.setAttribute('aria-modal', 'true');
@@ -177,24 +268,33 @@
         acceptRow(tr);
     };
 
-    function acceptRow(tr) {
-        var values = valuesOfRow(tr);
-        if (!values.length || busy) {
+    // one value: whether it is correct; several: which of them are
+    function acceptRow(tr, typosOnly) {
+        var choices = choicesOfRow(tr, typosOnly);
+        if (!choices.length || busy) {
             return;
         }
         // Matomo's row action passes the row as a jQuery object, the visible button as an element
         var row = tr && tr.jquery ? tr[0] : tr;
         openerRow = row && row.nodeType === 1 ? row : null;
         opener = openerRow && document.activeElement && openerRow.contains(document.activeElement) ? document.activeElement : null;
-        var shown = values.map(decode).join(', ');
-        // the question as the heading, the explanation as a paragraph, like Matomo's own confirmations
-        // the buttons say what they do; the cancelling one keeps the focus
-        dialog('fwcs-accept-confirm', translate('AcceptConfirm', [shown]),
+        var ticked = function () {
+            return choices.filter(function (choice) {
+                return choice.checked;
+            }).map(function (choice) {
+                return choice.value;
+            });
+        };
+        // without Matomo's dialog the browser's own question names the values
+        var choose = choices.length > 1 && window.piwikHelper && typeof window.piwikHelper.modalConfirm === 'function';
+        // the question as the heading, the explanation as a paragraph, like Matomo's own confirmations; the buttons say
+        // what they do
+        dialog('fwcs-accept-confirm', choose ? translate('AcceptChoose') : translate('AcceptConfirm', [ticked().map(decode).join(', ')]),
             [['yes', translate('AcceptRowAction')], ['no', translateCore('General_Cancel')]], {
                 yes: function () {
-                    send('acceptValues', values, 'AcceptFailed');
+                    send('acceptValues', ticked(), 'AcceptFailed');
                 }
-            }, translate('AcceptConfirmText'));
+            }, translate(choose ? 'AcceptChooseText' : 'AcceptConfirmText'), choose ? choices : null);
     }
 
     // an unusual medium that is right for this website: into its additional usual mediums (API addUsualMediums)
@@ -282,7 +382,7 @@
         if (button.classList.contains('fwcs-medium-btn')) {
             mediumRow(tr);
         } else {
-            acceptRow(tr);
+            acceptRow(tr, button.classList.contains('fwcs-typo-btn'));
         }
     }, true);
 
