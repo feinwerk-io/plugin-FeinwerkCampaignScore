@@ -132,7 +132,12 @@ class API extends \Piwik\Plugin\API
      * With the plugin Feinwerk Campaign Manager (5.7.0 or newer) also counted_together, for a finding on the campaign name
      * with several values: the campaign under which someone there put all these values together, so Campaign Manager counts
      * them as one; not there when they are not, or not all of them. Matomo's own reports, the score and the points still
-     * tell the spellings apart, so the links are still worth correcting.
+     * tell the spellings apart, so the links are still worth correcting. For users with write access can_count_together is 1
+     * where at least two of the values differ only in spaces, hyphens, underscores or dots and do not count as one there
+     * yet (it knows no difference in case); not there otherwise. FeinwerkCampaignManager.getQualityIssues for the same
+     * period suggests which value to keep (variants, suggested), addCampaignSpellings adds the others to it, for past days
+     * too; it answers HTTP 400 for a value that is a campaign with details of its own or of the connected workspace, that
+     * counts with another campaign already, and for an archived campaign.
      *
      * Without filter_sort_column the findings that cost points come first, the most points first; those of them that stopped
      * arriving follow, then the findings without points.
@@ -165,8 +170,9 @@ class API extends \Piwik\Plugin\API
         $entries = $this->analyze($idSite, $period, $date, $segment);
         $arrivals = $withArrival ? $this->arrivals($idSite, $entries) : [];
         $counted = $this->countedTogether[$this->oneSite($idSite)] ??= new CountedTogether($this->oneSite($idSite));
-        $build = static function (Result $result) use ($types, $arrivals, $counted): DataTable {
-            $table = ResultTables::findings($result, $arrivals, $counted->of($result->findings));
+        $canWrite = Piwik::isUserHasWriteAccess($this->oneSite($idSite));
+        $build = static function (Result $result) use ($types, $arrivals, $counted, $canWrite): DataTable {
+            $table = ResultTables::findings($result, $arrivals, $counted->of($result->findings), $canWrite ? $counted->offered($result->findings) : []);
             if ($types !== []) {
                 $table->filter(static function (DataTable $table) use ($types): void {
                     foreach ($table->getRows() as $id => $row) {

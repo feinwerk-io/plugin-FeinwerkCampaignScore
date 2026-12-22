@@ -25,6 +25,7 @@ use Piwik\Plugins\FeinwerkCampaignScore\Check\ValueRules;
 use Piwik\Plugins\FeinwerkCampaignScore\Columns\FindingValue;
 use Piwik\Plugins\FeinwerkCampaignScore\Data\AnalysisRegistry;
 use Piwik\Plugins\FeinwerkCampaignScore\Data\ConventionFactory;
+use Piwik\Plugins\FeinwerkCampaignScore\Data\CountedTogether;
 use Piwik\Plugins\FeinwerkCampaignScore\Data\IdPatternState;
 use Piwik\Plugins\FeinwerkCampaignScore\Data\PeriodGroups;
 use Piwik\Plugins\FeinwerkCampaignScore\Feedback\FeedbackBar;
@@ -33,6 +34,7 @@ use Piwik\Plugins\FeinwerkCampaignScore\MeasurableSettings;
 use Piwik\Plugins\FeinwerkCampaignScore\Promo\FooterLink;
 use Piwik\Plugins\FeinwerkCampaignScore\Ui\FindingTexts;
 use Piwik\Plugins\FeinwerkCampaignScore\Ui\IdPatternUi;
+use Piwik\Plugins\FeinwerkCampaignScore\Ui\ScoreWidget;
 use Piwik\Report\ReportWidgetFactory;
 use Piwik\Widget\WidgetsList;
 
@@ -135,8 +137,17 @@ class GetFindings extends Report
         }
         $idSite = Common::getRequestVar('idSite', 0, 'int');
         // embedded tables (Widgetize, disableLink) have no session to save with: no buttons there
-        $canAccept = $idSite > 0 && Piwik::isUserHasAdminAccess($idSite)
-            && !FeedbackBar::isEmbedded(Piwik::getModule(), Common::getRequestVar('disableLink', 0, 'int'));
+        $embedded = FeedbackBar::isEmbedded(Piwik::getModule(), Common::getRequestVar('disableLink', 0, 'int'));
+        $canAccept = $idSite > 0 && Piwik::isUserHasAdminAccess($idSite) && !$embedded;
+        // the page on which Campaign Manager puts spellings together, for the lines on them
+        $qualityUrl = $idSite > 0 && !$embedded ? ScoreWidget::reportUrl(
+            $idSite,
+            Common::getRequestVar('period', 'day', 'string'),
+            Common::getRequestVar('date', 'yesterday', 'string'),
+            (string) (\Piwik\API\Request::getRawSegmentFromRequest() ?: ''),
+            CountedTogether::PAGE,
+            CountedTogether::PAGE_CATEGORY
+        ) : '';
         $view->config->custom_parameters['fwcs_can_accept'] = $canAccept ? 1 : 0;
         $acceptLabel = Piwik::translate('FeinwerkCampaignScore_AcceptRowAction');
         $acceptTitle = Piwik::translate('FeinwerkCampaignScore_AcceptRowActionTooltip');
@@ -227,7 +238,7 @@ class GetFindings extends Report
         }
 
         // readable texts only in the HTML table (as columns there); the API keeps the codes as metadata and the plain label
-        $view->config->filters[] = static function (DataTable $table) use ($canAccept, $acceptLabel, $acceptTitle, $mediumLabel, $mediumTitle, $separator, $idOffer, $offerButton, $onlyLabel) {
+        $view->config->filters[] = static function (DataTable $table) use ($canAccept, $acceptLabel, $acceptTitle, $mediumLabel, $mediumTitle, $separator, $idOffer, $offerButton, $onlyLabel, $qualityUrl) {
             $formatter = NumberFormatter::getInstance();
             $formatNumber = static function ($number) use ($formatter): string {
                 return (string) $formatter->formatNumber($number);
@@ -337,7 +348,9 @@ class GetFindings extends Report
                 $suffix .= FindingTexts::spellingsHtml(
                     FindingTexts::together(is_array($values) ? $values : [], (int) $row->getMetadata('conversions_together'), $translate, $formatNumber),
                     (string) $row->getMetadata('counted_together'),
-                    $translate
+                    $translate,
+                    $qualityUrl,
+                    (bool) $row->getMetadata('can_count_together')
                 );
                 $contexts = $row->getMetadata('contexts');
                 if (is_array($contexts) && $contexts !== []) {

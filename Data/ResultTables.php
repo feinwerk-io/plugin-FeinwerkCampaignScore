@@ -94,8 +94,10 @@ final class ResultTables
      * @param array<string, array{state: string, last_seen: string}> $arrivals
      * @param array<string, string> $countedTogether Finding::key() => the campaign all spellings of the finding count as in
      *        Campaign Manager (Data/CountedTogether), as metadata counted_together
+     * @param array<string, true> $offered Finding::key() => its spellings can be put together there, as metadata
+     *        can_count_together
      */
-    public static function findings(Result $result, array $arrivals = [], array $countedTogether = []): DataTable
+    public static function findings(Result $result, array $arrivals = [], array $countedTogether = [], array $offered = []): DataTable
     {
         $table = new DataTable();
         foreach (Arrival::order($result->findings, $arrivals) as $finding) {
@@ -130,6 +132,7 @@ final class ResultTables
                     'arrival' => $arrival['state'] ?? null,
                     'last_seen' => $arrival['last_seen'] ?? null,
                     'counted_together' => $countedTogether[$finding->key()] ?? null,
+                    'can_count_together' => isset($offered[$finding->key()]) ? 1 : null,
                 ], static function ($value): bool {
                     return $value !== null;
                 }),

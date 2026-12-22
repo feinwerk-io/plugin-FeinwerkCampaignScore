@@ -1,5 +1,12 @@
 # Changelog
 
+## 6.32.0
+
+- Where the spellings of a campaign name differ only in spaces, hyphens, underscores or dots and nobody has put them together in Feinwerk Campaign Manager (5.7.0 or newer) yet, users with write access see the link "Count together in Campaign Manager" under them. It opens the page Data quality there. That works for past days too, while corrected links only change new visits. The API returns `can_count_together`.
+- The note that spellings are counted together in Campaign Manager leads to that page, too.
+- The email report says what its number counts, "Still to fix: 2 of 5 that cost points", and this line comes first in its section. CSV and TSV keep their columns and their order.
+- With the keyboard: the focus ring of the plugin's links no longer covers their first and last letter.
+
 ## 6.31.0
 
 - Where someone has put all spellings of a finding together as one campaign in Feinwerk Campaign Manager (5.7.0 or newer), the findings table says so under the value: "Counted together in Campaign Manager, still apart in Matomo's reports". The score and the points stay as they are, because Matomo's own reports still tell the spellings apart. The API returns the campaign as `counted_together`.

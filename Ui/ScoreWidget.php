@@ -745,11 +745,11 @@ final class ScoreWidget
     }
 
     /**
-     * Acquisition > Campaign Score (or another page of Acquisition, such as URL_BUILDER) for the same website, period,
-     * date and segment. The raw segment is already URL-encoded as Matomo expects it (as in downloads()): appended as it is
+     * Acquisition > Campaign Score (or another page of Acquisition, such as URL_BUILDER, or of another category) for the
+     * same website, period, date and segment. The raw segment is already URL-encoded as Matomo expects it (as in downloads()): appended as it is
      * to both parts of the link.
      */
-    public static function reportUrl(int $idSite, string $period, string $date, string $segment = '', string $subcategory = CampaignScoreSubcategory::ID): string
+    public static function reportUrl(int $idSite, string $period, string $date, string $segment = '', string $subcategory = CampaignScoreSubcategory::ID, string $category = 'Referrers_Referrers'): string
     {
         $query = ['idSite' => $idSite, 'period' => $period, 'date' => $date];
         $segmentQuery = $segment !== '' ? '&segment=' . $segment : '';
@@ -757,7 +757,7 @@ final class ScoreWidget
         return 'index.php?' . Url::getQueryStringFromParameters(['module' => 'CoreHome', 'action' => 'index'] + $query)
             . $segmentQuery
             . '#?' . Url::getQueryStringFromParameters($query + [
-                'category' => 'Referrers_Referrers',
+                'category' => $category,
                 'subcategory' => $subcategory,
             ]) . $segmentQuery;
     }
