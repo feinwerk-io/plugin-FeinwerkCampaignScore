@@ -51,7 +51,7 @@
     // (is-narrow, stylesheets/feedback.css). After a vote the icon makes room as soon as the thanks is cut: it has no short
     // form, and after a thumb down its end points to the support. Measured without the class; a hidden row has no width at
     // all and is measured when it appears.
-    var ROOM = 110;
+    var ROOM = 160;
     function fit(bar) {
         bar.classList.remove('is-narrow');
         var voted = bar.classList.contains('is-voted');
@@ -88,12 +88,17 @@
         });
     }
 
-    function send(bar, vote) {
+    function send(bar, vote, byKeyboard) {
         var topic = bar.getAttribute('data-topic');
         // every bar with this question on the page (e.g. the same report on a dashboard twice)
         Array.prototype.forEach.call(document.querySelectorAll('.fwcs-feedback[data-topic="' + topic + '"]'), function (other) {
             show(other, vote);
         });
+        // the thumb is gone: whoever voted by keyboard goes on at the support link, not at the top of the page
+        var support = bar.querySelector('.fwcs-feedback__support');
+        if (byKeyboard && support) {
+            support.focus({preventScroll: true});
+        }
         try {
             window.localStorage.setItem(storageKey(topic), JSON.stringify({version: bar.getAttribute('data-version'), vote: vote}));
         } catch (e) {
@@ -122,7 +127,8 @@
         var bar = thumb.closest('.fwcs-feedback');
         if (bar) {
             event.preventDefault();
-            send(bar, thumb.getAttribute('data-vote'));
+            // a click by keyboard counts no mouse clicks, one by a screen reader names no pointer
+            send(bar, thumb.getAttribute('data-vote'), event.detail === 0 || event.pointerType === '');
         }
     });
 

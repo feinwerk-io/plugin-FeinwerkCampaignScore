@@ -1,5 +1,14 @@
 # Changelog
 
+## 5.38.0
+
+- The link "Count together in Campaign Manager" also shows under a possible typo, where the names differ in one letter: Feinwerk Campaign Manager can put these together, too.
+- In wide tables this link stands under the suggestion, where the other buttons are, and "new" stands in the line of the spellings: the rows take less room.
+- The link and the note that spellings are counted together open Campaign Manager's page Data quality at the group in question. This needs a version of Campaign Manager newer than 5.7.0; that one opens the page at its top.
+- In the plugin's confirmations the action is the filled button and Cancel stands outlined beside it. On phones both buttons are as wide as the dialog.
+- On phones the link to Campaign Manager is easier to hit with a finger.
+- The thanks after a thumb down is shorter, so it fits a phone. After a vote by keyboard the focus goes on to the support link, and the support icon is easier to hit with a finger.
+
 ## 5.37.0
 
 - Where the spellings of a campaign name differ only in spaces, hyphens, underscores or dots and nobody has put them together in Feinwerk Campaign Manager (5.7.0 or newer) yet, users with write access see the link "Count together in Campaign Manager" under them. It opens the page Data quality there. That works for past days too, while corrected links only change new visits. The API returns `can_count_together`.

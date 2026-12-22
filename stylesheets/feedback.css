@@ -49,6 +49,20 @@
     clip: rect(0 0 0 0);
 }
 
+/* the icon alone is 14 px: 24 px for a finger, laid over the row, so it takes no room from the text beside it */
+.fwcs-feedback.is-narrow .fwcs-feedback__support {
+    position: relative;
+}
+
+.fwcs-feedback.is-narrow .fwcs-feedback__support::after {
+    content: '';
+    position: absolute;
+    top: -5px;
+    right: 0;
+    bottom: -5px;
+    left: -10px;
+}
+
 .fwcs-feedback__thumb {
     flex: none;
     display: inline-flex;
