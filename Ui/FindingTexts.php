@@ -256,12 +256,15 @@ final class FindingTexts
     /**
      * The lines on several spellings as HTML: what the campaign brought in all of them (together()) and, where Campaign
      * Manager counts all of them as one campaign, that it does while Matomo's reports do not; why correcting the links
-     * stays worthwhile is its title. '' without both.
+     * stays worthwhile is its title. Where the spellings can still be put together there, a link to the page that does it.
+     * '' without any of them.
      *
      * @param string $campaign the campaign they count as in Campaign Manager, '' for none
      * @param callable(string, array=): string $translate
+     * @param string $pageUrl Campaign Manager's page Data quality, '' where nothing may be linked (embedded widgets)
+     * @param bool $offered the spellings can be put together there by this user
      */
-    public static function spellingsHtml(string $together, string $campaign, callable $translate): string
+    public static function spellingsHtml(string $together, string $campaign, callable $translate, string $pageUrl = '', bool $offered = false): string
     {
         $escape = static function (string $text): string {
             return htmlspecialchars($text, ENT_QUOTES, 'UTF-8');
@@ -269,7 +272,14 @@ final class FindingTexts
         $html = $together !== '' ? '<span class="fwcs-context">' . $escape($together) . '</span>' : '';
         if ($campaign !== '') {
             $html .= '<span class="fwcs-context"><span title="' . $escape($translate('FeinwerkCampaignScore_CountedAsOneTitle')) . '">'
-                . $escape($translate('FeinwerkCampaignScore_CountedAsOne')) . '</span></span>';
+                . sprintf(
+                    $escape($translate('FeinwerkCampaignScore_CountedAsOne', ['%1$s', '%2$s'])),
+                    $pageUrl !== '' ? '<a class="fwcs-context__link" href="' . $escape($pageUrl) . '">' : '',
+                    $pageUrl !== '' ? '</a>' : ''
+                ) . '</span></span>';
+        } elseif ($offered && $pageUrl !== '') {
+            $html .= '<span class="fwcs-context"><a href="' . $escape($pageUrl) . '" title="' . $escape($translate('FeinwerkCampaignScore_CountTogetherTitle')) . '">'
+                . $escape($translate('FeinwerkCampaignScore_CountTogether')) . '</a></span>';
         }
 
         return $html;

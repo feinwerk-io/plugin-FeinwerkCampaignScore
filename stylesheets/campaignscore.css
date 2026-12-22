@@ -388,12 +388,26 @@
     color: var(--theme-color-text-lighter, #646464);
 }
 
-/* Matomo keeps a label on one clipped line; the findings show the context on a second line */
+/* links in these lines: underlined; one in a note, where nothing is left to do, keeps the note's colour */
+.fwcs-findings .fwcs-context a {
+    text-decoration: underline;
+}
+
+.fwcs-findings table.dataTable td.label .fwcs-context a.fwcs-context__link {
+    color: inherit;
+}
+
+.fwcs-findings table.dataTable td.label .fwcs-context a.fwcs-context__link:hover,
+.fwcs-findings table.dataTable td.label .fwcs-context a.fwcs-context__link:focus {
+    color: var(--theme-color-text, #212121);
+}
+
 /* Matomo makes the box with a row's icons as tall as the row (inline): it would cover the ends of the lines below */
 .fwcs-findings table.dataTable .dataTableRowActions {
     height: auto !important;
 }
 
+/* Matomo keeps a label on one clipped line; the findings show the context on a second line */
 .fwcs-findings table.dataTable td.label {
     white-space: normal;
 }
@@ -531,8 +545,10 @@
     white-space: nowrap;
 }
 
+/* 4px of room on the left for the focus ring of a website's link, which a scrolling box would cut off */
 .fwcs-allsites__scroll {
-    max-width: 100%;
+    margin-left: -4px;
+    padding-left: 4px;
     overflow-x: auto;
 }
 
@@ -1512,6 +1528,18 @@ body:has(.fwcs-card .fwcs-idpattern--card) .fwcs-findings .fwcs-row-single {
     }
 }
 
+/* the plugin's links: the ring that Matomo draws stands a little outside, or it covers the first and the last letter */
+.fwcs-card__link:focus-visible,
+.fwcs-card__downloads a:focus-visible,
+.fwcs-card__email a:focus-visible,
+.fwcs-card__export-alt:focus-visible,
+.fwcs-card__mcr-link:focus-visible,
+.fwcs-idpattern__link:focus-visible,
+.fwcs-allsites__table a:focus-visible,
+.fwcs-findings .fwcs-context a:focus-visible {
+    outline-offset: 2px;
+}
+
 /* and on the plugin's links, whose ring Matomo draws */
 [data-theme-mode="dark"] .fwcs-card__link:focus-visible,
 [data-theme-mode="dark"] .fwcs-card__downloads a:focus-visible,
@@ -1519,7 +1547,8 @@ body:has(.fwcs-card .fwcs-idpattern--card) .fwcs-findings .fwcs-row-single {
 [data-theme-mode="dark"] .fwcs-card__export-alt:focus-visible,
 [data-theme-mode="dark"] .fwcs-card__mcr-link:focus-visible,
 [data-theme-mode="dark"] .fwcs-idpattern__link:focus-visible,
-[data-theme-mode="dark"] .fwcs-allsites__table a:focus-visible {
+[data-theme-mode="dark"] .fwcs-allsites__table a:focus-visible,
+[data-theme-mode="dark"] .fwcs-findings .fwcs-context a:focus-visible {
     outline-color: #8fc0f5;
 }
 
@@ -1530,7 +1559,8 @@ body:has(.fwcs-card .fwcs-idpattern--card) .fwcs-findings .fwcs-row-single {
     [data-theme-mode="auto"] .fwcs-card__export-alt:focus-visible,
     [data-theme-mode="auto"] .fwcs-card__mcr-link:focus-visible,
     [data-theme-mode="auto"] .fwcs-idpattern__link:focus-visible,
-    [data-theme-mode="auto"] .fwcs-allsites__table a:focus-visible {
+    [data-theme-mode="auto"] .fwcs-allsites__table a:focus-visible,
+    [data-theme-mode="auto"] .fwcs-findings .fwcs-context a:focus-visible {
         outline-color: #8fc0f5;
     }
 }
