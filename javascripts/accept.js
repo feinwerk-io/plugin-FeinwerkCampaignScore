@@ -147,6 +147,12 @@
         if (modal) {
             // the plugin's own class: on phones the footer grows with its buttons
             modal.classList.add('fwcs-modal');
+            // the action as the filled button, Cancel outlined beside it (Matomo makes both flat links)
+            var links = modal.querySelectorAll('.modal-footer a');
+            if (links.length > 1) {
+                links[0].classList.remove('btn-flat');
+                links[0].classList.add('btn', 'fwcs-primary');
+            }
             modal.setAttribute('role', 'dialog');
             modal.setAttribute('aria-modal', 'true');
             modal.setAttribute('aria-labelledby', heading.id);

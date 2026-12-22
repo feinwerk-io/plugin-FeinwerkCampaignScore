@@ -121,9 +121,9 @@ and content, which hold free text, it is a spelling that is in use. Rows without
 With Feinwerk Campaign Manager 5.7.0 or newer, a finding on the campaign name says when someone has put all its spellings
 together as one campaign there. The score and the points stay as they are: Matomo's own reports still tell the spellings
 apart, so correcting the links stays worthwhile. Where nobody has done so yet and the spellings differ only in
-spaces, hyphens, underscores or dots, users with write access see the link "Count together in Campaign Manager" to the
-page where they can: it works for past days too, while a corrected link only changes new visits. Spellings that differ
-only in case count as one there anyway.
+spaces, hyphens, underscores or dots, or in one letter of a name of six characters or more, users with write access see
+the link "Count together in Campaign Manager" to the page where they can (not in embedded widgets): it works for past
+days too, while a corrected link only changes new visits. Spellings that differ only in case count as one there anyway.
 
 Campaign keywords (`utm_term`, `mtm_kwd`) and content are only checked for spelling variants: they often hold search
 terms or ad texts with spaces. With Marketing Campaigns Reporting, campaign group and placement are checked as well.
@@ -281,7 +281,7 @@ switch the aliases off.
   from Matomo's daily reports of the last 14 days; `withArrival=0` leaves them out), `accept` (the values an admin can
   mark as correct with `acceptValues`), `counted_together` (with Feinwerk Campaign Manager 5.7.0 or newer: the campaign
   under which someone there put all these spellings together), `can_count_together` (1 for users with write access where
-  spellings that differ only in spaces, hyphens, underscores or dots can still be put together there: its
+  spellings that differ only in spaces, hyphens, underscores or dots or in one letter can still be put together there: its
   `getQualityIssues` suggests the campaign, `addCampaignSpellings` adds the others) and `segment`. `findingType` filters by type (comma separated). A comparison of
   periods or segments (`compare=1`) is ignored: the findings of the period requested only.
 - `FeinwerkCampaignScore.getCorrections`: one row per value to fix with field, type, visits and suggestion.

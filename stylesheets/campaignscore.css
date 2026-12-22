@@ -640,7 +640,8 @@
 .fwcs-card .fwcs-idpattern .fwcs-row-btn,
 .fwcs-allsites .fwcs-row-btn,
 .fwcs-card .fwcs-card__longer,
-.fwcs-filter__chip {
+.fwcs-filter__chip,
+.modal.fwcs-modal .modal-footer .btn-flat {
     --fwcs-outline: #858585;
 }
 
@@ -648,7 +649,8 @@
 [data-theme-mode="dark"] .fwcs-card .fwcs-idpattern .fwcs-row-btn,
 [data-theme-mode="dark"] .fwcs-allsites .fwcs-row-btn,
 [data-theme-mode="dark"] .fwcs-card .fwcs-card__longer,
-[data-theme-mode="dark"] .fwcs-filter__chip {
+[data-theme-mode="dark"] .fwcs-filter__chip,
+[data-theme-mode="dark"] .modal.fwcs-modal .modal-footer .btn-flat {
     --fwcs-outline: #80868f;
 }
 
@@ -657,7 +659,8 @@
     [data-theme-mode="auto"] .fwcs-card .fwcs-idpattern .fwcs-row-btn,
     [data-theme-mode="auto"] .fwcs-allsites .fwcs-row-btn,
     [data-theme-mode="auto"] .fwcs-card .fwcs-card__longer,
-    [data-theme-mode="auto"] .fwcs-filter__chip {
+    [data-theme-mode="auto"] .fwcs-filter__chip,
+    [data-theme-mode="auto"] .modal.fwcs-modal .modal-footer .btn-flat {
         --fwcs-outline: #80868f;
     }
 }
@@ -1013,16 +1016,22 @@
     color: var(--theme-color-text, #212121);
 }
 
-/* the chips on a line of their own; Matomo's space after the prefix takes no extra line when they wrap */
+/* the chips on a line of their own, "new" as the first of them; Matomo's space after the prefix takes no extra line
+   when they wrap (4px between the chips and between their lines, 2px below the last) */
 .fwcs-findings td.label .label-prefix:has(.fwcs-chips) {
     display: block;
-    margin-bottom: 2px;
+    margin-bottom: -2px;
     font-size: 0;
     line-height: 0;
 }
 
-.fwcs-findings td.label .label-prefix:has(.fwcs-chips) .fwcs-new {
-    margin-right: 4px;
+.fwcs-findings td.label .label-prefix .fwcs-chips {
+    display: inline;
+}
+
+.fwcs-findings td.label .label-prefix:has(.fwcs-chips) .fwcs-new,
+.fwcs-findings td.label .label-prefix .fwcs-chip {
+    margin: 0 4px 4px 0;
     vertical-align: middle;
 }
 
@@ -1168,12 +1177,16 @@ body:has(.fwcs-card:not(.fwcs-card--widget) .fwcs-idpattern--accepted-card) .fwc
     flex-wrap: wrap;
     justify-content: flex-end;
     align-items: center;
-    gap: 4px;
+    gap: 8px;
     height: auto;
+    padding: 8px 16px 16px;
 }
 
 .modal.fwcs-modal .modal-footer .btn-flat,
 .modal.fwcs-modal .modal-footer .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     float: none;
     height: auto;
     min-height: 36px;
@@ -1181,9 +1194,36 @@ body:has(.fwcs-card:not(.fwcs-card--widget) .fwcs-idpattern--accepted-card) .fwc
     margin: 0;
     padding-top: 8px;
     padding-bottom: 8px;
+    font-size: 14px;
+    letter-spacing: normal;
     line-height: 1.3;
     white-space: normal;
     text-align: center;
+    text-decoration: none;
+}
+
+/* Cancel, and OK as the only button: outlined beside the filled action (javascripts/accept.js) */
+.modal.fwcs-modal .modal-footer .btn-flat {
+    border: 1px solid var(--fwcs-outline, #858585);
+    border-radius: 4px;
+}
+
+/* it has the focus when the dialog opens: no grey fill, which reads as a disabled button, and after a mouse click no
+   dotted line; the ring for the keyboard stays */
+.modal.fwcs-modal .modal-footer .btn-flat:focus {
+    background: transparent;
+}
+
+.modal.fwcs-modal .modal-footer .btn-flat:focus:not(:focus-visible) {
+    outline: none;
+}
+
+/* phones: both buttons across the dialog, one above the other */
+@media (max-width: 600px) {
+    .modal.fwcs-modal .modal-footer .btn-flat,
+    .modal.fwcs-modal .modal-footer .btn {
+        flex: 1 1 100%;
+    }
 }
 
 /* the ID question's buttons while their dry run reads the reports, and "Show scores" while it loads: a busy look */
@@ -1274,8 +1314,10 @@ body:has(.fwcs-card:not(.fwcs-card--widget) .fwcs-idpattern--accepted-card) .fwc
     opacity: .6;
 }
 
-/* phones: the fix is the second line of the value, the Suggestion column goes */
-.fwcs-fix-inline {
+/* phones: the fix is the second line of the value, the Suggestion column goes; the link to Campaign Manager, on wide
+   tables under the suggestion, stands with the lines of the value */
+.fwcs-fix-inline,
+.fwcs-findings .fwcs-context--narrow {
     display: none;
 }
 
@@ -1301,6 +1343,10 @@ body:has(.fwcs-card:not(.fwcs-card--widget) .fwcs-idpattern--accepted-card) .fwc
         display: none;
     }
 
+    .fwcs-findings .fwcs-context--narrow {
+        display: block;
+    }
+
     /* "no longer arriving" on a line of its own, so it does not break in the middle */
     .fwcs-findings .fwcs-arrival--stopped {
         display: block;
@@ -1316,6 +1362,11 @@ body:has(.fwcs-card:not(.fwcs-card--widget) .fwcs-idpattern--accepted-card) .fwc
     .fwcs-findings td .fwcs-row-btn,
     .fwcs-card .fwcs-idpattern .fwcs-row-btn {
         min-height: 32px;
+    }
+
+    .fwcs-findings .fwcs-context--narrow a {
+        display: inline-block;
+        padding: 8px 0;
     }
 }
 
@@ -1368,6 +1419,10 @@ body:has(.fwcs-card:not(.fwcs-card--widget) .fwcs-idpattern--accepted-card) .fwc
 
 .fwcs-findings.fwcs-findings--narrow .fwcs-fix-inline:empty {
     display: none;
+}
+
+.fwcs-findings.fwcs-findings--narrow .fwcs-context--narrow {
+    display: block;
 }
 
 .fwcs-findings.fwcs-findings--narrow .fwcs-arrival--stopped {
@@ -1504,6 +1559,11 @@ body:has(.fwcs-card .fwcs-idpattern--card) .fwcs-findings .fwcs-row-single {
     text-decoration: underline;
 }
 
+/* alone in its place: its text in line with the suggestions above and below */
+.fwcs-findings .fwcs-row-btn.fwcs-only-btn:first-child {
+    margin-left: -3px;
+}
+
 /* dark mode: the focus rings of the plugin's own controls in the lighter blue of the primary button, one ring colour on
    its own buttons (Matomo's ring colour reaches about 3:1 on the dark card, this one about 8:1) */
 [data-theme-mode="dark"] .fwcs-findings .fwcs-row-btn:focus-visible,
@@ -1528,7 +1588,8 @@ body:has(.fwcs-card .fwcs-idpattern--card) .fwcs-findings .fwcs-row-single {
     }
 }
 
-/* the plugin's links: the ring that Matomo draws stands a little outside, or it covers the first and the last letter */
+/* the plugin's links and the dialogs' Cancel: the ring that Matomo draws stands a little outside, or it covers the first
+   and the last letter */
 .fwcs-card__link:focus-visible,
 .fwcs-card__downloads a:focus-visible,
 .fwcs-card__email a:focus-visible,
@@ -1536,7 +1597,8 @@ body:has(.fwcs-card .fwcs-idpattern--card) .fwcs-findings .fwcs-row-single {
 .fwcs-card__mcr-link:focus-visible,
 .fwcs-idpattern__link:focus-visible,
 .fwcs-allsites__table a:focus-visible,
-.fwcs-findings .fwcs-context a:focus-visible {
+.fwcs-findings .fwcs-context a:focus-visible,
+.modal.fwcs-modal .modal-footer .btn-flat:focus-visible {
     outline-offset: 2px;
 }
 
@@ -1548,7 +1610,8 @@ body:has(.fwcs-card .fwcs-idpattern--card) .fwcs-findings .fwcs-row-single {
 [data-theme-mode="dark"] .fwcs-card__mcr-link:focus-visible,
 [data-theme-mode="dark"] .fwcs-idpattern__link:focus-visible,
 [data-theme-mode="dark"] .fwcs-allsites__table a:focus-visible,
-[data-theme-mode="dark"] .fwcs-findings .fwcs-context a:focus-visible {
+[data-theme-mode="dark"] .fwcs-findings .fwcs-context a:focus-visible,
+[data-theme-mode="dark"] .modal.fwcs-modal .modal-footer .btn-flat:focus-visible {
     outline-color: #8fc0f5;
 }
 
@@ -1560,7 +1623,8 @@ body:has(.fwcs-card .fwcs-idpattern--card) .fwcs-findings .fwcs-row-single {
     [data-theme-mode="auto"] .fwcs-card__mcr-link:focus-visible,
     [data-theme-mode="auto"] .fwcs-idpattern__link:focus-visible,
     [data-theme-mode="auto"] .fwcs-allsites__table a:focus-visible,
-    [data-theme-mode="auto"] .fwcs-findings .fwcs-context a:focus-visible {
+    [data-theme-mode="auto"] .fwcs-findings .fwcs-context a:focus-visible,
+    [data-theme-mode="auto"] .modal.fwcs-modal .modal-footer .btn-flat:focus-visible {
         outline-color: #8fc0f5;
     }
 }

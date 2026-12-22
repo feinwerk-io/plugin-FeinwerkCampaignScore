@@ -256,15 +256,13 @@ final class FindingTexts
     /**
      * The lines on several spellings as HTML: what the campaign brought in all of them (together()) and, where Campaign
      * Manager counts all of them as one campaign, that it does while Matomo's reports do not; why correcting the links
-     * stays worthwhile is its title. Where the spellings can still be put together there, a link to the page that does it.
-     * '' without any of them.
+     * stays worthwhile is its title. '' without any of them.
      *
      * @param string $campaign the campaign they count as in Campaign Manager, '' for none
      * @param callable(string, array=): string $translate
      * @param string $pageUrl Campaign Manager's page Data quality, '' where nothing may be linked (embedded widgets)
-     * @param bool $offered the spellings can be put together there by this user
      */
-    public static function spellingsHtml(string $together, string $campaign, callable $translate, string $pageUrl = '', bool $offered = false): string
+    public static function spellingsHtml(string $together, string $campaign, callable $translate, string $pageUrl = ''): string
     {
         $escape = static function (string $text): string {
             return htmlspecialchars($text, ENT_QUOTES, 'UTF-8');
@@ -277,12 +275,23 @@ final class FindingTexts
                     $pageUrl !== '' ? '<a class="fwcs-context__link" href="' . $escape($pageUrl) . '">' : '',
                     $pageUrl !== '' ? '</a>' : ''
                 ) . '</span></span>';
-        } elseif ($offered && $pageUrl !== '') {
-            $html .= '<span class="fwcs-context"><a href="' . $escape($pageUrl) . '" title="' . $escape($translate('FeinwerkCampaignScore_CountTogetherTitle')) . '">'
-                . $escape($translate('FeinwerkCampaignScore_CountTogether')) . '</a></span>';
         }
 
         return $html;
+    }
+
+    /**
+     * The link to the page of Campaign Manager where these spellings can still be put together, as HTML; '' without an
+     * address.
+     *
+     * @param string $pageUrl Campaign Manager's page Data quality
+     * @param callable(string, array=): string $translate
+     */
+    public static function countTogetherLink(string $pageUrl, callable $translate): string
+    {
+        return $pageUrl === '' ? '' : '<a href="' . htmlspecialchars($pageUrl, ENT_QUOTES, 'UTF-8') . '" title="'
+            . htmlspecialchars($translate('FeinwerkCampaignScore_CountTogetherTitle'), ENT_QUOTES, 'UTF-8') . '">'
+            . htmlspecialchars($translate('FeinwerkCampaignScore_CountTogether'), ENT_QUOTES, 'UTF-8') . '</a>';
     }
 
     /**

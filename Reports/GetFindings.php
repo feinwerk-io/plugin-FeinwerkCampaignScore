@@ -238,7 +238,7 @@ class GetFindings extends Report
         }
 
         // readable texts only in the HTML table (as columns there); the API keeps the codes as metadata and the plain label
-        $view->config->filters[] = static function (DataTable $table) use ($canAccept, $acceptLabel, $acceptTitle, $mediumLabel, $mediumTitle, $separator, $idOffer, $offerButton, $onlyLabel, $qualityUrl) {
+        $view->config->filters[] = static function (DataTable $table) use ($canAccept, $acceptLabel, $acceptTitle, $mediumLabel, $mediumTitle, $separator, $idOffer, $offerButton, $onlyLabel, $qualityUrl, $idSite) {
             $formatter = NumberFormatter::getInstance();
             $formatNumber = static function ($number) use ($formatter): string {
                 return (string) $formatter->formatNumber($number);
@@ -345,13 +345,22 @@ class GetFindings extends Report
                     . '</span>';
                 // several spellings: what the campaign brought in all of them, which Matomo's report shows split, and
                 // whether Campaign Manager counts them as one already
+                $campaign = (string) $row->getMetadata('counted_together');
+                $open = (bool) $row->getMetadata('can_count_together');
+                $groupUrl = $qualityUrl !== '' && is_array($values) && ($open || $campaign !== '')
+                    ? CountedTogether::forSite($idSite)->groupUrl($qualityUrl, $values, (string) $row->getMetadata('suggestion'), $campaign) : '';
                 $suffix .= FindingTexts::spellingsHtml(
                     FindingTexts::together(is_array($values) ? $values : [], (int) $row->getMetadata('conversions_together'), $translate, $formatNumber),
-                    (string) $row->getMetadata('counted_together'),
+                    $campaign,
                     $translate,
-                    $qualityUrl,
-                    (bool) $row->getMetadata('can_count_together')
+                    $groupUrl
                 );
+                // what to do in one place: under the suggestion, on narrow tables (no such column) under the value
+                $link = $open ? FindingTexts::countTogetherLink($groupUrl, $translate) : '';
+                if ($link !== '') {
+                    $row->setMetadata('html_column_suggestion_suffix', '<span class="fwcs-context">' . $link . '</span>');
+                    $suffix .= '<span class="fwcs-context fwcs-context--narrow">' . $link . '</span>';
+                }
                 $contexts = $row->getMetadata('contexts');
                 if (is_array($contexts) && $contexts !== []) {
                     $suffix .= '<span class="fwcs-context">'
