@@ -135,8 +135,9 @@ suggestion:
 - *Visits log* (Matomo's segmented visitor log) shows the visits with exactly these values, so you find the links that
   produce them.
 - *Mark as correct* (admins of the website): the value counts as clean from now on and no longer appears as a finding.
-  Matomo asks for confirmation first; in a row with a possible typo beside other spellings, about the possible typo
-  before the others. These values are listed in the website settings under *Campaign values marked as correct*, where you
+  Matomo asks for confirmation first; in a row with several values you tick the ones that are correct (a possible typo
+  beside other spellings is ticked alone). Where only a possible typo is left to check, the row has the button *Not a
+  typo* for it. These values are listed in the website settings under *Campaign values marked as correct*, where you
   can remove them and add others (at most 500 per website). Such a value counts as clean in every field.
 - *Add to usual mediums* (admins, for an unusual medium): the medium counts as usual for the website from now on, in its
   clean spelling (Facebook Ads becomes facebook-ads). It is listed in the website settings under *Additional usual

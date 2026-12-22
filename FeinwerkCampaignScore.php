@@ -184,6 +184,8 @@ class FeinwerkCampaignScore extends \Piwik\Plugin
     public function getClientSideTranslationKeys(&$translationKeys)
     {
         foreach (['AcceptRowAction', 'AcceptRowActionTooltip', 'AcceptConfirm', 'AcceptConfirmText', 'AcceptFailed',
+            // several values in a row: which of them are correct
+            'AcceptChoose', 'AcceptChooseText', 'TypoChipTitle',
             'AddMediumConfirm', 'AddMediumConfirmAs', 'AddMediumConfirmText', 'AddMediumFailed', 'EmailReportManage', 'EmailReportDone',
             'EmailReportFailed', 'IdPatternConfirm', 'IdPatternConfirmText', 'IdPatternConfirmTextNamed', 'IdPatternConfirmScore', 'IdPatternConfirmDrop',
             'IdPatternConfirmNames', 'IdPatternConfirmNamesOne', 'IdPatternConfirmNamesGeneric', 'IdPatternFailed',

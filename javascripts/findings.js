@@ -69,8 +69,8 @@
  * than 360 px of room for its table (a dashboard column, a phone) the class fwcs-allsites--narrow makes it a list of two
  * lines, with the campaign visits and the findings under the website's name. Narrower than 240 px (four columns at
  * 1024 px) the score widget shows its largest finding only (fwcs-card--narrow) and the findings table saves room so the
- * points stay in view (fwcs-findings--tight). Container queries would do this in CSS, but Matomo 5's LESS compiler stops
- * at them.
+ * points stay in view (fwcs-findings--tight). From 740 px on its suggestion column keeps room for longer names
+ * (fwcs-findings--wide). Container queries would do this in CSS, but Matomo 5's LESS compiler stops at them.
  */
 (function () {
     'use strict';
@@ -78,6 +78,7 @@
     var NARROW = 600;
     var NARROW_SITES = 360;
     var TIGHT = 240;
+    var WIDE = 740;
     var observer = typeof window.ResizeObserver === 'function' ? new window.ResizeObserver(function (entries) {
         entries.forEach(function (entry) {
             apply(entry.target);
@@ -105,6 +106,7 @@
         }
         element.classList.toggle('fwcs-findings--narrow', width < NARROW);
         element.classList.toggle('fwcs-findings--tight', width < TIGHT);
+        element.classList.toggle('fwcs-findings--wide', width >= WIDE);
         element.classList.toggle('fwcs-findings--complete', showsAll(element));
     }
 
