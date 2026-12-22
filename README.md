@@ -80,18 +80,20 @@ points compared to the previous period"), a small line with the score of the las
 Campaigns Reporting, a bar for campaign name, source and medium that shows where the points are lost. The card also
 counts the findings fixed since the previous period: those whose values have no visits any more while the clean
 spelling is in use. Without the bars per field, the card names the next step: what fixing the top 3 findings brings,
-with a button that leads to them. The findings follow the score card; below them, **Campaign Score over time** shows
-the score as a graph. *Send me the
+with a button that leads to them. Where none of the values that cost points in the period shown has arrived in the
+last 7 days, for example in a past month, the card says so. The findings follow the score card; below them,
+**Campaign Score over time** shows the score as a graph. *Send me the
 Campaign Score every week by email* creates a Matomo email report with the score and the findings; when the score fell
 by 5 points or more, the email opens with that news and marks the new findings.
 
 **Did the correction work?** Each finding about a campaign name, source or medium says whether its value still arrives:
-"still arriving" (seen today or yesterday), "last seen Nov 9, 2026" or "no longer arriving" (not in the last 14 days).
-So a corrected link shows within days, while the finding keeps its points until its period ends. A finding whose value
-was not seen for seven days moves below those that still cost points. The answer comes from Matomo's daily reports of
-all visits, whatever period or segment you look at. Where they cannot tell, the finding says nothing about it: when a
-day groups rare values as "Others", or shows the value in another case or with other accents, because Matomo's database
-puts "Spring-Sale" and "spring-sale", or "été" and "ete", into one row per day.
+"still arriving" (seen today or yesterday), "last seen Nov 16, 2026", "not since Nov 9, 2026" (not in the last seven
+days) or "no longer arriving" (not in the last 14 days). So a corrected link shows within days, while the finding keeps
+its points until its period ends. A finding whose value was not seen for seven days moves below those that still cost
+points. The answer comes from Matomo's daily reports of all visits, whatever period or segment you look at. Where they
+cannot tell, the finding says nothing about it: when a day groups rare values as "Others", or shows the value in another
+case or with other accents, because Matomo's database puts "Spring-Sale" and "spring-sale", or "été" and "ete", into one
+row per day.
 
 **The findings** list every problem with the score points it costs, the most first: fix the top ones first. A visit
 with two problems counts half for each. Together the points make up what the score misses, apart from rounding and from
@@ -100,7 +102,7 @@ told apart). Several spellings of a value show as small labels with their visits
 value you see where it occurs (campaign name, source and medium; for a single value only the other two), and findings
 that were not there in the previous period are marked "new". The labels above the table filter the findings by type. A
 suggestion is always a clean value; where the value is in use in a clean spelling already, it is that one. For keyword
-and content, which hold free text, it is a spelling that is in use. Rows without a suggestion say what to do.
+and content, which hold free text, it is a spelling that is in use. Rows without a suggestion say what to do, unless the value stopped arriving.
 
 | Problem | What it means | Suggestion |
 |---|---|---|
@@ -144,7 +146,7 @@ suggestion:
   30 minutes.
 
 **Dashboard widgets:** under **Dashboard → Add a widget → Acquisition** you find *Campaign Score* (the score, the three
-largest problems with their fix or what to do, and a link to the full report) and *Campaign Score over time*. Users
+largest problems with their fix or, while the value still arrives, what to do, and a link to the full report) and *Campaign Score over time*. Users
 with access to more than one website also get **Campaign Score of all websites**, a table with the score, campaign
 visits and findings of every website for the selected day, week, month or year, at the end of the report page and as a
 dashboard widget. With more than ten websites it loads on a click, with more than 100 it shows the 100 websites with

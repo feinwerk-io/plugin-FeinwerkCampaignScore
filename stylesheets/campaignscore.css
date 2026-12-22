@@ -1382,6 +1382,17 @@ body:has(.fwcs-card:not(.fwcs-card--widget) .fwcs-idpattern--accepted-card) .fwc
     color: var(--fwcs-good);
 }
 
+/* in the score widget on a line of its own, so "no longer arriving" does not break in the middle */
+.fwcs-card__problem .fwcs-arrival--stopped {
+    display: block;
+}
+
+/* its points are of the past: in the grey of the small line under the value */
+.fwcs-findings table.dataTable tr.fwcs-row--stopped:not(.subDataTableContainer) td.column:not(.label):nth-child(3),
+.fwcs-findings table.dataTable tr.fwcs-row--stopped:not(.subDataTableContainer) td.column:not(.label):nth-child(3) .value {
+    color: var(--theme-color-text-lighter, #646464);
+}
+
 /* the number of visits follows the value in the text, so a value breaks at its hyphens instead of within a word */
 .fwcs-findings.fwcs-findings--tight .fwcs-chip {
     display: inline-block;

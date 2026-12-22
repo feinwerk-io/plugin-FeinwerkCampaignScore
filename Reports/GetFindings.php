@@ -17,6 +17,7 @@ use Piwik\Plugin\Report;
 use Piwik\Plugin\ViewDataTable;
 use Piwik\Plugins\CoreVisualizations\Visualizations\HtmlTable;
 use Piwik\Plugins\FeinwerkCampaignScore\Categories\CampaignScoreSubcategory;
+use Piwik\Plugins\FeinwerkCampaignScore\Check\Arrival;
 use Piwik\Plugins\FeinwerkCampaignScore\Check\Convention;
 use Piwik\Plugins\FeinwerkCampaignScore\Check\Finding;
 use Piwik\Plugins\FeinwerkCampaignScore\Check\MediumList;
@@ -243,6 +244,11 @@ class GetFindings extends Report
                 // one decimal here (the API has four); Matomo formats the metric after these filters: the sign as the
                 // cell's prefix
                 $gain = (float) $row->getColumn('score_gain');
+                $stopped = Arrival::hasStopped((string) $row->getMetadata('arrival'));
+                if ($stopped) {
+                    // points of the past: quiet, so the column does not read as sorted wrongly
+                    $row->setMetadata('css_class', 'fwcs-row--stopped');
+                }
                 if ($gain > 0) {
                     $row->setMetadata('html_column_score_gain_prefix', round($gain, 1) > 0 ? '+' : '&lt; ');
                     $row->setColumn('score_gain', max(FindingTexts::MIN_POINTS, round($gain, 1)));
@@ -279,8 +285,8 @@ class GetFindings extends Report
                             $medium ? $mediumLabel : $acceptLabel,
                             $medium ? $mediumTitle : $acceptTitle,
                             Piwik::translate($medium ? 'FeinwerkCampaignScore_AddMediumActionFor' : 'FeinwerkCampaignScore_AcceptRowActionFor', [$shown]),
-                            $medium ? 'fwcs-medium-btn' : 'fwcs-accept-btn'
-                        ), $translate);
+                            ($medium ? 'fwcs-medium-btn' : 'fwcs-accept-btn') . ($stopped ? ' fwcs-only-btn' : '')
+                        ), $translate, $stopped);
                         $inlineFix = $plain;
                         if ($covered) {
                             // beside the offer a quiet text button, so each row has one main action: "Only this value"
@@ -301,11 +307,13 @@ class GetFindings extends Report
                             $inlineFix = '<span class="fwcs-row-offer">' . $offerButton . ' ' . $single . '</span>'
                                 . '<span class="fwcs-row-single">' . $quiet . '</span>';
                         }
-                    } else {
+                    } elseif (!$stopped) {
                         $inlineFix = '<span class="fwcs-hint">'
                             . htmlspecialchars(FindingTexts::hint($type, (string) $row->getMetadata('field'), $translate), ENT_QUOTES) . '</span>';
                     }
-                    $row->setMetadata('html_column_suggestion_prefix', $inlineFix);
+                    if ($inlineFix !== '') {
+                        $row->setMetadata('html_column_suggestion_prefix', $inlineFix);
+                    }
                 }
                 $prefix = '';
                 if ($row->getMetadata('new')) {
@@ -391,10 +399,11 @@ class GetFindings extends Report
      * row; the rows that line's offer covers carry its button instead (configureView()).
      *
      * @param callable(string): string $translate
+     * @param bool $stopped the value stopped arriving: no advice, there is no link left to change
      */
-    public static function adminFix(string $type, string $field, string $button, callable $translate): string
+    public static function adminFix(string $type, string $field, string $button, callable $translate, bool $stopped = false): string
     {
-        if ($type !== Finding::NUMERIC) {
+        if ($type !== Finding::NUMERIC || $stopped) {
             return $button;
         }
         return '<span class="fwcs-hint fwcs-hint--before">'

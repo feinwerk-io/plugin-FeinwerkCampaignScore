@@ -101,8 +101,8 @@ final class ScoreCard
                         return $translate($key, ...$args);
                     })
                     : '',
-                // and what to do where there is none, as in the table
-                'hint' => (string) ($finding['suggestion'] ?? '') === ''
+                // and what to do where there is none, as in the table; nothing once the value stopped arriving
+                'hint' => !$stopped && (string) ($finding['suggestion'] ?? '') === ''
                     ? FindingTexts::hint($type, (string) ($finding['field'] ?? ''), $translate)
                     : '',
             ];
@@ -381,6 +381,35 @@ final class ScoreCard
         return array_slice(array_values(array_filter($findings, static function (array $finding): bool {
             return Arrival::place((float) ($finding['score_gain'] ?? 0), (string) ($finding['arrival'] ?? '')) === 0;
         })), 0, self::NEXT_STEP);
+    }
+
+    /**
+     * In place of the next step where every finding that costs points stopped arriving: the score is a matter of the
+     * past. That these findings leave nothing to fix only where none of them is open; other periods and segments can have
+     * open ones. Null while there is something to gain, without points, and where the findings do not account for all missing
+     * points (Matomo's reports do not name every value: an unnamed one may still arrive). Pure.
+     *
+     * @param list<array<string, mixed>> $findings all findings of the period
+     * @param callable(string, mixed...): string $translate
+     */
+    public static function stoppedNote(array $findings, float $score, callable $translate, callable $formatNumber): ?string
+    {
+        $points = 0.0;
+        $open = false;
+        foreach ($findings as $finding) {
+            $place = Arrival::place((float) ($finding['score_gain'] ?? 0), (string) ($finding['arrival'] ?? ''));
+            if ($place === 0) {
+                return null;
+            }
+            $points += (float) ($finding['score_gain'] ?? 0);
+            $open = $open || $place === 2;
+        }
+        if (round($points, 1) <= 0 || 100 - $score - $points >= 1) {
+            return null;
+        }
+
+        return $translate('FeinwerkCampaignScore_CardStopped', $formatNumber(Arrival::STOPPED_AFTER))
+            . ($open ? '' : ' ' . $translate('FeinwerkCampaignScore_CardNothingLeft'));
     }
 
     /**
