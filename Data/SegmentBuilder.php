@@ -12,7 +12,7 @@ namespace Piwik\Plugins\FeinwerkCampaignScore\Data;
 use Piwik\Plugins\FeinwerkCampaignScore\Check\Finding;
 
 /**
- * The segment of a finding: the campaign visits with the values to fix (or without a value), for Matomo's segmented
+ * The segment of a finding: the campaign visits with the values to change (or without a value), for Matomo's segmented
  * visitor log. Values are URL-encoded like the segments of Matomo's own reports (AddSegmentByLabel).
  */
 final class SegmentBuilder
@@ -49,7 +49,7 @@ final class SegmentBuilder
             $conditions = [$dimension . '=='];
         } else {
             $conditions = [];
-            foreach (array_slice($finding->valuesToFix(), 0, self::MAX_VALUES) as $value) {
+            foreach (array_slice($finding->valuesToChange(), 0, self::MAX_VALUES) as $value) {
                 // Matomo keeps tracked values HTML-encoded and compares the value as tracked, as its own row segment does
                 $conditions[] = $dimension . '==' . urlencode(html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
             }

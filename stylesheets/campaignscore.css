@@ -969,6 +969,16 @@
     color: var(--fwcs-good);
 }
 
+/* a possible typo costs no points: an outline and a question mark instead of the red of a spelling to fix */
+.fwcs-chip--typo {
+    background: transparent;
+    box-shadow: inset 0 0 0 1px var(--fwcs-outline, #858585);
+}
+
+.fwcs-chip--typo .fwcs-chip__mark {
+    color: inherit;
+}
+
 .fwcs-chip__count {
     color: var(--theme-color-text-lighter, #646464);
     font-variant-numeric: tabular-nums;
@@ -1210,7 +1220,7 @@ body:has(.fwcs-card:not(.fwcs-card--widget) .fwcs-idpattern--accepted-card) .fwc
 
 /* it has the focus when the dialog opens: no grey fill, which reads as a disabled button, and after a mouse click no
    dotted line; the ring for the keyboard stays */
-.modal.fwcs-modal .modal-footer .btn-flat:focus {
+.modal.fwcs-modal .modal-footer .btn-flat:focus:not(:hover) {
     background: transparent;
 }
 
@@ -1321,9 +1331,16 @@ body:has(.fwcs-card:not(.fwcs-card--widget) .fwcs-idpattern--accepted-card) .fwc
     display: none;
 }
 
-/* a state that does not fit behind the problem and field moves to the next line as a whole (narrow tables: a line of its own, below) */
+/* a state or a number of conversions that does not fit behind the problem and field moves to the next line as a whole
+   (narrow tables: a line of its own, below) */
+.fwcs-findings .fwcs-together,
 .fwcs-findings .fwcs-arrival {
     display: inline-block;
+}
+
+/* within the line it goes on in lower case */
+.fwcs-findings .fwcs-together::first-letter {
+    text-transform: lowercase;
 }
 
 @media (max-width: 600px) {
@@ -1352,8 +1369,18 @@ body:has(.fwcs-card:not(.fwcs-card--widget) .fwcs-idpattern--accepted-card) .fwc
         display: block;
     }
 
+    .fwcs-findings .fwcs-together__dot,
     .fwcs-findings .fwcs-arrival__dot {
         display: none;
+    }
+
+    .fwcs-findings .fwcs-together {
+        display: block;
+        margin-top: 2px;
+    }
+
+    .fwcs-findings .fwcs-together::first-letter {
+        text-transform: uppercase;
     }
 
     /* easier to hit with a finger, also over the 24px of the row's buttons and of "Show scores" on the report page */
@@ -1429,8 +1456,18 @@ body:has(.fwcs-card:not(.fwcs-card--widget) .fwcs-idpattern--accepted-card) .fwc
     display: block;
 }
 
+.fwcs-findings.fwcs-findings--narrow .fwcs-together__dot,
 .fwcs-findings.fwcs-findings--narrow .fwcs-arrival__dot {
     display: none;
+}
+
+.fwcs-findings.fwcs-findings--narrow .fwcs-together {
+    display: block;
+    margin-top: 2px;
+}
+
+.fwcs-findings.fwcs-findings--narrow .fwcs-together::first-letter {
+    text-transform: uppercase;
 }
 
 /* narrower than 240px (four dashboard columns at 1024px): the points stay in view beside the value. No fixed width for the

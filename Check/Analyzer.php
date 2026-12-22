@@ -60,7 +60,7 @@ final class Analyzer
         }
         $previousKeys = [];
         foreach ($previous !== null ? $previous->findings : [] as $finding) {
-            $previousKeys[$finding->key()] = true;
+            $previousKeys += array_fill_keys($finding->keys(), true);
         }
         $decorated = [];
         $currentKeys = [];
@@ -89,11 +89,61 @@ final class Analyzer
             $data->campaignVisits,
             $unchecked,
             $data->withSourceMedium,
-            Finding::sort($decorated),
+            Finding::sort(self::inOneRow($decorated, $data)),
             $previous !== null ? $previous->score : null,
             self::fieldShares($data, $isClean),
             $previous !== null && $checked > 0 ? self::fixedFindings($previous, $currentKeys, $data) : null
         );
+    }
+
+    /**
+     * One row per value: a possible typo stands in the row of the finding on the value it is close to (its spelling
+     * variants, its format) where both suggest the same spelling, and several possible typos of one value stand in one
+     * row. The score and the points are counted before that; a typo hint has none.
+     *
+     * @param list<Finding> $findings
+     * @return list<Finding>
+     */
+    private static function inOneRow(array $findings, CampaignData $data): array
+    {
+        // field => the value they are close to => typo hints, the most visited first
+        $hints = [];
+        foreach (Finding::sort($findings) as $finding) {
+            if ($finding->type === Finding::SIMILAR) {
+                $hints[$finding->field][(string) array_key_first($finding->values)][] = $finding;
+            }
+        }
+        if ($hints === []) {
+            return $findings;
+        }
+        $join = static function (Finding $finding, array $hints) use ($data): Finding {
+            if ($hints === []) {
+                return $finding;
+            }
+            $row = $finding->withTypoHints($hints);
+            return $row->with($data->withSourceMedium ? self::contexts($row, $data->units) : [], $row->isNew, $row->scoreGain, $row->conversions, $row->conversionsTogether);
+        };
+        $rows = [];
+        foreach ($findings as $finding) {
+            if ($finding->type === Finding::SIMILAR) {
+                continue;
+            }
+            $own = [];
+            foreach (array_keys($finding->values) as $value) {
+                $same = $hints[$finding->field][$value] ?? [];
+                if ($same !== [] && $same[0]->suggestion === $finding->suggestion) {
+                    $own = array_merge($own, $same);
+                    unset($hints[$finding->field][$value]);
+                }
+            }
+            $rows[] = $join($finding, $own);
+        }
+        foreach ($hints as $byValue) {
+            foreach ($byValue as $same) {
+                $rows[] = $join($same[0], array_slice($same, 1));
+            }
+        }
+        return $rows;
     }
 
     /** The campaign visits without a value in a field (with Marketing Campaigns Reporting; unknown ones are not missing). */
@@ -366,7 +416,7 @@ final class Analyzer
     }
 
     /**
-     * Where the values to fix occur: the combinations of campaign name, source and medium with the most visits.
+     * Where the values to change occur: the combinations of campaign name, source and medium with the most visits.
      *
      * @param list<array{name: ?string, source: ?string, medium: ?string, visits: int}> $units
      * @return list<array{name: ?string, source: ?string, medium: ?string, visits: int}>
@@ -376,7 +426,7 @@ final class Analyzer
         if (!in_array($finding->field, self::SCORED_FIELDS, true)) {
             return [];
         }
-        $fix = $finding->type === Finding::INCOMPLETE ? null : array_fill_keys($finding->valuesToFix(), true);
+        $fix = $finding->type === Finding::INCOMPLETE ? null : array_fill_keys($finding->valuesToChange(), true);
         $matches = [];
         foreach ($units as $unit) {
             $value = $unit[$finding->field] ?? null;

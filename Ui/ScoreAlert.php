@@ -290,15 +290,19 @@ final class ScoreAlert
                 }
                 continue;
             }
+            // a possible typo in the row is named beside its value; a PDF shortens the values
+            $named = $valueLength === null ? FindingTexts::valuesWithTypos($type, (array) $row->getColumn('values'), $row->getColumn('typos'), $translate) : '';
             $label = $type === Finding::INCOMPLETE
                 ? $escape($translate('FeinwerkCampaignScore_EmptyValue'))
-                : self::shortened((string) $rows[$position]->getColumn('label'), $valueLength, $escape);
+                : self::shortened($named !== '' ? $named : (string) $rows[$position]->getColumn('label'), $valueLength, $escape);
+            $typosToCheck = FindingTexts::typosToCheck($row->getColumns(), $translate);
             $problem = FindingTexts::type($type, $translate) . ' (' . FindingTexts::field((string) $row->getColumn('field'), $translate) . ')';
             $suggestion = html_entity_decode((string) $row->getColumn('suggestion'), ENT_QUOTES, 'UTF-8');
             $arrival = FindingTexts::arrival($type, (string) $row->getColumn('arrival'), (string) $row->getColumn('last_seen'), $translate);
             // the characters themselves, not entities: the PDF report decodes only &amp;, &lt;, &gt; and quotes
             $text = $label . ' · ' . $escape($problem) . ($suggestion !== '' ? ' → ' . $escape($suggestion) : '');
-            $whole = $text . ($arrival !== '' ? ' · ' . $escape($arrival) : '');
+            // in a PDF both states or none: "no longer arriving" alone would read as if the possible typo were gone, too
+            $whole = $text . ($arrival !== '' ? ' · ' . $escape($arrival) : '') . ($typosToCheck !== '' ? ' · ' . $escape($typosToCheck) : '');
             // as Matomo measures it: with the mark of a new finding, which markNew() puts before it, and an apostrophe as the
             // entity it still is then
             $printed = (int) $row->getColumn('new') === 1

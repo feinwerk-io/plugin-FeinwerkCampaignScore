@@ -73,6 +73,10 @@ final class ScoreCard
         $campaignVisits = (int) ($score['campaign_visits'] ?? 0);
         $value = $hasData ? (float) $score['score'] : 0.0;
 
+        // the texts of FindingTexts pass their values as a list
+        $withList = static function (string $key, array $args = []) use ($translate): string {
+            return $translate($key, ...$args);
+        };
         $problems = [];
         $topPoints = 0.0;
         // the same sentence for the largest finding alone, which a narrow widget shows
@@ -91,15 +95,14 @@ final class ScoreCard
             $problems[] = [
                 // the widget shows the points it is sorted by; none shows "-", as in Matomo's tables
                 'points' => FindingTexts::points($gain, $formatOneDecimal),
-                'problem' => FindingTexts::type($type, $translate),
+                // a possible typo in the row is named beside its value
+                'problem' => FindingTexts::type($type, $withList),
                 'field' => FindingTexts::field((string) ($finding['field'] ?? ''), $translate),
-                'value' => FindingTexts::value($type, (string) ($finding['label'] ?? ''), (array) ($finding['values'] ?? []), $translate, $formatNumber),
+                'value' => FindingTexts::value($type, (string) ($finding['label'] ?? ''), (array) ($finding['values'] ?? []), $withList, $formatNumber, $finding['typos'] ?? null),
                 // the fix right in the widget; '' where none can be given
                 'suggestion' => (string) ($finding['suggestion'] ?? ''),
                 'stopped' => $stopped
-                    ? FindingTexts::arrival($type, Arrival::STOPPED, (string) ($finding['last_seen'] ?? ''), static function (string $key, array $args = []) use ($translate): string {
-                        return $translate($key, ...$args);
-                    })
+                    ? FindingTexts::arrival($type, Arrival::STOPPED, (string) ($finding['last_seen'] ?? ''), $withList)
                     : '',
                 // and what to do where there is none, as in the table; nothing once the value stopped arriving
                 'hint' => !$stopped && (string) ($finding['suggestion'] ?? '') === ''
@@ -403,7 +406,7 @@ final class ScoreCard
                 return null;
             }
             $points += (float) ($finding['score_gain'] ?? 0);
-            $open = $open || $place === 2;
+            $open = $open || $place === 2 || Arrival::onlyTyposOpen($finding);
         }
         if (round($points, 1) <= 0 || 100 - $score - $points >= 1) {
             return null;

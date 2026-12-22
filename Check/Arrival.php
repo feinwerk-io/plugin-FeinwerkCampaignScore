@@ -96,16 +96,46 @@ final class Arrival
 
     /**
      * The findings an answer is given for: those on the fields that cost points. A keyword, content, group or placement can
-     * hold thousands of values a day, and Matomo keeps only the largest of them.
+     * hold thousands of values a day, and Matomo keeps only the largest of them. The possible typos in the row of another
+     * finding get an answer of their own: they cost no points, so they never keep that finding open.
      *
      * @param list<Finding> $findings
      * @return list<Finding>
      */
     public static function covered(array $findings): array
     {
-        return array_values(array_filter($findings, static function (Finding $finding): bool {
-            return in_array($finding->field, Analyzer::SCORED_FIELDS, true);
-        }));
+        $covered = [];
+        foreach ($findings as $finding) {
+            if (in_array($finding->field, Analyzer::SCORED_FIELDS, true)) {
+                array_push($covered, $finding, ...($finding->type === Finding::SIMILAR ? [] : $finding->typoHints));
+            }
+        }
+        return $covered;
+    }
+
+    /**
+     * Whether the possible typos in the row of another finding still arrive: the state of the one that arrives most
+     * recently with its last day, null without any or where it is not known.
+     *
+     * @param array<string, array{state: string, last_seen: string}> $arrivals
+     * @return array{state: string, last_seen: string}|null
+     */
+    public static function ofTypos(Finding $finding, array $arrivals): ?array
+    {
+        if ($finding->type === Finding::SIMILAR || $finding->typoHints === []) {
+            return null;
+        }
+        $days = [];
+        foreach ($finding->typoHints as $hint) {
+            $arrival = $arrivals[$hint->key()] ?? ['state' => '', 'last_seen' => ''];
+            $days[$arrival['state']] = max($days[$arrival['state']] ?? '', $arrival['last_seen']);
+        }
+        foreach ([self::ARRIVING, self::QUIET, '', self::STOPPED] as $state) {
+            if (isset($days[$state])) {
+                return $state !== '' ? ['state' => $state, 'last_seen' => $days[$state]] : null;
+            }
+        }
+        return null;
     }
 
     /**
@@ -158,6 +188,18 @@ final class Arrival
             $counts['open'] += $place === 0 ? 1 : 0;
         }
         return $counts['points'] === 0 || $known ? $counts : null;
+    }
+
+    /**
+     * Whether a row whose own values stopped arriving has possible typos beside them that may still arrive: they cost no
+     * points, but the row is not all done.
+     *
+     * @param array<string, mixed> $row type, typos, arrival and typos_arrival of the row (its metadata), as far as known
+     */
+    public static function onlyTyposOpen(array $row): bool
+    {
+        return self::hasStopped((string) ($row['arrival'] ?? '')) && !self::hasStopped((string) ($row['typos_arrival'] ?? ''))
+            && count(Finding::rowTypes((string) ($row['type'] ?? ''), $row['typos'] ?? null)) > 1;
     }
 
     public static function hasStopped(string $state): bool

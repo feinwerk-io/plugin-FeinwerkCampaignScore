@@ -50,6 +50,7 @@ final class Finding
      *        value, the two groups of a typo hint sorted and joined
      * @param int|null $conversions the conversions behind its visits, null for a missing value
      * @param int|null $conversionsTogether those of all its values: for a typo hint also those of the more visited value
+     * @param list<Finding> $typoHints the typo hints on one of its values that stand in its row (withTypoHints())
      */
     public function __construct(
         public readonly string $type,
@@ -62,28 +63,64 @@ final class Finding
         public readonly float $scoreGain = 0.0,
         public readonly string $group = '',
         public readonly ?int $conversions = null,
-        public readonly ?int $conversionsTogether = null
+        public readonly ?int $conversionsTogether = null,
+        public readonly array $typoHints = []
     ) {
     }
 
     /**
-     * The values someone has to change: all values, except the suggested spelling of a variant group and the most
-     * visited value of a typo pair.
+     * The values its own problem is about: all values, except the suggested spelling of a variant group and the most
+     * visited value of a typo pair. Without the possible typos that stand in the same row (typos()): they cost no points.
      *
      * @return list<string>
      */
     public function valuesToFix(): array
     {
-        $values = array_map('strval', array_keys($this->values));
-        if ($this->type === self::VARIANTS) {
-            return array_values(array_filter($values, function (string $value): bool {
-                return $value !== $this->suggestion;
-            }));
-        }
         if ($this->type === self::SIMILAR) {
-            return array_slice($values, 1);
+            return $this->typos();
         }
-        return $values;
+        $typos = $this->typos();
+        return array_values(array_filter(array_map('strval', array_keys($this->values)), function (string $value) use ($typos): bool {
+            return ($this->type !== self::VARIANTS || $value !== $this->suggestion) && !in_array($value, $typos, true);
+        }));
+    }
+
+    /**
+     * The values among them that may be typos of the others.
+     *
+     * @return list<string>
+     */
+    public function typos(): array
+    {
+        if ($this->type === self::SIMILAR) {
+            return array_slice(array_map('strval', array_keys($this->values)), 1);
+        }
+        $typos = [];
+        foreach ($this->typoHints as $hint) {
+            $typos = array_merge($typos, $hint->typos());
+        }
+        return $typos;
+    }
+
+    /**
+     * Every value of the row someone has to change: valuesToFix() and the possible typos.
+     *
+     * @return list<string>
+     */
+    public function valuesToChange(): array
+    {
+        return array_values(array_unique(array_merge($this->valuesToFix(), $this->typos())));
+    }
+
+    /**
+     * The types a findings row belongs to, for the filter by type: its own, and "similar" with possible typos in it.
+     *
+     * @param mixed $typos the row's metadata typos: the values that may be typos, false or null without any
+     * @return list<string>
+     */
+    public static function rowTypes(string $type, $typos): array
+    {
+        return is_array($typos) && $typos !== [] && $type !== self::SIMILAR ? [$type, self::SIMILAR] : [$type];
     }
 
     /** types that another spelling solves: the same problem of the same value, however it is spelled */
@@ -109,10 +146,50 @@ final class Finding
         return $kind . '|' . $this->field . '|' . $anchor;
     }
 
+    /**
+     * Its key() and those of the typo hints in its row: each of them is known in the next period, too, when it stands alone.
+     *
+     * @return list<string>
+     */
+    public function keys(): array
+    {
+        $keys = [$this->key()];
+        foreach ($this->typoHints as $hint) {
+            $keys = array_merge($keys, $hint->keys());
+        }
+        return $keys;
+    }
+
+    /**
+     * The finding together with the typo hints on one of its values: one row with all spellings of one campaign. Type,
+     * suggestion, points and key stay its own; the visits and conversions of the possible typos are added. A typo that
+     * joins does not make the row new: a row of typos only is new when all of them are.
+     *
+     * @param list<Finding> $hints
+     */
+    public function withTypoHints(array $hints): self
+    {
+        $values = $this->values;
+        $visits = $this->visits;
+        $conversions = $this->conversions;
+        $together = $this->conversionsTogether;
+        $isNew = $this->isNew;
+        foreach ($hints as $hint) {
+            $isNew = $isNew && ($this->type !== self::SIMILAR || $hint->isNew);
+            foreach ($hint->typos() as $typo) {
+                $values[$typo] = $hint->values[$typo];
+            }
+            $visits += $hint->visits;
+            $conversions = $conversions === null ? null : $conversions + (int) $hint->conversions;
+            $together = $together === null ? null : $together + (int) $hint->conversions;
+        }
+        return new self($this->type, $this->field, $values, $visits, $this->suggestion, $this->contexts, $isNew, $this->scoreGain, $this->group, $conversions, $together, array_merge($this->typoHints, $hints));
+    }
+
     /** The same finding with another suggestion (FieldChecker: the spelling of that value that is in use already). */
     public function withSuggestion(?string $suggestion): self
     {
-        return new self($this->type, $this->field, $this->values, $this->visits, $suggestion, $this->contexts, $this->isNew, $this->scoreGain, $this->group, $this->conversions, $this->conversionsTogether);
+        return new self($this->type, $this->field, $this->values, $this->visits, $suggestion, $this->contexts, $this->isNew, $this->scoreGain, $this->group, $this->conversions, $this->conversionsTogether, $this->typoHints);
     }
 
     /**
@@ -120,7 +197,7 @@ final class Finding
      */
     public function with(array $contexts, bool $isNew, float $scoreGain = 0.0, ?int $conversions = null, ?int $conversionsTogether = null): self
     {
-        return new self($this->type, $this->field, $this->values, $this->visits, $this->suggestion, $contexts, $isNew, $scoreGain, $this->group, $conversions, $conversionsTogether);
+        return new self($this->type, $this->field, $this->values, $this->visits, $this->suggestion, $contexts, $isNew, $scoreGain, $this->group, $conversions, $conversionsTogether, $this->typoHints);
     }
 
     /**
