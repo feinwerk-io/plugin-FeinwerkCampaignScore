@@ -9,6 +9,8 @@
 
 namespace Piwik\Plugins\FeinwerkCampaignScore\Ui;
 
+use Piwik\Date;
+use Piwik\Plugins\FeinwerkCampaignScore\Check\Arrival;
 use Piwik\Plugins\FeinwerkCampaignScore\Check\Finding;
 
 /**
@@ -176,6 +178,74 @@ final class FindingTexts
     }
 
     /**
+     * Whether the value of a finding still arrives ("still arriving", "last seen Nov 9, 2026", "no longer arriving"; for a missing
+     * value "still missing", "last missing on ..."), '' where nothing is known. Plain text.
+     *
+     * @param string $state Check/Arrival: arriving, quiet, stopped or ''
+     * @param string $lastSeen YYYY-MM-DD or ''
+     * @param callable(string, array=): string $translate
+     */
+    public static function arrival(string $type, string $state, string $lastSeen, callable $translate): string
+    {
+        $missing = $type === Finding::INCOMPLETE;
+        if ($state === Arrival::ARRIVING) {
+            return $translate($missing ? 'FeinwerkCampaignScore_ArrivalMissing' : 'FeinwerkCampaignScore_ArrivalArriving');
+        }
+        if ($state !== Arrival::QUIET && $state !== Arrival::STOPPED) {
+            return '';
+        }
+
+        return $lastSeen !== ''
+            ? $translate($missing ? 'FeinwerkCampaignScore_ArrivalMissingLast' : 'FeinwerkCampaignScore_ArrivalLastSeen', [self::day($lastSeen)])
+            : $translate($missing ? 'FeinwerkCampaignScore_ArrivalMissingStopped' : 'FeinwerkCampaignScore_ArrivalStopped');
+    }
+
+    /** arrival() for the small line under a value, after its problem and field: a tick where the value stopped arriving. */
+    public static function arrivalHtml(string $type, string $state, string $lastSeen, callable $translate): string
+    {
+        $text = self::arrival($type, $state, $lastSeen, $translate);
+        if ($text === '') {
+            return '';
+        }
+        $stopped = Arrival::hasStopped($state);
+
+        return ' · <span class="fwcs-arrival' . ($stopped ? ' fwcs-arrival--stopped' : '') . '" title="'
+            . htmlspecialchars($translate('FeinwerkCampaignScore_ArrivalTitle', [Arrival::DAYS]), ENT_QUOTES, 'UTF-8') . '">'
+            . ($stopped ? '<span aria-hidden="true">&#10003;</span>&nbsp;' : '') . htmlspecialchars($text, ENT_QUOTES, 'UTF-8') . '</span>';
+    }
+
+    /** A day in the user's language, in one piece ("Nov 9, 2026"). */
+    private static function day(string $day): string
+    {
+        try {
+            return str_replace(' ', "\u{00A0}", Date::factory($day)->getLocalized(Date::DATE_FORMAT_SHORT, false));
+        } catch (\Throwable $e) {
+            // no date format of a language: the day as the API gives it
+            return $day;
+        }
+    }
+
+    /**
+     * What a campaign brought in all its spellings together ("Together 112 visits and 14 conversions"): only for several
+     * spellings with a conversion; the visits alone stand in the table's own column. Plain text.
+     *
+     * @param array<string, int> $values value => visits
+     * @param callable(string, array=): string $translate
+     * @param callable(int|float): string $formatNumber
+     */
+    public static function together(array $values, int $conversions, callable $translate, callable $formatNumber): string
+    {
+        if (count($values) < 2 || $conversions <= 0) {
+            return '';
+        }
+        $visits = $formatNumber((int) array_sum($values));
+
+        return $conversions === 1
+            ? $translate('FeinwerkCampaignScore_SpellingsTogetherOne', [$visits])
+            : $translate('FeinwerkCampaignScore_SpellingsTogether', [$visits, $formatNumber($conversions)]);
+    }
+
+    /**
      * The filter above the findings table: "All" and one chip per type present, each with its count; the active one
      * pressed (javascripts/findings.js reloads the table with the parameter findingType). '' with fewer than two types.
      *
@@ -205,7 +275,8 @@ final class FindingTexts
         foreach ($present as $type => $count) {
             $html .= $chip($type, self::type($type, $translate), $count, $active === [$type]);
         }
-        return '<div class="fwcs-filter" role="group" aria-label="'
+        // the number of all findings: a narrow widget that shows them all drops the chips (javascripts/findings.js)
+        return '<div class="fwcs-filter" role="group" data-fwcs-total="' . (int) array_sum($present) . '" aria-label="'
             . htmlspecialchars($translate('FeinwerkCampaignScore_FilterLabel'), ENT_QUOTES, 'UTF-8') . '">' . $html . '</div>';
     }
 }

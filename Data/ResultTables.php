@@ -11,6 +11,7 @@ namespace Piwik\Plugins\FeinwerkCampaignScore\Data;
 
 use Piwik\DataTable;
 use Piwik\DataTable\Row;
+use Piwik\Plugins\FeinwerkCampaignScore\Check\Arrival;
 use Piwik\Plugins\FeinwerkCampaignScore\Check\Finding;
 use Piwik\Plugins\FeinwerkCampaignScore\Check\Result;
 
@@ -19,6 +20,11 @@ use Piwik\Plugins\FeinwerkCampaignScore\Check\Result;
  */
 final class ResultTables
 {
+    /** more than the points of any finding (at most 100) */
+    private const OUT_OF_REACH = 1000;
+    /** row metadata: the points of a finding while the table is sorted */
+    private const POINTS = 'points';
+
     /**
      * The label of the score's one row. Matomo's comparison of periods finds a row of a plain table by its label (only
      * a DataTable\Simple, whose JSON is an object instead of a list, is matched without one): without a label every
@@ -71,14 +77,19 @@ final class ResultTables
     }
 
     /**
-     * One row per finding, most visits first. Columns label (the value, the variants separated by ", ", empty for a
-     * missing value), nb_visits and score_gain (the score points the finding costs, four decimals); metadata type, field,
-     * suggestion, values (value => visits), contexts (where the values occur), new (1: not in the previous period) and segment (the visits concerned).
+     * One row per finding, in the order of Arrival::order(). Columns label (the value, the variants separated by ", ", empty for a
+     * missing value), nb_visits, nb_conversions (behind these visits; none for a missing value) and score_gain
+     * (the score points the finding costs, four decimals); metadata type, field,
+     * suggestion, values (value => visits), contexts (where the values occur), new (1: not in the previous period), segment (the visits concerned), conversions_together (of all its values: for a typo hint also of the more visited
+     * one) and, where known, arrival and last_seen (Check/Arrival).
+     *
+     * @param array<string, array{state: string, last_seen: string}> $arrivals
      */
-    public static function findings(Result $result): DataTable
+    public static function findings(Result $result, array $arrivals = []): DataTable
     {
         $table = new DataTable();
-        foreach ($result->findings as $finding) {
+        foreach (Arrival::order($result->findings, $arrivals) as $finding) {
+            $arrival = $arrivals[$finding->key()] ?? null;
             $values = [];
             foreach ($finding->values as $value => $visits) {
                 $values[(string) $value] = $visits;
@@ -88,6 +99,7 @@ final class ResultTables
                 Row::COLUMNS => [
                     'label' => implode(', ', array_keys($values)),
                     'nb_visits' => $finding->visits,
+                ] + ($finding->conversions !== null ? ['nb_conversions' => $finding->conversions] : []) + [
                     // the score points the finding costs: its share of the unclean visits (0 for typo hints and for
                     // fields that are not scored). Four decimals: the score card adds them up, and with one decimal
                     // many small findings had none (the surfaces round for display, FindingTexts::points)
@@ -104,12 +116,40 @@ final class ResultTables
                     'accept' => $finding->type === Finding::INCOMPLETE ? [] : $finding->valuesToFix(),
                     // Matomo's segmented visitor log offers itself for rows with this metadata
                     'segment' => SegmentBuilder::forFinding($finding, $result->withSourceMedium),
+                    'conversions_together' => $finding->conversionsTogether,
+                    'arrival' => $arrival['state'] ?? null,
+                    'last_seen' => $arrival['last_seen'] ?? null,
                 ], static function ($value): bool {
                     return $value !== null;
                 }),
             ]));
         }
         return $table;
+    }
+
+    /**
+     * Before Matomo sorts findings by their points: changes the points so that the sort gives the order of Arrival::order()
+     * (ascending: the reverse). restorePoints() gives them back.
+     */
+    public static function setPointsForSort(DataTable $table): void
+    {
+        foreach ($table->getRows() as $row) {
+            $points = (float) $row->getColumn('score_gain');
+            $place = Arrival::place($points, (string) $row->getMetadata('arrival'));
+            $row->setMetadata(self::POINTS, $row->getColumn('score_gain'));
+            $row->setColumn('score_gain', $place === 0 ? $points + self::OUT_OF_REACH : ($place === 3 ? -1.0 : $points));
+        }
+    }
+
+    /** After the sort: the points as they were before setPointsForSort(). */
+    public static function restorePoints(DataTable $table): void
+    {
+        foreach ($table->getRows() as $row) {
+            if ($row->getMetadata(self::POINTS) !== false) {
+                $row->setColumn('score_gain', $row->getMetadata(self::POINTS));
+                $row->deleteMetadata(self::POINTS);
+            }
+        }
     }
 
     /**

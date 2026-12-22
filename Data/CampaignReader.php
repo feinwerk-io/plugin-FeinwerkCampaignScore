@@ -88,10 +88,13 @@ final class CampaignReader
      * @param string $segment '' for none
      * @param bool $scoreOnly only the reports the score needs (the score over time): the result has no keywords,
      *        contents, groups and placements, so its findings cover campaign name, source and medium only
+     * @param bool $namesSuffice a period whose visits have a campaign name but no source and no medium in Marketing
+     *        Campaigns Reporting misses both (single days of a website that uses them); otherwise it is read like a period
+     *        without that plugin
      * @return array<string, array{metadata: array<string, mixed>, data: CampaignData}> one entry per period, keyed by
      *         the period label of Matomo's DataTable\Map ('' for one period)
      */
-    public function read(int $idSite, string $period, string $date, string $segment, bool $scoreOnly = false): array
+    public function read(int $idSite, string $period, string $date, string $segment, bool $scoreOnly = false, bool $namesSuffice = false): array
     {
         $params = [
             'idSite' => $idSite,
@@ -119,7 +122,7 @@ final class CampaignReader
         $result = [];
         foreach ($types as $label => $typesTable) {
             $campaignVisits = self::campaignVisits($typesTable);
-            if ($this->withMcr && !self::mcrIsEmpty($mcr, $label, $campaignVisits)) {
+            if ($this->withMcr && !self::mcrIsEmpty($mcr, $label, $campaignVisits, $namesSuffice)) {
                 $data = $this->fromMcr($campaignVisits, $mcr, $label);
             } else {
                 // without Marketing Campaigns Reporting, or a period from before it collected data
@@ -291,13 +294,14 @@ final class CampaignReader
 
     /**
      * @param array<string, array<string, DataTable>> $mcr
+     * @param bool $namesSuffice whether campaign names alone show that Marketing Campaigns Reporting was collecting
      */
-    private static function mcrIsEmpty(array $mcr, string $label, int $campaignVisits): bool
+    private static function mcrIsEmpty(array $mcr, string $label, int $campaignVisits, bool $namesSuffice = false): bool
     {
         if ($campaignVisits <= 0) {
             return false;
         }
-        foreach (['getSource', 'getMedium', 'getSourceMedium'] as $method) {
+        foreach (array_merge(['getSource', 'getMedium', 'getSourceMedium'], $namesSuffice ? ['getName'] : []) as $method) {
             if (isset($mcr[$method][$label]) && $mcr[$method][$label]->getRowsCount() > 0) {
                 return false;
             }
@@ -309,6 +313,7 @@ final class CampaignReader
     {
         $names = [];
         $keywords = [];
+        $conversions = ['name' => [], 'keyword' => []];
         $units = [];
         $others = 0;
         foreach (self::rows($campaigns) as $row) {
@@ -319,6 +324,7 @@ final class CampaignReader
                 continue;
             }
             $names[$name] = ($names[$name] ?? 0) + $visits;
+            self::addConversions($conversions['name'], $name, $row);
             $units[] = ['name' => $name, 'source' => null, 'medium' => null, 'visits' => $visits];
 
             $subtable = $row->getSubtable();
@@ -327,6 +333,7 @@ final class CampaignReader
                     $keyword = self::label($keywordRow);
                     if ($keyword !== '' && !$this->isMasked($keyword)) {
                         $keywords[$keyword] = ($keywords[$keyword] ?? 0) + self::visits($keywordRow);
+                        self::addConversions($conversions['keyword'], $keyword, $keywordRow);
                     }
                 }
             }
@@ -336,7 +343,7 @@ final class CampaignReader
             $campaignVisits = (int) array_sum($names) + $others;
         }
 
-        return new CampaignData($campaignVisits, false, ['name' => $names, 'keyword' => $keywords], ['name' => $others], $units, $others);
+        return new CampaignData($campaignVisits, false, ['name' => $names, 'keyword' => $keywords], ['name' => $others], $units, $others, 0, $conversions);
     }
 
     /**
@@ -346,8 +353,9 @@ final class CampaignReader
     {
         $fields = [];
         $fieldOthers = [];
+        $conversions = [];
         foreach (self::MCR_FIELDS as $field => $method) {
-            [$fields[$field], $fieldOthers[$field]] = $this->values($mcr[$method][$label] ?? new DataTable());
+            [$fields[$field], $fieldOthers[$field], $conversions[$field]] = $this->values($mcr[$method][$label] ?? new DataTable());
         }
 
         $units = [];
@@ -400,7 +408,7 @@ final class CampaignReader
         $known = $withSourceOrMedium + max(0, $named - $namedWithSourceOrMedium);
         $unknown = max(0, $campaignVisits - $known);
 
-        return new CampaignData($campaignVisits, true, $fields, $fieldOthers, $units, $unchecked, $unknown);
+        return new CampaignData($campaignVisits, true, $fields, $fieldOthers, $units, $unchecked, $unknown, $conversions);
     }
 
     /**
@@ -445,11 +453,13 @@ final class CampaignReader
     }
 
     /**
-     * @return array{0: array<string, int>, 1: int} value => visits, and the visits of Others rows and masked values
+     * @return array{0: array<string, int>, 1: int, 2: array<string, int>} value => visits, the visits of Others rows and
+     *         masked values, and value => conversions
      */
     private function values(DataTable $table): array
     {
         $values = [];
+        $conversions = [];
         $others = self::othersVisits($table);
         foreach (self::rows($table) as $row) {
             $value = self::label($row);
@@ -458,8 +468,26 @@ final class CampaignReader
                 continue;
             }
             $values[$value] = ($values[$value] ?? 0) + self::visits($row);
+            self::addConversions($conversions, $value, $row);
         }
-        return [$values, $others];
+        return [$values, $others, $conversions];
+    }
+
+    /**
+     * Adds the conversions Matomo gives a row to those of its value: all goals and orders, without abandoned carts, as in
+     * Matomo's own campaign report. Only above 0: most websites have few or none.
+     *
+     * @param array<string, int> $conversions
+     */
+    private static function addConversions(array &$conversions, string $value, Row $row): void
+    {
+        $count = $row->getColumn('nb_conversions');
+        if ($count === false) {
+            $count = $row->getColumn(\Piwik\Metrics::INDEX_NB_CONVERSIONS);
+        }
+        if ((int) $count > 0) {
+            $conversions[$value] = ($conversions[$value] ?? 0) + (int) $count;
+        }
     }
 
     /**

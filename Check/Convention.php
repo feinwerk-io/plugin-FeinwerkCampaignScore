@@ -58,6 +58,20 @@ final class Convention
         return new self(MediumList::defaults());
     }
 
+    /**
+     * The usual medium behind another spelling of it, as a link should carry it: clean and in the separator of the rule
+     * ("social_media" and "socialmedia": "social-media"); null when the list has none.
+     */
+    public function listedMedium(string $medium): ?string
+    {
+        foreach ($this->mediums->spellings($medium) as $listed) {
+            if (ValueRules::isClean($listed) && $this->separatorFix($listed) === null) {
+                return $listed;
+            }
+        }
+        return null;
+    }
+
     /** The same convention with another pattern for campaign names (the preview of API useIdPattern). Pure. */
     public function withNamePattern(?string $namePattern): self
     {

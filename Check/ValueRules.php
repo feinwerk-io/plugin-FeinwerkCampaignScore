@@ -90,6 +90,17 @@ final class ValueRules
         return self::losesLetters($value) ? '' : self::cleaned($value, $separator);
     }
 
+    /**
+     * Values with the same result are one value for Matomo's database: it puts them into one row per day, whichever of them
+     * the row shows. It ignores case and accents and takes "ü" for "u", where a suggestion spells it out as "ue".
+     */
+    public static function databaseForm(string $value): string
+    {
+        $value = mb_strtolower(html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8'), 'UTF-8');
+
+        return self::latin(strtr($value, ['ä' => 'a', 'ö' => 'o', 'ü' => 'u', "a\u{0308}" => 'a', "o\u{0308}" => 'o', "u\u{0308}" => 'u']));
+    }
+
     /** Lowercase, without HTML entities, Latin letters without accents (precomposed or as combining marks). */
     private static function latin(string $value): string
     {

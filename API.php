@@ -28,6 +28,7 @@ use Piwik\Plugins\FeinwerkCampaignScore\Check\Result;
 use Piwik\Plugins\FeinwerkCampaignScore\Check\ValueRules;
 use Piwik\Plugins\FeinwerkCampaignScore\Data\AllSites;
 use Piwik\Plugins\FeinwerkCampaignScore\Data\AnalysisRegistry;
+use Piwik\Plugins\FeinwerkCampaignScore\Data\ArrivalReader;
 use Piwik\Plugins\FeinwerkCampaignScore\Data\CampaignReader;
 use Piwik\Plugins\FeinwerkCampaignScore\Data\ConventionExport;
 use Piwik\Plugins\FeinwerkCampaignScore\Data\ConventionFactory;
@@ -95,7 +96,8 @@ class API extends \Piwik\Plugin\API
      * suggestion. Use it to find out which campaign values to fix first and how.
      *
      * Columns: label (the value, or the spelling variants with their visits separated by ", "; empty for a missing
-     * value), nb_visits (visits with the value) and score_gain (score points 0 to 100, up to four decimals, the
+     * value), nb_visits (visits with the value), nb_conversions (conversions of all goals and orders that Matomo's
+     * campaign reports give these visits; not there for a missing value) and score_gain (score points 0 to 100, up to four decimals, the
      * finding accounts for: its share of the visits that are not clean, a visit with two problems counting half for
      * each; the score_gain of all findings together is 100 minus the score, apart from rounding and from visits whose
      * values Matomo's reports do not name ("Others", or a source or medium that cannot be told apart); 0 for typo
@@ -105,8 +107,18 @@ class API extends \Piwik\Plugin\API
      * value, never a finding itself; for keyword and content a clean spelling that is in use, else the most visited
      * one; empty where none can be given), values (value => visits), contexts (campaign name, source and medium where
      * the values occur), new (1: not in the previous period), accept (the values an admin can accept with
-     * acceptValues) and segment (a segment for these visits, for the Visits Log; it names at most 20 values, and the one
-     * for a missing value also matches visits Marketing Campaigns Reporting has no values for).
+     * acceptValues), segment (a segment for these visits, for the Visits Log; it names at most 20 values, and the one
+     * for a missing value also matches visits Marketing Campaigns Reporting has no values for), conversions_together (the
+     * conversions of all values: for a typo hint also those of the more visited value, whose visits nb_visits does not
+     * count), and for a single period,
+     * for name, source and medium and where it is known, arrival: whether the value still arrives (arriving: seen today or
+     * yesterday; quiet: 2 to 6 days ago; stopped: 7 days ago or longer, so it is probably corrected already) with last_seen
+     * (YYYY-MM-DD, the last day with the value, for a missing value the last day with visits without it; empty when no such
+     * day is known in the last 14 days). Both come from Matomo's daily reports of all visits, whatever period or segment is
+     * asked for.
+     *
+     * Without filter_sort_column the findings that cost points come first, the most points first; those of them that stopped
+     * arriving follow, then the findings without points.
      *
      * Over HTTP Matomo returns at most 100 rows unless the request says otherwise: filter_limit=-1 returns all rows,
      * filter_limit and filter_offset page through them.
@@ -120,18 +132,27 @@ class API extends \Piwik\Plugin\API
      *                            unusual_medium, separator, pattern, numeric, incomplete, similar; default '': all
      *                            findings.
      *                            Another value answers with HTTP 400
+     * @param bool $withArrival 1 or true (default): with arrival and last_seen; 0 or false: without them, which reads no
+     *                          daily reports. Another value answers with HTTP 400
      * @return DataTable|DataTable\Map one table for a single period; a Map keyed by period for several periods. A
      *         comparison of periods or segments (compare=1) is ignored: the findings of the period requested only
      *         (where several periods are compared with a range of more periods, Matomo still appends the extra
      *         periods with its comparison)
      */
-    public function getFindings($idSite, $period, $date, $segment = false, $findingType = '')
+    public function getFindings($idSite, $period, $date, $segment = false, $findingType = '', $withArrival = true)
     {
         // access first, then the parameters; analyze() checks the website again
         Piwik::checkUserHasViewAccess($this->oneSite($idSite));
         $types = self::findingTypes($findingType);
-        $build = static function (Result $result) use ($types): DataTable {
-            $table = ResultTables::findings($result);
+        $arrival = ApiErrors::flag($withArrival);
+        if ($arrival === null) {
+            throw new InvalidInputException(ApiErrors::badValue('withArrival', $withArrival, ApiErrors::FLAG_VALUES, [Piwik::class, 'translate']));
+        }
+        $entries = $this->analyze($idSite, $period, $date, $segment);
+        $only = $arrival && count($entries) === 1 ? reset($entries)['result'] : null;
+        $arrivals = $only !== null ? ArrivalReader::forFindings($this->oneSite($idSite), $only->findings, $only->withSourceMedium) : [];
+        $build = static function (Result $result) use ($types, $arrivals): DataTable {
+            $table = ResultTables::findings($result, $arrivals);
             if ($types !== []) {
                 $table->filter(static function (DataTable $table) use ($types): void {
                     foreach ($table->getRows() as $id => $row) {
@@ -144,7 +165,7 @@ class API extends \Piwik\Plugin\API
             return $table;
         };
 
-        return ResultTables::withoutComparison(ResultTables::output($this->analyze($idSite, $period, $date, $segment), $build));
+        return ResultTables::withoutComparison(ResultTables::output($entries, $build));
     }
 
     /**
@@ -557,9 +578,11 @@ class API extends \Piwik\Plugin\API
 
         $this->resetAnalyses();
         try {
+            $list = self::cleanMediums($list, $convention->separator);
             return (new MeasurableSettings($idSite))->addMediums(
-                self::cleanMediums($list, $convention->separator),
-                $convention->mediums->values(),
+                $list,
+                // what counts already: the list in force and, with the default list, its kinds ("paid_social")
+                array_merge($convention->mediums->values(), array_values(array_filter($list, [$convention->mediums, 'isUsual']))),
                 $dryRun
             ) + ['dry_run' => $dryRun];
         } catch (\LengthException $e) {
@@ -834,8 +857,9 @@ class API extends \Piwik\Plugin\API
      * @param int $idSite the website: one website ID (view access needed)
      * @return array<string, mixed> separator {value: any, hyphen or underscore; source}, name_pattern {value: a regular
      *         expression without delimiters, or null; source}, mediums {value: the usual mediums in force, lowercase, the
-     *         additional ones included; source: of the base list}, additional_mediums (list, website only, see
-     *         addUsualMediums), accepted_values (list, website only), source_aliases, typo_hints and numeric_names (true
+     *         additional ones included; source: of the base list; kinds: true while the list holds the whole default list, then mediums
+     *         that start with "paid", contain "cp", "video", "mobile" or "notification", or end with "push" count as
+     *         usual without being in the list}, additional_mediums (list, website only, see addUsualMediums), accepted_values (list, website only), source_aliases, typo_hints and numeric_names (true
      *         or false, all websites; numeric_names: campaign names without letters are findings,
      *         unless name_pattern allows only IDs and decides).
      *         source is website, all_websites or default

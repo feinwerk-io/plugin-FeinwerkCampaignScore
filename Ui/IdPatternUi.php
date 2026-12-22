@@ -305,7 +305,7 @@ final class IdPatternUi
      * (problemHints()), and the points of the top findings above the list go, because the offer's button names the score
      * the click reaches (one figure for the gain). Without an offer ('') the card stays as it is. Pure.
      *
-     * @param array{problems?: list<array{hint?: string}>, topPoints?: string|null} $card the widget's score card
+     * @param array{problems?: list<array{hint?: string}>, topPoints?: string|null, topPointsOne?: string|null} $card the widget's score card
      *     (ScoreCard, with its top findings)
      * @param list<array{type?: string, accept?: list<string>}> $findings the findings behind those rows, in the same order
      * @param string $offer idOffer(): "pattern", "markAll" or '' for none
@@ -318,6 +318,7 @@ final class IdPatternUi
         }
         $card['problems'] = self::problemHints((array) ($card['problems'] ?? []), $findings, $offer);
         $card['topPoints'] = null;
+        $card['topPointsOne'] = null;
 
         return $card;
     }

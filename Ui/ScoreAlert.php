@@ -32,6 +32,8 @@ final class ScoreAlert
      * the suggestion of a long finding stays cut).
      */
     public const PDF_VALUE_LENGTH = 40;
+    /** Matomo's cut: whether the value still arrives, the last part of the label, is left out where it would be cut */
+    private const PDF_LABEL_LENGTH = 135;
 
     /** the column of the share of all visits that Matomo adds to a report with visits */
     private const PERCENT_OF_TOTAL = 'nb_visits_percent_of_total';
@@ -280,9 +282,15 @@ final class ScoreAlert
                 : self::shortened((string) $rows[$position]->getColumn('label'), $valueLength, $escape);
             $problem = FindingTexts::type($type, $translate) . ' (' . FindingTexts::field((string) $row->getColumn('field'), $translate) . ')';
             $suggestion = html_entity_decode((string) $row->getColumn('suggestion'), ENT_QUOTES, 'UTF-8');
+            $arrival = FindingTexts::arrival($type, (string) $row->getColumn('arrival'), (string) $row->getColumn('last_seen'), $translate);
             // the characters themselves, not entities: the PDF report decodes only &amp;, &lt;, &gt; and quotes
-            $rows[$position]->setColumn('label', $label . ' · ' . $escape($problem)
-                . ($suggestion !== '' ? ' → ' . $escape($suggestion) : ''));
+            $text = $label . ' · ' . $escape($problem) . ($suggestion !== '' ? ' → ' . $escape($suggestion) : '');
+            $whole = $text . ($arrival !== '' ? ' · ' . $escape($arrival) : '');
+            // as Matomo measures it: with the mark of a new finding, which markNew() puts before it, and an apostrophe as the
+            // entity it still is then
+            $printed = (int) $row->getColumn('new') === 1
+                ? self::labelled($translate('FeinwerkCampaignScore_NewBadge'), $whole, $translate) : $whole;
+            $rows[$position]->setColumn('label', $valueLength !== null && mb_strlen($printed, 'UTF-8') > self::PDF_LABEL_LENGTH ? $text : $whole);
         }
     }
 

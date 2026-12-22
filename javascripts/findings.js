@@ -67,13 +67,17 @@
  * A findings table narrower than 600 px on a wide screen (a dashboard widget) gets the phone layout too: the class
  * fwcs-findings--narrow from the table's own width (stylesheets/campaignscore.css). The same for All websites: with less
  * than 360 px of room for its table (a dashboard column, a phone) the class fwcs-allsites--narrow makes it a list of two
- * lines, with the campaign visits and the findings under the website's name. Container queries would do this in CSS, but Matomo 5's LESS compiler stops at them.
+ * lines, with the campaign visits and the findings under the website's name. Narrower than 240 px (four columns at
+ * 1024 px) the score widget shows its largest finding only (fwcs-card--narrow) and the findings table saves room so the
+ * points stay in view (fwcs-findings--tight). Container queries would do this in CSS, but Matomo 5's LESS compiler stops
+ * at them.
  */
 (function () {
     'use strict';
 
     var NARROW = 600;
     var NARROW_SITES = 360;
+    var TIGHT = 240;
     var observer = typeof window.ResizeObserver === 'function' ? new window.ResizeObserver(function (entries) {
         entries.forEach(function (entry) {
             apply(entry.target);
@@ -91,13 +95,27 @@
             return;
         }
         var width = element.clientWidth;
-        // a hidden table (0 px) keeps its class until it is shown again
-        if (width > 0) {
-            element.classList.toggle('fwcs-findings--narrow', width < NARROW);
+        // a hidden table or widget (0 px) keeps its class until it is shown again
+        if (width <= 0) {
+            return;
         }
+        if (element.classList.contains('fwcs-card--widget')) {
+            element.classList.toggle('fwcs-card--narrow', width < TIGHT);
+            return;
+        }
+        element.classList.toggle('fwcs-findings--narrow', width < NARROW);
+        element.classList.toggle('fwcs-findings--tight', width < TIGHT);
+        element.classList.toggle('fwcs-findings--complete', showsAll(element));
     }
 
-    var WATCHED = '.fwcs-findings, .fwcs-allsites';
+    // every finding of the period on this page of the table, without a filter or a search: nothing to narrow down
+    function showsAll(table) {
+        var chips = table.querySelector('.fwcs-filter[data-fwcs-total]');
+        return !!chips && !!chips.querySelector('.fwcs-filter__chip.is-active[data-fwcs-type=""]')
+            && table.querySelectorAll('table.dataTable tbody > tr:not(.subDataTableContainer)').length === parseInt(chips.getAttribute('data-fwcs-total'), 10);
+    }
+
+    var WATCHED = '.fwcs-findings, .fwcs-allsites, .fwcs-card--widget';
     var scheduled = false;
     var observed = [];
 
@@ -113,7 +131,7 @@
             }
             return false;
         });
-        var tables = document.querySelectorAll('.fwcs-findings:not([data-fwcs-width]), .fwcs-allsites:not([data-fwcs-width])');
+        var tables = document.querySelectorAll('.fwcs-findings:not([data-fwcs-width]), .fwcs-allsites:not([data-fwcs-width]), .fwcs-card--widget:not([data-fwcs-width])');
         for (var i = 0; i < tables.length; i++) {
             tables[i].setAttribute('data-fwcs-width', '1');
             apply(tables[i]);
@@ -124,8 +142,8 @@
         }
     }
 
-    // whether a change of the page added a findings table or an All websites box (else the page is not searched: Matomo
-    // changes its pages all the time, on every hover over a table row too)
+    // whether a change of the page added a findings table, an All websites box or a score widget (else the page is not
+    // searched: Matomo changes its pages all the time, on every hover over a table row too)
     function addsWatched(mutations) {
         for (var i = 0; i < mutations.length; i++) {
             var added = mutations[i].addedNodes;
@@ -156,7 +174,7 @@
     }
     if (!observer) {
         window.addEventListener('resize', function () {
-            var tables = document.querySelectorAll('.fwcs-findings[data-fwcs-width], .fwcs-allsites[data-fwcs-width]');
+            var tables = document.querySelectorAll('[data-fwcs-width]');
             for (var i = 0; i < tables.length; i++) {
                 apply(tables[i]);
             }
