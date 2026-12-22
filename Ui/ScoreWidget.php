@@ -64,17 +64,19 @@ final class ScoreWidget
         $score = self::lastTable(Request::processRequest('FeinwerkCampaignScore.getScore', $params, []));
         $scoreRow = $score ? $score->getFirstRow() : false;
 
-        // the widget lists the top findings; the report page sums the points of all of them per field. Both read the
-        // analysis the API keeps for the request, most points first
-        $findings = [];
+        // the widget lists the top findings, but whether all that costs points stopped arriving takes all of them; the
+        // report page also sums their points per field. Both read the analysis the API keeps for the request, most points
+        // first
+        $all = [];
         $table = self::lastTable(Request::processRequest(
             'FeinwerkCampaignScore.getFindings',
-            $params + ['filter_limit' => $asDashboardWidget ? self::TOP_PROBLEMS : -1],
+            $params + ['filter_limit' => -1],
             []
         ));
         foreach ($table ? $table->getRows() : [] as $row) {
-            $findings[] = $row->getColumns() + (array) $row->getMetadata();
+            $all[] = $row->getColumns() + (array) $row->getMetadata();
         }
+        $findings = $asDashboardWidget ? array_slice($all, 0, self::TOP_PROBLEMS) : $all;
 
         $listed = $asDashboardWidget ? ScoreCard::topFindings($findings) : $findings;
 
@@ -101,7 +103,7 @@ final class ScoreWidget
         );
         // teams that name campaigns by ID and the values marked as correct: one decision
         // for the card on the report page and the dashboard widget (Ui/IdPatternUi)
-        $idUi = self::idPatternUi($asDashboardWidget, $embedded, $idSite, $findings, $formatter,
+        $idUi = self::idPatternUi($asDashboardWidget, $embedded, $idSite, $findings, $all, $formatter,
             ['period' => $period, 'date' => $date, 'segment' => $params['segment']]);
         // where the widget offers a way for IDs, its top findings read "Number only (...)" and the line under them carries
         // the offer; its button names the score the click reaches, so the points of the top findings above the list go
@@ -173,13 +175,15 @@ final class ScoreWidget
             })
             : null;
         // where all that costs points stopped arriving: that sentence instead, also above the field bars and under the
-        // line that only offers the way back (the ID pattern in force, the values marked as correct)
-        $view->stoppedNote = !$asDashboardWidget && !$embedded && in_array($idUi['kind'], [null, 'trace', 'accepted'], true) && !empty($card['hasData'])
-            ? ScoreCard::stoppedNote($findings, (float) $scoreRow->getColumn('score'), static function (string $key, ...$args): string {
+        // line that only offers the way back (the ID pattern in force, the values marked as correct). In the dashboard
+        // widget, also embedded, always above its top findings (an offer for IDs stands under them) and without the
+        // second sentence
+        $view->stoppedNote = ($asDashboardWidget || (!$embedded && in_array($idUi['kind'], [null, 'trace', 'accepted'], true))) && !empty($card['hasData'])
+            ? ScoreCard::stoppedNote($all, (float) $scoreRow->getColumn('score'), static function (string $key, ...$args): string {
                 return Piwik::translate($key, $args);
             }, static function ($number) use ($formatter): string {
                 return (string) $formatter->formatNumber($number);
-            })
+            }, $asDashboardWidget)
             : null;
         // the rows the next step counts, tinted after the jump
         $view->nextStepRows = count(ScoreCard::nextFindings($findings));
@@ -227,10 +231,11 @@ final class ScoreWidget
      *
      * @param list<array<string, mixed>> $findings the findings the card shows (all on the report page, the top ones in
      *                                            the widget)
+     * @param list<array<string, mixed>> $all all findings of the period
      * @param array{period: string, date: string, segment: string} $pageQuery
      * @return array{kind: string|null, card: string, hint: string} hint: the widget's line under its top findings
      */
-    private static function idPatternUi(bool $asDashboardWidget, bool $embedded, int $idSite, array $findings, NumberFormatter $formatter, array $pageQuery): array
+    private static function idPatternUi(bool $asDashboardWidget, bool $embedded, int $idSite, array $findings, array $all, NumberFormatter $formatter, array $pageQuery): array
     {
         $none = ['kind' => null, 'card' => '', 'hint' => ''];
         if ($embedded || $idSite <= 0) {
@@ -265,12 +270,12 @@ final class ScoreWidget
             $readable = IdPatternUi::readablePattern($pattern);
 
             if ($asDashboardWidget) {
-                // a mixed website: the names of digits only from all findings (the widget shows its top ones), read only
-                // where the ID pattern would lower the score (the same analysis of this request)
+                // a mixed website: the names of digits only from all findings (the widget shows its top ones), only where
+                // the ID pattern would lower the score
                 $idNames = [];
                 $acceptScores = null;
                 if (($scores !== null && !IdPatternUi::previewHelps($scores)) || ($readable && IdPatternUi::hasNumbers($findings))) {
-                    $idNames = IdPatternUi::idNames(self::allFindings($idSite, $pageQuery));
+                    $idNames = IdPatternUi::idNames($all);
                     if (IdPatternUi::markAllFits($idNames, $acceptRoom)) {
                         $acceptScores = IdPatternState::markAll($idSite, $key, $read, $idNames);
                     }
@@ -317,31 +322,6 @@ final class ScoreWidget
         }
 
         return $none;
-    }
-
-    /**
-     * All findings of the period on screen (the widget reads only its top ones), from the analysis the API made in this
-     * request, columns and metadata merged.
-     *
-     * @param array{period: string, date: string, segment: string} $pageQuery
-     * @return list<array<string, mixed>>
-     */
-    private static function allFindings(int $idSite, array $pageQuery): array
-    {
-        $table = \Piwik\API\Request::processRequest('FeinwerkCampaignScore.getFindings', [
-            'idSite' => $idSite,
-            'period' => $pageQuery['period'],
-            'date' => $pageQuery['date'],
-            'segment' => $pageQuery['segment'],
-            'filter_limit' => -1,
-            'format' => 'original',
-        ], []);
-        $rows = [];
-        foreach ($table instanceof \Piwik\DataTable ? $table->getRows() : [] as $row) {
-            $rows[] = $row->getColumns() + (array) $row->getMetadata();
-        }
-
-        return $rows;
     }
 
     /**

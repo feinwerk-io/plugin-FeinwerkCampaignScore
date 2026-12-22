@@ -391,8 +391,9 @@ final class ScoreCard
      *
      * @param list<array<string, mixed>> $findings all findings of the period
      * @param callable(string, mixed...): string $translate
+     * @param bool $short the first sentence only (the dashboard widget has little room)
      */
-    public static function stoppedNote(array $findings, float $score, callable $translate, callable $formatNumber): ?string
+    public static function stoppedNote(array $findings, float $score, callable $translate, callable $formatNumber, bool $short = false): ?string
     {
         $points = 0.0;
         $open = false;
@@ -409,7 +410,7 @@ final class ScoreCard
         }
 
         return $translate('FeinwerkCampaignScore_CardStopped', $formatNumber(Arrival::STOPPED_AFTER))
-            . ($open ? '' : ' ' . $translate('FeinwerkCampaignScore_CardNothingLeft'));
+            . ($open || $short ? '' : ' ' . $translate('FeinwerkCampaignScore_CardNothingLeft'));
     }
 
     /**

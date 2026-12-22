@@ -43,7 +43,33 @@
         }
         // one line: the thanks takes the place of question and thumbs (stylesheets/feedback.css)
         bar.classList.add('is-voted');
+        fit(bar);
     }
+
+    // A row that leaves the question (after a vote: the thanks) less than ROOM px and cuts it shows the short question
+    // and the support link as its icon (is-narrow, stylesheets/feedback.css). Measured without the class; a hidden row
+    // has no width at all and is measured when it appears.
+    var ROOM = 110;
+    function fit(bar) {
+        bar.classList.remove('is-narrow');
+        var text = bar.querySelector(bar.classList.contains('is-voted') ? '.fwcs-feedback__thanks' : '.fwcs-feedback__question');
+        if (text && text.clientWidth < ROOM && text.scrollWidth > text.clientWidth + 1) {
+            bar.classList.add('is-narrow');
+        }
+    }
+
+    var resizeObserver = typeof window.ResizeObserver === 'function'
+        ? new window.ResizeObserver(function (entries) {
+            entries.forEach(function (entry) {
+                // a row that left the page (its widget reloaded) is no longer watched
+                if (entry.target.isConnected === false) {
+                    resizeObserver.unobserve(entry.target);
+                    return;
+                }
+                fit(entry.target);
+            });
+        })
+        : null;
 
     function prepare() {
         Array.prototype.forEach.call(document.querySelectorAll('.fwcs-feedback:not([data-fwcs-ready])'), function (bar) {
@@ -51,6 +77,10 @@
             var vote = storedVote(bar.getAttribute('data-topic'), bar.getAttribute('data-version'));
             if (vote) {
                 show(bar, vote);
+            }
+            fit(bar);
+            if (resizeObserver) {
+                resizeObserver.observe(bar);
             }
         });
     }

@@ -429,10 +429,25 @@
     line-height: 1.4;
 }
 
-.fwcs-premium__price {
+/* that their super user can start a free trial: as strong as the trial's line for super users */
+.fwcs-banner .fwcs-premium__note.fwcs-premium__note--trial {
+    color: var(--theme-color-text, #212121);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.fwcs-premium__price,
+.fwcs-premium__trial {
     font-size: 13px;
     font-weight: 600;
     color: var(--theme-color-text, #212121);
+}
+
+/* under a free trial: the price of the time after it */
+.fwcs-premium__price.fwcs-premium__price--small {
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--theme-color-text-lighter, #646464);
 }
 
 .fwcs-banner .fwcs-premium__text {
@@ -489,6 +504,7 @@
 
     .fwcs-banner .fwcs-banner__label,
     .fwcs-banner .fwcs-banner__title,
+    .fwcs-banner .fwcs-premium__trial,
     .fwcs-banner .fwcs-premium__price {
         grid-column: 2;
     }

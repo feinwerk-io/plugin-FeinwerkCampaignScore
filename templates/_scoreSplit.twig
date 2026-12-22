@@ -59,11 +59,15 @@
                     <div class="fwcs-banner__intro">
                         <span class="fwcs-banner__label">{{ premiumLabel }}</span>
                         <h3 class="fwcs-banner__title">{{ plugin.name }}</h3>
-                        {% if plugin.price %}<div class="fwcs-premium__price">{{ plugin.price }}</div>{% endif %}
+                        {# a free trial starts in the plugin's window, which only a super user reaches: for them it comes
+                           first, the price small under it; admins read under the text who can start it, the price small as well #}
+                        {% set trial = plugin.trialDays|default and not plugin.external %}
+                        {% if trial %}<div class="fwcs-premium__trial">{{ 'FeinwerkCampaignScore_PremiumTrial'|translate(plugin.trialDays) }}</div>{% endif %}
+                        {% if plugin.price %}<div class="fwcs-premium__price{% if plugin.trialDays|default %} fwcs-premium__price--small{% endif %}">{{ plugin.price }}</div>{% endif %}
                     </div>
                 </div>
                 {% if plugin.description %}<p class="fwcs-banner__text fwcs-premium__text" title="{{ plugin.description }}">{{ plugin.description }}</p>{% endif %}
-                {% if plugin.external and askSuperUser %}<p class="fwcs-premium__note">{{ askSuperUser }}</p>{% endif %}
+                {% if plugin.external and askSuperUser %}<p class="fwcs-premium__note{% if plugin.trialDays|default %} fwcs-premium__note--trial{% endif %}">{{ plugin.trialDays|default ? 'FeinwerkCampaignScore_PremiumTrialAdmin'|translate(plugin.trialDays) : askSuperUser }}</p>{% endif %}
                 <div class="fwcs-banner__actions">
                     <a class="btn fwcs-banner__cta" href="{{ plugin.url }}"{% if plugin.external %} target="_blank" rel="noopener"{% endif %}>{{ premiumCta }} <span aria-hidden="true">&rarr;</span></a>
                     {% include '@FeinwerkCampaignScore/_feinwerkLogo.twig' %}

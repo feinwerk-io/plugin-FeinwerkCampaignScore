@@ -3,16 +3,17 @@
    Always exactly one line, the sentence ends with an ellipsis where it does not fit
    (the full sentence stays in the DOM for screen readers and in the title for hover); link and hide stay visible.
    The banner and the context boxes (templates/_promoBox.twig) keep label and title.
-   promo = PromoLine::variables() {id, placement, title, text, link, url, external, note, dismissDays, demo}; hiding for
+   promo = PromoLine::variables() {id, placement, title, text, link, url, external, note, trialDays, price, dismissDays,
+   demo}; a tip on a paid plugin starts with its free trial where this Matomo can start one (trialDays; with a store link, for admins, it says that the super user can); hiding for
    30 days and once per page in javascripts/promo.js. A link inside Matomo (the connector in the instance's own
    Marketplace) opens in the same tab; the admin note of the connector message is the link's title (one line).
-   The Feinwerk Plugins logo starts the line,
-   at text height; on a narrow line only its round mark (stylesheets/promo.css).
-   promo.linkShort (the connector message): the link's short form for a line too narrow for the full one
-   (javascripts/promo.js 6), the full text then in the link's title. #}
+   The Feinwerk Plugins logo starts the line, at text height; on a narrow line only its round mark (stylesheets/promo.css).
+   promo.linkShort (the connector message): the link's short form for a line too narrow for the full one, the full text then in the link's title. #}
 <div class="fwpromo-line" data-fwpromo-id="{{ promo.id }}" data-fwpromo-placement="line" data-fwpromo-days="{{ promo.dismissDays }}"{% if promo.demo ?? false %} data-fwpromo-demo="1"{% endif %}>
     {% include '@FeinwerkCampaignScore/_feinwerkLogo.twig' %}
-    <span class="fwpromo-line__text" title="{{ promo.text }}">{{ promo.text }}</span>
+    {% set trial = (promo.trialDays ?? '') ? ((promo.external ?? true) ? 'FeinwerkCampaignScore_PremiumTrialAdmin' : 'FeinwerkCampaignScore_PremiumTrial')|translate(promo.trialDays)|trim('.', 'right') : '' %}
+    {% set trialPrice = trial and (promo.price ?? '') ? ' (' ~ promo.price ~ ')' : '' %}
+    <span class="fwpromo-line__text" title="{{ trial ? trial ~ trialPrice ~ '. ' : '' }}{{ promo.text }}">{% if trial %}<b>{{ trial }}</b><small class="fwpromo-line__trial-price">{{ trialPrice }}</small>. {% endif %}{{ promo.text }}</span>
     {% set linkShort = promo.linkShort ?? '' %}
     {% set linkTitle = linkShort ? promo.link ~ ((promo.note ?? '') ? '. ' ~ promo.note : '') : (promo.note ?? '') %}
     <a class="fwpromo-line__link" href="{{ promo.url }}"{% if promo.external ?? true %} target="_blank" rel="noopener"{% endif %}{% if linkTitle %} title="{{ linkTitle }}"{% endif %}>{% if linkShort %}<span class="fwpromo-line__link-full">{{ promo.link }}</span><span class="fwpromo-line__link-short">{{ linkShort }}</span>{% else %}{{ promo.link }}{% endif %}</a>

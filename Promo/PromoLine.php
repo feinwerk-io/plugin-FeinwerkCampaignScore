@@ -48,7 +48,7 @@ final class PromoLine
      * message id => what it says and where it leads. product: technical name of an advertised plugin (shown only while
      * it is not installed), null for a website. urls: landing page per language, en is the fallback. placement: where a
      * free plugin shows it besides the tip line (PromoPlacements::PAGES, PromoPlacements::BANNER). ecommerce: only for websites with
-     * ecommerce.
+     * ecommerce. paid: the advertised plugin is paid, so the message names its free trial where this Matomo can start one.
      */
     public const MESSAGES = [
         'campaigns' => [
@@ -81,6 +81,7 @@ final class PromoLine
                 'en' => 'https://plugins.feinwerk.io/en/plugins/FeinwerkConversionsApi',
             ],
             'product' => 'FeinwerkConversionsApi',
+            'paid' => true,
             'placement' => 'ecommerce',
             'ecommerce' => true,
         ],
@@ -450,7 +451,9 @@ final class PromoLine
      *                                                         may this Matomo install from its Marketplace (null: neither)
      * @param array{stage: string, openUrl: string, installUrl: string}|null $campaigns for the campaigns message: its step
      *                                                         (campaigns()); null or platform: today's tip
-     * @return array{id: string, placement: string, title: string, text: string, link: string, linkShort: string, url: string, external: bool, note: string, dismissDays: int, demo: bool}
+     * @param array{trialDays: string, price: string, installUrl: string}|null $offer for a message on a paid plugin: its free
+     *                                                         trial (offerFor()); null or no days: the message as it is
+     * @return array{id: string, placement: string, title: string, text: string, link: string, linkShort: string, url: string, external: bool, note: string, trialDays: string, price: string, dismissDays: int, demo: bool}
      */
     public static function variables(
         string $id,
@@ -459,7 +462,8 @@ final class PromoLine
         string $placement = 'line',
         bool $demo = false,
         ?array $user = null,
-        ?array $campaigns = null
+        ?array $campaigns = null,
+        ?array $offer = null
     ): array {
         if (!isset(self::MESSAGES[$id])) {
             throw new \InvalidArgumentException('message');
@@ -477,6 +481,8 @@ final class PromoLine
                 'url' => $step['url'],
                 'external' => $step['external'],
                 'note' => '',
+                'trialDays' => '',
+                'price' => '',
                 'dismissDays' => self::dismissDays($demo),
                 'demo' => $demo,
             ];
@@ -494,6 +500,11 @@ final class PromoLine
             // an admin cannot install plugins: who can
             $note = $superUser ? '' : (string) $translate('FeinwerkCampaignScore_PremiumAskSuperUser');
         }
+        $trialDays = (string) ($offer['trialDays'] ?? '');
+        if ($trialDays !== '' && ($offer['installUrl'] ?? '') !== '') {
+            // a super user starts the trial in the connector's window of the plugin
+            [$url, $external] = [(string) $offer['installUrl'], false];
+        }
 
         return [
             'id' => $id,
@@ -505,9 +516,27 @@ final class PromoLine
             'url' => $url,
             'external' => $external,
             'note' => $note,
+            'trialDays' => $trialDays,
+            'price' => $trialDays === '' ? '' : (string) ($offer['price'] ?? ''),
             'dismissDays' => self::dismissDays($demo),
             'demo' => $demo,
         ];
+    }
+
+    /**
+     * The free trial of the paid plugin a message advertises, null for every other message.
+     *
+     * @param callable(string): array{trialDays: string, price: string, installUrl: string} $offer default: TrialOffer::of()
+     * @return array{trialDays: string, price: string, installUrl: string}|null
+     */
+    public static function offerFor(string $id, ?callable $offer = null): ?array
+    {
+        $message = self::MESSAGES[$id] ?? [];
+        if (!($message['paid'] ?? false)) {
+            return null;
+        }
+
+        return $offer !== null ? $offer((string) $message['product']) : TrialOffer::of((string) $message['product']);
     }
 
     /**
@@ -688,7 +717,8 @@ final class PromoLine
      * - a super user whose Matomo cannot install from its Marketplace gets no connector message either (a ZIP download
      *   would promise what the instance cannot do);
      * - an admin gets the note who can install it;
-     * - the campaigns tip follows its step (campaigns(): none leaves it out).
+     * - the campaigns tip follows its step (campaigns(): none leaves it out);
+     * - the tip on a paid plugin names its free trial (offerFor(); `offer` is a test seam).
      *
      * @param array{day: int, ecommerce: bool, demo: bool, wordpress: bool, superUser: bool, marketplace: bool} $env
      * @param callable(string): bool $isInstalled
@@ -715,7 +745,7 @@ final class PromoLine
             ? ['superUser' => $env['superUser'], 'marketplace' => $env['marketplace'], 'installer' => $env['installer'] ?? false]
             : null;
 
-        return self::variables($id, $language, $translate, 'line', $env['demo'], $user, $campaigns);
+        return self::variables($id, $language, $translate, 'line', $env['demo'], $user, $campaigns, self::offerFor($id, $env['offer'] ?? null));
     }
 
     /** The line as HTML for the footer of a report view; '' where it is not shown and on any error (never breaks a report). */

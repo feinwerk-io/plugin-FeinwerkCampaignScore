@@ -245,6 +245,7 @@ final class PremiumPromo
                 'name' => $name,
                 'description' => is_string($plugin['description'] ?? null) ? trim($plugin['description']) : '',
                 'price' => is_string($plugin['price'] ?? null) ? trim($plugin['price']) : '',
+                'trialDays' => TrialOffer::days($plugin['trialDays'] ?? 0),
                 'image' => $image,
                 'url' => $url,
                 'external' => $external,

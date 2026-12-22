@@ -107,7 +107,7 @@ final class PromoPlacements
             if ($id === null || !self::claim(self::BANNER)) {
                 return;
             }
-            $out .= self::render(PromoLine::variables($id, PromoLine::language(), [Piwik::class, 'translate'], self::BANNER, PromoLine::demo()));
+            $out .= self::render(PromoLine::variables($id, PromoLine::language(), [Piwik::class, 'translate'], self::BANNER, PromoLine::demo(), null, null, PromoLine::offerFor($id)));
         } catch (\Throwable $e) {
             // a promotion never breaks Matomo's admin home
         }
@@ -209,7 +209,7 @@ final class PromoPlacements
                 return '';
             }
 
-            return self::render(PromoLine::variables($id, PromoLine::language(), [Piwik::class, 'translate'], $placement, $demo, null, $campaigns));
+            return self::render(PromoLine::variables($id, PromoLine::language(), [Piwik::class, 'translate'], $placement, $demo, null, $campaigns, PromoLine::offerFor($id)));
         } catch (\Throwable $e) {
             return '';
         }

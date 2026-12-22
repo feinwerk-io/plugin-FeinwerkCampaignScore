@@ -221,14 +221,30 @@
         });
     }, true);
 
+    // Matomo pages change all the time (row hovers, tooltips, Live widgets): only added nodes that are or hold a line
+    // or a box start a look at the page, at most once per frame
+    function brings(records) {
+        for (var i = 0; i < records.length; i++) {
+            var added = records[i].addedNodes;
+            for (var j = 0; j < added.length; j++) {
+                var node = added[j];
+                if (node.nodeType === 1 && ((node.matches && node.matches(NOTICES))
+                    || (node.querySelector && node.querySelector(NOTICES)))) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     function start() {
         prepare();
         if (!window.MutationObserver) {
             return;
         }
         var scheduled = false;
-        new window.MutationObserver(function () {
-            if (scheduled) {
+        new window.MutationObserver(function (records) {
+            if (scheduled || !brings(records)) {
                 return;
             }
             scheduled = true;

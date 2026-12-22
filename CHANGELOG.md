@@ -1,5 +1,13 @@
 # Changelog
 
+## 5.35.0
+
+- The Campaign Score dashboard widget says, too, when nothing that costs points in the period has arrived in the last 7 days, so a low score beside green ticks explains itself, also for users who may only view.
+- On phones and in narrow dashboard widgets "no longer arriving" stands on a line of its own in the findings table instead of breaking in the middle, and in wider tables every state of a value moves to the next line as a whole.
+- Where a paid Feinwerk plugin recommended beside the score card or on the ecommerce overview can be tried for free in your Matomo, the tip names the trial to super users, with the price small beside or under it, and tells admins that their super user can start it (with Feinwerk Connector 5.16.0 or newer).
+- After closing a banner beside the score card with the mouse, the next heading no longer gets a dotted frame. With the keyboard the frame stays.
+- In very narrow dashboard widgets the feedback row asks a short question that fits instead of one cut after its first letters, and shows the support link as its icon.
+
 ## 5.34.0
 
 - Where none of the values that cost points in the period shown has arrived in the last 7 days, for example in a past month, the score card says so instead of leaving a low score without a next step, and that these findings leave nothing to fix where none of them is open.
