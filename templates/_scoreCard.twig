@@ -43,6 +43,8 @@
                     <p class="fwcs-idpattern fwcs-idpattern--next"><span class="fwcs-idpattern__answer"{% if nextStepId|default %} id="{{ nextStepId }}"{% endif %}>{{ nextStep }}</span>
                         <button type="button" class="fwcs-show-findings fwcs-row-btn"{% if nextStepId|default %} aria-describedby="{{ nextStepId }}"{% endif %} data-label="{{ 'FeinwerkCampaignScore_FindingsReport'|translate }}" data-rows="{{ nextStepRows|default(3) }}">{{ 'FeinwerkCampaignScore_CardNextStepShow'|translate }}</button></p>
                 {% endif %}
+                {# where all that costs points stopped arriving: that there is no next step (Ui/ScoreCard::stoppedNote) #}
+                {% if stoppedNote|default %}<p class="fwcs-idpattern fwcs-idpattern--next"><span class="fwcs-idpattern__answer">{{ stoppedNote }}</span></p>{% endif %}
                 {% if card.lostPoints is not empty and not asDashboardWidget %}
                     {# where the missing points are, per field, in the unit of the Points column #}
                     <div class="fwcs-lost">

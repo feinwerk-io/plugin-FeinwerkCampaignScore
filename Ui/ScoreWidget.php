@@ -172,6 +172,15 @@ final class ScoreWidget
                 return (string) $formatter->formatNumber($number, 1, 0);
             })
             : null;
+        // where all that costs points stopped arriving: that sentence instead, also above the field bars and under the
+        // line that only offers the way back (the ID pattern in force, the values marked as correct)
+        $view->stoppedNote = !$asDashboardWidget && !$embedded && in_array($idUi['kind'], [null, 'trace', 'accepted'], true) && !empty($card['hasData'])
+            ? ScoreCard::stoppedNote($findings, (float) $scoreRow->getColumn('score'), static function (string $key, ...$args): string {
+                return Piwik::translate($key, $args);
+            }, static function ($number) use ($formatter): string {
+                return (string) $formatter->formatNumber($number);
+            })
+            : null;
         // the rows the next step counts, tinted after the jump
         $view->nextStepRows = count(ScoreCard::nextFindings($findings));
         // its sentence describes its button for screen readers, as on the lines for IDs

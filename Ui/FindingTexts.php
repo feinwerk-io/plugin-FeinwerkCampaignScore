@@ -178,8 +178,9 @@ final class FindingTexts
     }
 
     /**
-     * Whether the value of a finding still arrives ("still arriving", "last seen Nov 9, 2026", "no longer arriving"; for a missing
-     * value "still missing", "last missing on ..."), '' where nothing is known. Plain text.
+     * Whether the value of a finding still arrives ("still arriving", "last seen Nov 16, 2026", once it stopped "not since Nov 9,
+     * 2026" or "no longer arriving"; for a missing value "still missing", "last missing on ..."), '' where nothing is
+     * known. Plain text: the words alone tell the states apart, as in the email.
      *
      * @param string $state Check/Arrival: arriving, quiet, stopped or ''
      * @param string $lastSeen YYYY-MM-DD or ''
@@ -195,9 +196,14 @@ final class FindingTexts
             return '';
         }
 
-        return $lastSeen !== ''
-            ? $translate($missing ? 'FeinwerkCampaignScore_ArrivalMissingLast' : 'FeinwerkCampaignScore_ArrivalLastSeen', [self::day($lastSeen)])
-            : $translate($missing ? 'FeinwerkCampaignScore_ArrivalMissingStopped' : 'FeinwerkCampaignScore_ArrivalStopped');
+        if ($lastSeen === '') {
+            return $translate($missing ? 'FeinwerkCampaignScore_ArrivalMissingStopped' : 'FeinwerkCampaignScore_ArrivalStopped');
+        }
+        if ($state === Arrival::STOPPED) {
+            return $translate($missing ? 'FeinwerkCampaignScore_ArrivalMissingNotSince' : 'FeinwerkCampaignScore_ArrivalNotSince', [self::day($lastSeen)]);
+        }
+
+        return $translate($missing ? 'FeinwerkCampaignScore_ArrivalMissingLast' : 'FeinwerkCampaignScore_ArrivalLastSeen', [self::day($lastSeen)]);
     }
 
     /** arrival() for the small line under a value, after its problem and field: a tick where the value stopped arriving. */
@@ -209,7 +215,8 @@ final class FindingTexts
         }
         $stopped = Arrival::hasStopped($state);
 
-        return ' · <span class="fwcs-arrival' . ($stopped ? ' fwcs-arrival--stopped' : '') . '" title="'
+        // the dot stays at the end of a line, never at the start of the next
+        return "\u{00A0}" . '· <span class="fwcs-arrival' . ($stopped ? ' fwcs-arrival--stopped' : '') . '" title="'
             . htmlspecialchars($translate('FeinwerkCampaignScore_ArrivalTitle', [Arrival::DAYS]), ENT_QUOTES, 'UTF-8') . '">'
             . ($stopped ? '<span aria-hidden="true">&#10003;</span>&nbsp;' : '') . htmlspecialchars($text, ENT_QUOTES, 'UTF-8') . '</span>';
     }
@@ -226,8 +233,8 @@ final class FindingTexts
     }
 
     /**
-     * What a campaign brought in all its spellings together ("Together 112 visits and 14 conversions"): only for several
-     * spellings with a conversion; the visits alone stand in the table's own column. Plain text.
+     * What a campaign brought in all its spellings together ("Together 14 conversions"): only for several spellings with a
+     * conversion; their visits stand on the chips and in the table's own column. Plain text.
      *
      * @param array<string, int> $values value => visits
      * @param callable(string, array=): string $translate
@@ -238,11 +245,10 @@ final class FindingTexts
         if (count($values) < 2 || $conversions <= 0) {
             return '';
         }
-        $visits = $formatNumber((int) array_sum($values));
 
         return $conversions === 1
-            ? $translate('FeinwerkCampaignScore_SpellingsTogetherOne', [$visits])
-            : $translate('FeinwerkCampaignScore_SpellingsTogether', [$visits, $formatNumber($conversions)]);
+            ? $translate('FeinwerkCampaignScore_SpellingsTogetherOne')
+            : $translate('FeinwerkCampaignScore_SpellingsTogether', [$formatNumber($conversions)]);
     }
 
     /**

@@ -1,5 +1,14 @@
 # Changelog
 
+## 5.34.0
+
+- Where none of the values that cost points in the period shown has arrived in the last 7 days, for example in a past month, the score card says so instead of leaving a low score without a next step, and that these findings leave nothing to fix where none of them is open.
+- A value that stopped arriving reads "not since Nov 9, 2026" instead of "last seen Nov 9, 2026", in the table, the widget and the email, so it is told apart from one that may still arrive.
+- The findings table shows the points of findings whose value stopped arriving in grey, below those that still cost points.
+- A finding whose value stopped arriving no longer says what to do about it: the advice goes, and "Mark as correct" stays as a plain link.
+- In the score widget "no longer arriving" stands on a line of its own.
+- A finding with several spellings shows only their conversions together ("Together 14 conversions"); the visits stand beside it already.
+
 ## 5.33.0
 
 - In narrow dashboard columns (under 240 pixels, for example three columns on a tablet or four on a small laptop) the Campaign Score widget shows the largest finding only and leaves out the note on Marketing Campaigns Reporting, so it is about a quarter shorter. "Show all findings" leads to the others.
