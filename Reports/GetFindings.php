@@ -332,11 +332,13 @@ class GetFindings extends Report
                     . htmlspecialchars((string) $row->getColumn('type') . ' · ' . (string) $row->getColumn('field'), ENT_QUOTES)
                     . FindingTexts::arrivalHtml($type, (string) $row->getMetadata('arrival'), (string) $row->getMetadata('last_seen'), $translate)
                     . '</span>';
-                // several spellings: what the campaign brought in all of them, which Matomo's report shows split
-                $together = FindingTexts::together(is_array($values) ? $values : [], (int) $row->getMetadata('conversions_together'), $translate, $formatNumber);
-                if ($together !== '') {
-                    $suffix .= '<span class="fwcs-context">' . htmlspecialchars($together, ENT_QUOTES) . '</span>';
-                }
+                // several spellings: what the campaign brought in all of them, which Matomo's report shows split, and
+                // whether Campaign Manager counts them as one already
+                $suffix .= FindingTexts::spellingsHtml(
+                    FindingTexts::together(is_array($values) ? $values : [], (int) $row->getMetadata('conversions_together'), $translate, $formatNumber),
+                    (string) $row->getMetadata('counted_together'),
+                    $translate
+                );
                 $contexts = $row->getMetadata('contexts');
                 if (is_array($contexts) && $contexts !== []) {
                     $suffix .= '<span class="fwcs-context">'
@@ -557,6 +559,7 @@ class GetFindings extends Report
                 'period' => $period,
                 'date' => $date,
                 'segment' => (string) (\Piwik\API\Request::getRawSegmentFromRequest() ?: ''),
+                'withArrival' => 0,
                 'format' => 'original',
             ], []);
             if (!$score instanceof DataTable || $score->getRowsCount() !== 1) {

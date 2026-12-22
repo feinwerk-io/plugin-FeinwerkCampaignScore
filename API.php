@@ -32,6 +32,7 @@ use Piwik\Plugins\FeinwerkCampaignScore\Data\ArrivalReader;
 use Piwik\Plugins\FeinwerkCampaignScore\Data\CampaignReader;
 use Piwik\Plugins\FeinwerkCampaignScore\Data\ConventionExport;
 use Piwik\Plugins\FeinwerkCampaignScore\Data\ConventionFactory;
+use Piwik\Plugins\FeinwerkCampaignScore\Data\CountedTogether;
 use Piwik\Plugins\FeinwerkCampaignScore\Data\PeriodGroups;
 use Piwik\Plugins\FeinwerkCampaignScore\Data\PreviousPeriod;
 use Piwik\Plugins\FeinwerkCampaignScore\Data\ResultTables;
@@ -56,6 +57,9 @@ class API extends \Piwik\Plugin\API
     /** @var array<string, array<string, array{metadata: array<string, mixed>, data: CampaignData, result: Result}>> */
     private $analyses = [];
 
+    /** @var array<int, CountedTogether> by website, so a page's request asks Campaign Manager once */
+    private array $countedTogether = [];
+
     /**
      * Returns the Campaign Score of one website and period: the share of campaign visits with clean campaign values. Use
      * it for "how clean is our campaign tracking", and with date=lastN for the trend.
@@ -70,25 +74,34 @@ class API extends \Piwik\Plugin\API
      * findings; for several periods not computed), fixed_findings (findings of the previous period that are fixed now:
      * none of their values has visits any more and the clean spelling is in use, or a missing value is filled) and
      * new_findings (findings that were not there in the previous period); both for a single period with a previous period
-     * only.
+     * only. For a single period also point_findings (findings that cost points) and open_findings (those of them that are
+     * still to be fixed: all but the ones whose value stopped arriving, arrival "stopped" in getFindings; 0 with
+     * point_findings above 0 means that none of these findings arrives any more, while visits with values that Matomo's
+     * reports do not name can still cost points); both are missing where nothing is known about
+     * any of these values, for example on a website without campaign visits in the last 7 days.
      *
      * @param int $idSite the website to check: one website ID (view access needed)
      * @param string $period day, week, month, year or range
      * @param string $date YYYY-MM-DD, today or yesterday; for period=range a range YYYY-MM-DD,YYYY-MM-DD or lastN/previousN;
      *                     for several periods of the same kind lastN or previousN (then one result per period)
      * @param string|false $segment a Matomo segment definition (URL-encoded) to check only those visits; default false: all visits
+     * @param bool $withArrival 1 or true (default): with point_findings and open_findings for a single period; 0 or false:
+     *                          without them, which reads no daily reports. Another value answers with HTTP 400
      * @return DataTable|DataTable\Map one row for a single period; a Map keyed by period for several periods
      */
-    public function getScore($idSite, $period, $date, $segment = false)
+    public function getScore($idSite, $period, $date, $segment = false, $withArrival = true)
     {
+        // access first, then the parameters; analyze() checks the website again
+        Piwik::checkUserHasViewAccess($this->oneSite($idSite));
+        $withArrival = self::withArrival($withArrival);
         // several periods (score over time, the small line): read a few at a time and only for the score
         $several = PeriodGroups::isSeveral((string) $period, (string) $date);
-        return ResultTables::output(
-            $this->analyze($idSite, $period, $date, $segment, $several),
-            static function (Result $result) use ($several): DataTable {
-                return ResultTables::score($result, !$several);
-            }
-        );
+        $entries = $this->analyze($idSite, $period, $date, $segment, $several);
+        $arrivals = !$several && $withArrival ? $this->arrivals($idSite, $entries) : null;
+
+        return ResultTables::output($entries, static function (Result $result) use ($several, $arrivals): DataTable {
+            return ResultTables::score($result, !$several, $arrivals);
+        });
     }
 
     /**
@@ -116,6 +129,10 @@ class API extends \Piwik\Plugin\API
      * (YYYY-MM-DD, the last day with the value, for a missing value the last day with visits without it; empty when no such
      * day is known in the last 14 days). Both come from Matomo's daily reports of all visits, whatever period or segment is
      * asked for.
+     * With the plugin Feinwerk Campaign Manager (5.7.0 or newer) also counted_together, for a finding on the campaign name
+     * with several values: the campaign under which someone there put all these values together, so Campaign Manager counts
+     * them as one; not there when they are not, or not all of them. Matomo's own reports, the score and the points still
+     * tell the spellings apart, so the links are still worth correcting.
      *
      * Without filter_sort_column the findings that cost points come first, the most points first; those of them that stopped
      * arriving follow, then the findings without points.
@@ -144,15 +161,12 @@ class API extends \Piwik\Plugin\API
         // access first, then the parameters; analyze() checks the website again
         Piwik::checkUserHasViewAccess($this->oneSite($idSite));
         $types = self::findingTypes($findingType);
-        $arrival = ApiErrors::flag($withArrival);
-        if ($arrival === null) {
-            throw new InvalidInputException(ApiErrors::badValue('withArrival', $withArrival, ApiErrors::FLAG_VALUES, [Piwik::class, 'translate']));
-        }
+        $withArrival = self::withArrival($withArrival);
         $entries = $this->analyze($idSite, $period, $date, $segment);
-        $only = $arrival && count($entries) === 1 ? reset($entries)['result'] : null;
-        $arrivals = $only !== null ? ArrivalReader::forFindings($this->oneSite($idSite), $only->findings, $only->withSourceMedium) : [];
-        $build = static function (Result $result) use ($types, $arrivals): DataTable {
-            $table = ResultTables::findings($result, $arrivals);
+        $arrivals = $withArrival ? $this->arrivals($idSite, $entries) : [];
+        $counted = $this->countedTogether[$this->oneSite($idSite)] ??= new CountedTogether($this->oneSite($idSite));
+        $build = static function (Result $result) use ($types, $arrivals, $counted): DataTable {
+            $table = ResultTables::findings($result, $arrivals, $counted->of($result->findings));
             if ($types !== []) {
                 $table->filter(static function (DataTable $table) use ($types): void {
                     foreach ($table->getRows() as $id => $row) {
@@ -1090,6 +1104,37 @@ class API extends \Piwik\Plugin\API
         }
 
         return $this->analyses[$key] = $periods;
+    }
+
+    /**
+     * Whether the values of a single period's findings still arrive; [] for several periods.
+     *
+     * @param mixed $idSite
+     * @param array<string, array{metadata: array<string, mixed>, data: CampaignData, result: Result}> $entries
+     * @return array<string, array{state: string, last_seen: string}>
+     */
+    private function arrivals($idSite, array $entries): array
+    {
+        $only = count($entries) === 1 ? reset($entries)['result'] : null;
+
+        return $only !== null ? ArrivalReader::forFindings($this->oneSite($idSite), $only->findings, $only->withSourceMedium) : [];
+    }
+
+    /**
+     * The parameter withArrival as a flag.
+     *
+     * @param mixed $value
+     * @param (callable(string, array=): string)|null $translate test seam
+     * @throws InvalidInputException for another value (HTTP 400)
+     */
+    private static function withArrival($value, ?callable $translate = null): bool
+    {
+        $flag = ApiErrors::flag($value);
+        if ($flag === null) {
+            throw new InvalidInputException(ApiErrors::badValue('withArrival', $value, ApiErrors::FLAG_VALUES, $translate ?? [Piwik::class, 'translate']));
+        }
+
+        return $flag;
     }
 
     /** Forgets the analyses of this request, also those kept for the previews (after a setting changed). */

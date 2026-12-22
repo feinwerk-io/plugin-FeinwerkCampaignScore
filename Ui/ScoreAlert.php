@@ -156,6 +156,18 @@ final class ScoreAlert
         if ($checked === 0) {
             $missing = array_merge($missing, ['score', 'score_name', 'score_source', 'score_medium']);
         }
+        // what is still to fix: without findings that cost points there is nothing to say, and where it is not known
+        // Matomo shows both numbers as 0, too. For people one row, "2 of 5" (0 of 5: none of them arrives any more);
+        // CSV and TSV keep both numbers
+        $points = $row && $checked > 0 ? (int) $number($row->getColumn('point_findings')) : 0;
+        if ($points === 0) {
+            $missing = array_merge($missing, ['open_findings', 'point_findings']);
+        } elseif ($row && $formatScore !== null) {
+            $row->setColumn('open_findings', $translate('FeinwerkCampaignScore_EmailOpenOf', [
+                $formatNumber((int) $number($row->getColumn('open_findings'))), $formatNumber($points),
+            ]));
+            $missing[] = 'point_findings';
+        }
         // out of the names and the row: Matomo prints every column of the row with its name from 'columns'
         foreach ($row ? $missing : [] as $column) {
             unset($processedReports[$scoreIndex]['columns'][$column]);

@@ -1,5 +1,14 @@
 # Changelog
 
+## 5.36.0
+
+- Where someone has put all spellings of a finding together as one campaign in Feinwerk Campaign Manager (5.7.0 or newer), the findings table says so under the value: "Counted together in Campaign Manager, still apart in Matomo's reports". The score and the points stay as they are, because Matomo's own reports still tell the spellings apart. The API returns the campaign as `counted_together`.
+- The email report says what is still to fix, for example "Still to fix: 2 of 5". "0 of 5" means that none of the findings that cost points in the period arrives any more. On a website without campaign visits in the last 7 days the line is missing, because nothing can be told there. The API method getScore returns both numbers (`open_findings`, `point_findings`), also as metrics of the report.
+- On French, Spanish and Italian screens the banner on a paid Feinwerk plugin beside the score card describes the plugin in that language, no longer in English.
+- That banner has its content centred beside a tall score card instead of an empty lower half, and its description is no longer cut in the middle on phones.
+- The icons that appear on a finding under the mouse no longer cover the ends of the lines below them.
+- The thanks after a vote under a report has more room in narrow dashboard widgets; where it still does not fit, its tooltip shows all of it. The price of a free trial in a tip stays in one piece.
+
 ## 5.35.0
 
 - The Campaign Score dashboard widget says, too, when nothing that costs points in the period has arrived in the last 7 days, so a low score beside green ticks explains itself, also for users who may only view.

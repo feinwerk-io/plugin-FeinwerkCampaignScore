@@ -37,8 +37,11 @@ final class ResultTables
      *
      * @param bool $withFindings false for several periods: they are read for the score only (findings of campaign
      *        name, source and medium alone would be a misleading count)
+     * @param array<string, array{state: string, last_seen: string}>|null $arrivals whether the values still arrive, for the
+     *        findings that cost points and those still open; null: these two columns are left out, as they are where
+     *        nothing is known about any of them
      */
-    public static function score(Result $result, bool $withFindings = true): DataTable
+    public static function score(Result $result, bool $withFindings = true, ?array $arrivals = null): DataTable
     {
         $columns = ['label' => self::SCORE_LABEL];
         if ($result->score !== null) {
@@ -69,6 +72,11 @@ final class ResultTables
                     return $finding->isNew;
                 }));
             }
+            $counts = $arrivals !== null ? Arrival::counts($result->findings, $arrivals) : null;
+            if ($counts !== null) {
+                $columns['point_findings'] = $counts['points'];
+                $columns['open_findings'] = $counts['open'];
+            }
         }
 
         $table = new DataTable();
@@ -84,8 +92,10 @@ final class ResultTables
      * one) and, where known, arrival and last_seen (Check/Arrival).
      *
      * @param array<string, array{state: string, last_seen: string}> $arrivals
+     * @param array<string, string> $countedTogether Finding::key() => the campaign all spellings of the finding count as in
+     *        Campaign Manager (Data/CountedTogether), as metadata counted_together
      */
-    public static function findings(Result $result, array $arrivals = []): DataTable
+    public static function findings(Result $result, array $arrivals = [], array $countedTogether = []): DataTable
     {
         $table = new DataTable();
         foreach (Arrival::order($result->findings, $arrivals) as $finding) {
@@ -119,6 +129,7 @@ final class ResultTables
                     'conversions_together' => $finding->conversionsTogether,
                     'arrival' => $arrival['state'] ?? null,
                     'last_seen' => $arrival['last_seen'] ?? null,
+                    'counted_together' => $countedTogether[$finding->key()] ?? null,
                 ], static function ($value): bool {
                     return $value !== null;
                 }),

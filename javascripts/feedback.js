@@ -40,20 +40,23 @@
         var thanks = bar.querySelector('.fwcs-feedback__thanks');
         if (thanks) {
             thanks.textContent = bar.getAttribute(vote === 'up' ? 'data-thanks-up' : 'data-thanks-down') || '';
+            thanks.title = thanks.textContent; // whole where the row cuts it
         }
         // one line: the thanks takes the place of question and thumbs (stylesheets/feedback.css)
         bar.classList.add('is-voted');
         fit(bar);
     }
 
-    // A row that leaves the question (after a vote: the thanks) less than ROOM px and cuts it shows the short question
-    // and the support link as its icon (is-narrow, stylesheets/feedback.css). Measured without the class; a hidden row
-    // has no width at all and is measured when it appears.
+    // A row that leaves the question less than ROOM px and cuts it shows the short question and the support link as its icon
+    // (is-narrow, stylesheets/feedback.css). After a vote the icon makes room as soon as the thanks is cut: it has no short
+    // form, and after a thumb down its end points to the support. Measured without the class; a hidden row has no width at
+    // all and is measured when it appears.
     var ROOM = 110;
     function fit(bar) {
         bar.classList.remove('is-narrow');
-        var text = bar.querySelector(bar.classList.contains('is-voted') ? '.fwcs-feedback__thanks' : '.fwcs-feedback__question');
-        if (text && text.clientWidth < ROOM && text.scrollWidth > text.clientWidth + 1) {
+        var voted = bar.classList.contains('is-voted');
+        var text = bar.querySelector(voted ? '.fwcs-feedback__thanks' : '.fwcs-feedback__question');
+        if (text && (voted || text.clientWidth < ROOM) && text.scrollWidth > text.clientWidth + 1) {
             bar.classList.add('is-narrow');
         }
     }

@@ -44,6 +44,9 @@ final class PremiumPromo
      */
     public const PAUSE_DAYS = GuideBanner::DAYS;
     public const ITEM_DAYS = GuideBanner::ITEM_DAYS;
+    /** the languages of this plugin that the store's texts lack (German and English come from the store) */
+    private const LANGUAGES = ['fr', 'es', 'it'];
+
     public const CONNECTOR = 'FeinwerkMarketplaceConnector';
     public const HELPER = 'Piwik\\Plugins\\FeinwerkMarketplaceConnector\\Promotions';
 
@@ -66,9 +69,9 @@ final class PremiumPromo
                 $shown = PromoLine::shownToCurrentUser();
                 $demo = $shown && PromoLine::demo();
                 self::$current = $shown
-                    ? self::choose(self::valid(self::fromConnector(self::ASK)), static function () use ($demo): array {
+                    ? self::inLanguage(self::choose(self::valid(self::fromConnector(self::ASK)), static function () use ($demo): array {
                         return self::fromCatalog($demo);
-                    }, intdiv(time(), 86400), $demo, PromoLine::isWordPress(), self::storeListAvailable())
+                    }, intdiv(time(), 86400), $demo, PromoLine::isWordPress(), self::storeListAvailable()), PromoLine::language(), [Piwik::class, 'translate'])
                     : [];
             } catch (\Throwable $e) {
                 self::$current = [];
@@ -76,6 +79,30 @@ final class PremiumPromo
         }
 
         return self::$current;
+    }
+
+    /**
+     * The store describes its plugins in German and English only, so the connector's list is English in every other
+     * language. Where this plugin has its own translation (LANGUAGES), a plugin it knows gets that text; name, price, trial
+     * and picture stay the connector's.
+     *
+     * @param array<int, array<string, string>> $plugins valid entries
+     * @param callable(string): string $translate
+     * @return array<int, array<string, string>>
+     */
+    public static function inLanguage(array $plugins, string $language, callable $translate): array
+    {
+        if (!in_array(strtolower(substr($language, 0, 2)), self::LANGUAGES, true)) {
+            return $plugins;
+        }
+        foreach ($plugins as $index => $plugin) {
+            $text = PaidPluginCatalog::text($plugin['slug'], $translate);
+            if ($text !== '') {
+                $plugins[$index]['description'] = $text;
+            }
+        }
+
+        return $plugins;
     }
 
     /**
