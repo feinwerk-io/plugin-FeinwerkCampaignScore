@@ -1,5 +1,14 @@
 # Changelog
 
+## 6.34.0
+
+- One campaign, one row: a possible typo now stands in the row of the finding on the name it is close to, beside its spelling variants, and several possible typos of one name share a row. Score and points stay as they are, a possible typo costs none. The filter shows such a row under both types; the counts of findings, also in the weekly email, count it once. "Mark as correct" in such a row asks about the possible typo first, alone.
+- The possible typo stands out in such a row: outlined, with a question mark. The score widget and the HTML email name it beside its value.
+- Once the spelling variants of such a row no longer arrive, it counts as done. If the possible typo may still arrive, the row says when it was last seen.
+- API `getFindings`: rows with possible typos have the new list `typos`, in rows of another type with `typos_arrival` and `typos_last_seen` beside `arrival` and `last_seen`. Where a name has another finding with the same suggestion, too, its possible typo is no row of type `similar` any more but one of the `values` of that finding, counted in `nb_visits` and `nb_conversions`; `findingType=similar` returns every row with possible typos. `getCorrections` still has a row for each value.
+- In wide tables the conversions of all spellings stand at the end of the line under the value instead of on a line of their own.
+- Cancel in the plugin's confirmations changes its colour under the mouse again, also while it has the focus.
+
 ## 6.33.0
 
 - The link "Count together in Campaign Manager" also shows under a possible typo, where the names differ in one letter: Feinwerk Campaign Manager can put these together, too.

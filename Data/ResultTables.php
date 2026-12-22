@@ -88,8 +88,10 @@ final class ResultTables
      * One row per finding, in the order of Arrival::order(). Columns label (the value, the variants separated by ", ", empty for a
      * missing value), nb_visits, nb_conversions (behind these visits; none for a missing value) and score_gain
      * (the score points the finding costs, four decimals); metadata type, field,
-     * suggestion, values (value => visits), contexts (where the values occur), new (1: not in the previous period), segment (the visits concerned), conversions_together (of all its values: for a typo hint also of the more visited
-     * one) and, where known, arrival and last_seen (Check/Arrival).
+     * suggestion, values (value => visits), typos (those of them that may be typos, where there are any), contexts (where the
+     * values occur), new (1: not in the previous period), segment (the visits concerned), conversions_together (of all its
+     * values: for a typo hint also of the more visited one) and, where known, arrival and last_seen (Check/Arrival), with
+     * typos_arrival and typos_last_seen for the possible typos in the row of another finding.
      *
      * @param array<string, array{state: string, last_seen: string}> $arrivals
      * @param array<string, string> $countedTogether Finding::key() => the campaign all spellings of the finding count as in
@@ -102,6 +104,7 @@ final class ResultTables
         $table = new DataTable();
         foreach (Arrival::order($result->findings, $arrivals) as $finding) {
             $arrival = $arrivals[$finding->key()] ?? null;
+            $typosArrival = Arrival::ofTypos($finding, $arrivals);
             $values = [];
             foreach ($finding->values as $value => $visits) {
                 $values[(string) $value] = $visits;
@@ -125,12 +128,15 @@ final class ResultTables
                     'contexts' => $finding->contexts,
                     'new' => (int) $finding->isNew,
                     // the values the row action "accept" takes over (none for a missing value)
-                    'accept' => $finding->type === Finding::INCOMPLETE ? [] : $finding->valuesToFix(),
+                    'accept' => $finding->type === Finding::INCOMPLETE ? [] : $finding->valuesToChange(),
+                    'typos' => $finding->typos() !== [] ? $finding->typos() : null,
                     // Matomo's segmented visitor log offers itself for rows with this metadata
                     'segment' => SegmentBuilder::forFinding($finding, $result->withSourceMedium),
                     'conversions_together' => $finding->conversionsTogether,
                     'arrival' => $arrival['state'] ?? null,
                     'last_seen' => $arrival['last_seen'] ?? null,
+                    'typos_arrival' => $typosArrival['state'] ?? null,
+                    'typos_last_seen' => $typosArrival['last_seen'] ?? null,
                     'counted_together' => $countedTogether[$finding->key()] ?? null,
                     'can_count_together' => isset($offered[$finding->key()]) ? 1 : null,
                 ], static function ($value): bool {
@@ -139,6 +145,37 @@ final class ResultTables
             ]));
         }
         return $table;
+    }
+
+    /**
+     * Keeps the findings of these types only: a row with possible typos belongs to its own type and to "similar".
+     *
+     * @param list<string> $types Finding::TYPES; [] keeps all
+     */
+    public static function keepTypes(DataTable $table, array $types): void
+    {
+        foreach ($types === [] ? [] : $table->getRows() as $id => $row) {
+            if (array_intersect(Finding::rowTypes((string) $row->getMetadata('type'), $row->getMetadata('typos')), $types) === []) {
+                $table->deleteRow($id);
+            }
+        }
+    }
+
+    /**
+     * How many rows keepTypes() keeps for each type. One with possible typos counts for two of them, so the numbers can
+     * add up to more than there are findings.
+     *
+     * @return array<string, int>
+     */
+    public static function typeCounts(DataTable $table): array
+    {
+        $counts = [];
+        foreach ($table->getRows() as $row) {
+            foreach (Finding::rowTypes((string) $row->getMetadata('type'), $row->getMetadata('typos')) as $type) {
+                $counts[$type] = ($counts[$type] ?? 0) + 1;
+            }
+        }
+        return $counts;
     }
 
     /**
@@ -173,12 +210,14 @@ final class ResultTables
     {
         $table = new DataTable();
         foreach ($result->findings as $finding) {
-            foreach ($finding->valuesToFix() as $value) {
+            $typos = $finding->typos();
+            foreach ($finding->valuesToChange() as $value) {
                 $table->addRow(new Row([
                     Row::COLUMNS => ['label' => $value, 'nb_visits' => (int) ($finding->values[$value] ?? 0)],
                     Row::METADATA => [
                         'field' => $finding->field,
-                        'type' => $finding->type,
+                        // the problem of this value: a possible typo may stand in the row of another finding
+                        'type' => in_array($value, $typos, true) ? Finding::SIMILAR : $finding->type,
                         'suggestion' => (string) $finding->suggestion,
                     ],
                 ]));

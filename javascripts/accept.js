@@ -27,9 +27,14 @@
         return typeof window._pk_translate === 'function' ? window._pk_translate(PLUGIN + '_' + key, args || []) : key;
     }
 
+    // a possible typo in the row first, alone: it is the guess in the row, and a wrong one must not take the spelling
+    // variants beside it along (once it is marked, the row offers those)
     function valuesOfRow(tr) {
         try {
             var metadata = JSON.parse($(tr).attr('data-row-metadata') || '{}');
+            if (Array.isArray(metadata.typos) && metadata.typos.length) {
+                return metadata.typos;
+            }
             return Array.isArray(metadata.accept) ? metadata.accept : [];
         } catch (e) {
             return [];

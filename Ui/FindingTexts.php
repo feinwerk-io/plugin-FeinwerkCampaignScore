@@ -43,13 +43,15 @@ final class FindingTexts
     ];
 
     /**
-     * The value column: spelling variants with their visits, "(not set)" for a missing value, else the value.
+     * The value column: spelling variants with their visits, "(not set)" for a missing value, else the value. A possible
+     * typo in the row of another finding is named as one: "newsleter (14, possible typo)".
      *
      * @param array<string|int, int> $values value => visits
-     * @param callable(string): string $translate
+     * @param callable(string, array=): string $translate
      * @param callable(int|float): string $formatNumber
+     * @param mixed $typos the row's metadata typos
      */
-    public static function value(string $type, string $label, array $values, callable $translate, callable $formatNumber): string
+    public static function value(string $type, string $label, array $values, callable $translate, callable $formatNumber, $typos = null): string
     {
         if ($type === Finding::INCOMPLETE) {
             return $translate('FeinwerkCampaignScore_EmptyValue');
@@ -58,11 +60,40 @@ final class FindingTexts
         if (count($values) > 1) {
             $parts = [];
             foreach ($values as $value => $visits) {
-                $parts[] = $value . ' (' . $formatNumber($visits) . ')';
+                $count = $formatNumber($visits);
+                $parts[] = $value . ' (' . (self::isTypo($type, $typos, (string) $value) ? $translate('FeinwerkCampaignScore_TypeWithTypo', [$count]) : $count) . ')';
             }
             return implode(', ', $parts);
         }
         return $label;
+    }
+
+    /**
+     * The spellings of a row without their visits, for the email, the possible typos named as such; '' where the row of
+     * another finding has none.
+     *
+     * @param array<string|int, int> $values value => visits
+     * @param mixed $typos the row's metadata typos
+     * @param callable(string, array=): string $translate
+     */
+    public static function valuesWithTypos(string $type, array $values, $typos, callable $translate): string
+    {
+        if (count(Finding::rowTypes($type, $typos)) < 2) {
+            return '';
+        }
+        return implode(', ', array_map(static function ($value) use ($type, $typos, $translate): string {
+            return self::isTypo($type, $typos, (string) $value) ? $translate('FeinwerkCampaignScore_TypoValue', [(string) $value]) : (string) $value;
+        }, array_keys($values)));
+    }
+
+    /**
+     * Whether a value is a possible typo in the row of another finding (a row of typos only says so as its problem).
+     *
+     * @param mixed $typos the row's metadata typos
+     */
+    private static function isTypo(string $type, $typos, string $value): bool
+    {
+        return count(Finding::rowTypes($type, $typos)) > 1 && in_array($value, array_map('strval', $typos), true);
     }
 
     /** the points a finding shows at least: fewer are shown as "< 0.1", not as 0 */
@@ -83,10 +114,17 @@ final class FindingTexts
         return $rounded > 0 ? $sign . $formatOneDecimal($rounded) : '< ' . $formatOneDecimal(self::MIN_POINTS);
     }
 
-    /** @param callable(string): string $translate */
-    public static function type(string $type, callable $translate): string
+    /**
+     * The problem of a finding in words; with a possible typo in its row "Spelling variants, possible typo".
+     *
+     * @param callable(string, array=): string $translate
+     * @param mixed $typos the row's metadata typos
+     */
+    public static function type(string $type, callable $translate, $typos = null): string
     {
-        return isset(self::TYPES[$type]) ? $translate(self::TYPES[$type]) : $type;
+        $name = isset(self::TYPES[$type]) ? $translate(self::TYPES[$type]) : $type;
+
+        return count(Finding::rowTypes($type, $typos)) > 1 ? $translate('FeinwerkCampaignScore_TypeWithTypo', [$name]) : $name;
     }
 
     /** @param callable(string): string $translate */
@@ -156,21 +194,26 @@ final class FindingTexts
     }
 
     /**
-     * The spelling variants as chips with their visits, the suggested spelling marked. HTML,
-     * every value escaped once (Matomo stores tracked values HTML-encoded: decoded first). aria-hidden: the label next
-     * to it says the same for screen readers.
+     * The spelling variants as chips with their visits, the suggested spelling marked with a tick, a possible typo with a
+     * question mark and an outline: it costs no points. HTML, every value escaped once (Matomo stores tracked values
+     * HTML-encoded: decoded first). aria-hidden: the label next to it says the same for screen readers.
      *
      * @param array<string|int, int> $values value => visits
      * @param callable(int|float): string $formatNumber
+     * @param mixed $typos the row's metadata typos
+     * @param string $typoTitle what the outline means
      */
-    public static function chips(array $values, string $suggestion, callable $formatNumber): string
+    public static function chips(array $values, string $suggestion, callable $formatNumber, $typos = null, string $typoTitle = ''): string
     {
+        $typos = is_array($typos) ? array_map('strval', $typos) : [];
         $html = '';
         foreach ($values as $value => $visits) {
             $text = html_entity_decode((string) $value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
             $clean = $suggestion !== '' && (string) $value === $suggestion;
-            $html .= '<span class="fwcs-chip' . ($clean ? ' fwcs-chip--clean' : '') . '">'
-                . ($clean ? '<span class="fwcs-chip__mark">&#10003;</span>' : '')
+            $typo = !$clean && in_array((string) $value, $typos, true);
+            $html .= '<span class="fwcs-chip' . ($clean ? ' fwcs-chip--clean' : '') . ($typo ? ' fwcs-chip--typo' : '') . '"'
+                . ($typo && $typoTitle !== '' ? ' title="' . htmlspecialchars($typoTitle, ENT_QUOTES, 'UTF-8') . '"' : '') . '>'
+                . ($clean ? '<span class="fwcs-chip__mark">&#10003;</span>' : ($typo ? '<span class="fwcs-chip__mark">?</span>' : ''))
                 . htmlspecialchars($text, ENT_QUOTES, 'UTF-8')
                 . '<span class="fwcs-chip__count">' . htmlspecialchars($formatNumber($visits), ENT_QUOTES, 'UTF-8') . '</span></span>';
         }
@@ -204,6 +247,24 @@ final class FindingTexts
         }
 
         return $translate($missing ? 'FeinwerkCampaignScore_ArrivalMissingLast' : 'FeinwerkCampaignScore_ArrivalLastSeen', [self::day($lastSeen)]);
+    }
+
+    /**
+     * The note on the possible typos in the row of another finding whose own values stopped arriving while these may
+     * not have ("possible typo: last seen Dec 18, 2026", where that is not known "possible typo still to check"): the row
+     * then reads as done otherwise. '' where there is nothing to say.
+     *
+     * @param array<string, mixed> $row the row's metadata (Arrival::onlyTyposOpen())
+     * @param callable(string, array=): string $translate
+     */
+    public static function typosToCheck(array $row, callable $translate): string
+    {
+        if (!Arrival::onlyTyposOpen($row)) {
+            return '';
+        }
+        $arrival = self::arrival(Finding::SIMILAR, (string) ($row['typos_arrival'] ?? ''), (string) ($row['typos_last_seen'] ?? ''), $translate);
+
+        return $arrival !== '' ? $translate('FeinwerkCampaignScore_ArrivalTypo', [$arrival]) : $translate('FeinwerkCampaignScore_ArrivalTypoOpen');
     }
 
     /** arrival() for the small line under a value, after its problem and field: a tick where the value stopped arriving. */
@@ -254,30 +315,35 @@ final class FindingTexts
     }
 
     /**
-     * The lines on several spellings as HTML: what the campaign brought in all of them (together()) and, where Campaign
-     * Manager counts all of them as one campaign, that it does while Matomo's reports do not; why correcting the links
-     * stays worthwhile is its title. '' without any of them.
+     * A text for the end of the small line under the value as HTML, such as what the campaign brought in all spellings
+     * (together()); in a narrow table a line of its own (stylesheets). '' without it. The dot stays at the end of a line,
+     * as in arrivalHtml().
+     */
+    public static function togetherHtml(string $together): string
+    {
+        return $together === '' ? '' : '<span class="fwcs-together__dot">&nbsp;· </span><span class="fwcs-together">'
+            . htmlspecialchars($together, ENT_QUOTES, 'UTF-8') . '</span>';
+    }
+
+    /**
+     * The line on several spellings as HTML: where Campaign Manager counts all of them as one campaign, that it does while
+     * Matomo's reports do not; why correcting the links stays worthwhile is its title. '' where it does not.
      *
      * @param string $campaign the campaign they count as in Campaign Manager, '' for none
      * @param callable(string, array=): string $translate
      * @param string $pageUrl Campaign Manager's page Data quality, '' where nothing may be linked (embedded widgets)
      */
-    public static function spellingsHtml(string $together, string $campaign, callable $translate, string $pageUrl = ''): string
+    public static function spellingsHtml(string $campaign, callable $translate, string $pageUrl = ''): string
     {
         $escape = static function (string $text): string {
             return htmlspecialchars($text, ENT_QUOTES, 'UTF-8');
         };
-        $html = $together !== '' ? '<span class="fwcs-context">' . $escape($together) . '</span>' : '';
-        if ($campaign !== '') {
-            $html .= '<span class="fwcs-context"><span title="' . $escape($translate('FeinwerkCampaignScore_CountedAsOneTitle')) . '">'
-                . sprintf(
-                    $escape($translate('FeinwerkCampaignScore_CountedAsOne', ['%1$s', '%2$s'])),
-                    $pageUrl !== '' ? '<a class="fwcs-context__link" href="' . $escape($pageUrl) . '">' : '',
-                    $pageUrl !== '' ? '</a>' : ''
-                ) . '</span></span>';
-        }
-
-        return $html;
+        return $campaign === '' ? '' : '<span class="fwcs-context"><span title="' . $escape($translate('FeinwerkCampaignScore_CountedAsOneTitle')) . '">'
+            . sprintf(
+                $escape($translate('FeinwerkCampaignScore_CountedAsOne', ['%1$s', '%2$s'])),
+                $pageUrl !== '' ? '<a class="fwcs-context__link" href="' . $escape($pageUrl) . '">' : '',
+                $pageUrl !== '' ? '</a>' : ''
+            ) . '</span></span>';
     }
 
     /**
@@ -296,14 +362,15 @@ final class FindingTexts
 
     /**
      * The filter above the findings table: "All" and one chip per type present, each with its count; the active one
-     * pressed (javascripts/findings.js reloads the table with the parameter findingType). '' with fewer than two types.
+     * pressed (javascripts/findings.js reloads the table with the parameter findingType). '' with fewer than two types or findings.
      *
-     * @param array<string, int> $counts finding type => findings
+     * @param array<string, int> $counts finding type => findings; one with a possible typo in its row counts for both types
+     * @param int $total all findings
      * @param list<string> $active the types filtered for, [] for all
      * @param callable(string, array=): string $translate
      * @param callable(int|float): string $formatNumber
      */
-    public static function filter(array $counts, array $active, callable $translate, callable $formatNumber): string
+    public static function filter(array $counts, int $total, array $active, callable $translate, callable $formatNumber): string
     {
         $present = [];
         foreach (Finding::TYPES as $type) {
@@ -311,7 +378,7 @@ final class FindingTexts
                 $present[$type] = (int) $counts[$type];
             }
         }
-        if (count($present) < 2) {
+        if (count($present) < 2 || $total < 2) {
             return '';
         }
         $chip = static function (string $type, string $label, int $count, bool $pressed) use ($formatNumber): string {
@@ -320,12 +387,12 @@ final class FindingTexts
                 . htmlspecialchars($label, ENT_QUOTES, 'UTF-8')
                 . ' <span class="fwcs-filter__count">' . htmlspecialchars($formatNumber($count), ENT_QUOTES, 'UTF-8') . '</span></button>';
         };
-        $html = $chip('', $translate('FeinwerkCampaignScore_FilterAll'), (int) array_sum($present), $active === []);
+        $html = $chip('', $translate('FeinwerkCampaignScore_FilterAll'), $total, $active === []);
         foreach ($present as $type => $count) {
             $html .= $chip($type, self::type($type, $translate), $count, $active === [$type]);
         }
         // the number of all findings: a narrow widget that shows them all drops the chips (javascripts/findings.js)
-        return '<div class="fwcs-filter" role="group" data-fwcs-total="' . (int) array_sum($present) . '" aria-label="'
+        return '<div class="fwcs-filter" role="group" data-fwcs-total="' . $total . '" aria-label="'
             . htmlspecialchars($translate('FeinwerkCampaignScore_FilterLabel'), ENT_QUOTES, 'UTF-8') . '">' . $html . '</div>';
     }
 }

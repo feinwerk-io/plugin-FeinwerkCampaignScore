@@ -115,9 +115,13 @@ class API extends \Piwik\Plugin\API
      * score_gain first. Row metadata: type (variants, alias, format, unusual_medium, separator, pattern, numeric,
      * incomplete, similar), field (name, keyword, source, medium, content, group, placement), suggestion (a clean
      * value, never a finding itself; for keyword and content a clean spelling that is in use, else the most visited
-     * one; empty where none can be given), values (value => visits), contexts (campaign name, source and medium where
-     * the values occur), new (1: not in the previous period), accept (the values an admin can accept with
-     * acceptValues), segment (a segment for these visits, for the Visits Log; it names at most 20 values, and the one
+     * one; empty where none can be given), values (value => visits), typos (those of the values that may be typos of the
+     * others; there only for such rows: a possible typo stands in the row of the finding on the value it is close to, so
+     * a row of type variants or format can have typos, too, and only a value without another finding of the same suggestion
+     * gives a row of type similar; nb_visits and nb_conversions count them, score_gain does not), contexts (campaign name, source and medium where
+     * the values occur), new (1: not in the previous period; a typo that joins a row that was there before does not make
+     * it new), accept (the values an admin can accept with acceptValues, the typos among them: send the typos alone to keep
+     * the finding on the other values), segment (a segment for these visits, for the Visits Log; it names at most 20 values, and the one
      * for a missing value also matches visits Marketing Campaigns Reporting has no values for), conversions_together (the
      * conversions of all values: for a typo hint also those of the more visited value, whose visits nb_visits does not
      * count), and for a single period,
@@ -125,7 +129,8 @@ class API extends \Piwik\Plugin\API
      * yesterday; quiet: 2 to 6 days ago; stopped: 7 days ago or longer, so it is probably corrected already) with last_seen
      * (YYYY-MM-DD, the last day with the value, for a missing value the last day with visits without it; empty when no such
      * day is known in the last 14 days). Both come from Matomo's daily reports of all visits, whatever period or segment is
-     * asked for.
+     * asked for. In a row of another type with typos they are about the values that cost points; typos_arrival (arriving,
+     * quiet, stopped) and typos_last_seen are about the typos.
      * With the plugin Feinwerk Campaign Manager (5.7.0 or newer) also counted_together, for a finding on the campaign name
      * with several values: the campaign under which someone there put all these values together, so Campaign Manager counts
      * them as one; not there when they are not, or not all of them. Matomo's own reports, the score and the points still
@@ -149,8 +154,8 @@ class API extends \Piwik\Plugin\API
      *                     for several periods of the same kind lastN or previousN (then one result per period)
      * @param string|false $segment a Matomo segment definition (URL-encoded) to check only those visits; default false: all visits
      * @param string $findingType only findings of these types, separated by commas: variants, alias, format,
-     *                            unusual_medium, separator, pattern, numeric, incomplete, similar; default '': all
-     *                            findings.
+     *                            unusual_medium, separator, pattern, numeric, incomplete, similar (every row with
+     *                            typos, whatever its type); default '': all findings.
      *                            Another value answers with HTTP 400
      * @param bool $withArrival 1 or true (default): with arrival and last_seen; 0 or false: without them, which reads no
      *                          daily reports. Another value answers with HTTP 400
@@ -173,11 +178,7 @@ class API extends \Piwik\Plugin\API
             $table = ResultTables::findings($result, $arrivals, $counted->of($result->findings), $canWrite ? $counted->offered($result->findings) : []);
             if ($types !== []) {
                 $table->filter(static function (DataTable $table) use ($types): void {
-                    foreach ($table->getRows() as $id => $row) {
-                        if (!in_array((string) $row->getMetadata('type'), $types, true)) {
-                            $table->deleteRow($id);
-                        }
-                    }
+                    ResultTables::keepTypes($table, $types);
                 });
             }
             return $table;

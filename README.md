@@ -116,7 +116,7 @@ and content, which hold free text, it is a spelling that is in use. Rows without
 | Outside the pattern | A campaign name that does not match the pattern of your convention. | Rename it to fit the pattern |
 | Missing value | Campaign visits without a campaign name, source or medium (with Marketing Campaigns Reporting). | Add the missing parameter to the links |
 | Number only | A campaign name without letters, such as "12345", "2026-11" or an ad platform's campaign ID. It says nothing in your reports. Where the pattern for campaign names allows only IDs (no names such as summer-sale), the pattern decides instead: a number that matches it is intended. The check can also be switched off in the settings for all websites. | Use a readable campaign name (admins can also mark it as correct; where all campaign names of the website are IDs, Campaign Score offers the pattern for IDs in one click; where readable names are in use too, it offers to mark all campaign names of digits only as correct) |
-| Possible typo | Two values with the same words except one longer word (six letters or more, in a value of eight or more) with one letter wrong, missing or too many, or two neighbours swapped, such as "newsleter-november" and "newsletter-november", when the more visited one leads to a clean value. Values that differ in a short word, such as a month, a language or a variant ("sale-de" and "sale-fr"), are different campaigns. A hint only: it does not lower the score. | The more visited value |
+| Possible typo | Two values with the same words except one longer word (six letters or more, in a value of eight or more) with one letter wrong, missing or too many, or two neighbours swapped, such as "newsleter-november" and "newsletter-november", when the more visited one leads to a clean value. Values that differ in a short word, such as a month, a language or a variant ("sale-de" and "sale-fr"), are different campaigns. A hint only: it does not lower the score. It stands in the row of the finding on the more visited value where there is one with the same suggestion, such as its spelling variants. | The more visited value |
 
 With Feinwerk Campaign Manager 5.7.0 or newer, a finding on the campaign name says when someone has put all its spellings
 together as one campaign there. The score and the points stay as they are: Matomo's own reports still tell the spellings
@@ -135,8 +135,9 @@ suggestion:
 - *Visits log* (Matomo's segmented visitor log) shows the visits with exactly these values, so you find the links that
   produce them.
 - *Mark as correct* (admins of the website): the value counts as clean from now on and no longer appears as a finding.
-  Matomo asks for confirmation first. These values are listed in the website settings under *Campaign values marked as
-  correct*, where you can remove them (at most 500 per website). Such a value counts as clean in every field.
+  Matomo asks for confirmation first; in a row with a possible typo beside other spellings, about the possible typo
+  before the others. These values are listed in the website settings under *Campaign values marked as correct*, where you
+  can remove them and add others (at most 500 per website). Such a value counts as clean in every field.
 - *Add to usual mediums* (admins, for an unusual medium): the medium counts as usual for the website from now on, in its
   clean spelling (Facebook Ads becomes facebook-ads). It is listed in the website settings under *Additional usual
   campaign mediums*.
@@ -275,14 +276,18 @@ switch the aliases off.
   spelling variants), `nb_visits`, `nb_conversions` (all goals and orders of these visits), `score_gain` (the score
   points the finding costs, up to four decimals), `type` (`variants`, `alias`, `format`, `unusual_medium`, `separator`,
   `pattern`, `numeric`, `incomplete`, `similar`), `field` (`name`, `keyword`, `source`, `medium`, `content`, `group`,
-  `placement`), `suggestion`, `values` (the visits per spelling), `conversions_together` (of all these values; for a
+  `placement`), `suggestion`, `values` (the visits per spelling), `typos` (those of the values that may be typos of the
+  others: they stand in the row of the finding on the value they are close to, whatever its type, and only without one
+  that suggests the same spelling in a row of type `similar`; `nb_visits` and `nb_conversions` count them, `score_gain` does not; one that joins a row
+  does not make it `new`), `conversions_together` (of all these values; for a
   typo hint also of the more visited one), `contexts` (where the values occur), `new`, `arrival` and `last_seen` (for
   name, source and medium: whether the value still arrives: `arriving`, `quiet` or `stopped`, and the last day with it,
-  from Matomo's daily reports of the last 14 days; `withArrival=0` leaves them out), `accept` (the values an admin can
-  mark as correct with `acceptValues`), `counted_together` (with Feinwerk Campaign Manager 5.7.0 or newer: the campaign
+  from Matomo's daily reports of the last 14 days; `withArrival=0` leaves them out; in a row of another type with `typos`
+  they are about the values that cost points, `typos_arrival` and `typos_last_seen` are about the typos), `accept` (the values an admin can
+  mark as correct with `acceptValues`, the `typos` among them), `counted_together` (with Feinwerk Campaign Manager 5.7.0 or newer: the campaign
   under which someone there put all these spellings together), `can_count_together` (1 for users with write access where
   spellings that differ only in spaces, hyphens, underscores or dots or in one letter can still be put together there: its
-  `getQualityIssues` suggests the campaign, `addCampaignSpellings` adds the others) and `segment`. `findingType` filters by type (comma separated). A comparison of
+  `getQualityIssues` suggests the campaign, `addCampaignSpellings` adds the others) and `segment`. `findingType` filters by type (comma separated; `similar`: every row with `typos`). A comparison of
   periods or segments (`compare=1`) is ignored: the findings of the period requested only.
 - `FeinwerkCampaignScore.getCorrections`: one row per value to fix with field, type, visits and suggestion.
 - `FeinwerkCampaignScore.getConvention`: the clean values as a starting convention (format

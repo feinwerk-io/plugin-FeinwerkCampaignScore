@@ -50,10 +50,8 @@ final class ConventionExport
     {
         $replace = [];
         foreach ($result->findings as $finding) {
-            if (in_array($finding->type, [Finding::VARIANTS, Finding::SIMILAR], true)) {
-                foreach ($finding->valuesToFix() as $value) {
-                    $replace[$finding->field][$value] = true;
-                }
+            foreach ($finding->type === Finding::VARIANTS ? $finding->valuesToChange() : $finding->typos() as $value) {
+                $replace[$finding->field][$value] = true;
             }
         }
 

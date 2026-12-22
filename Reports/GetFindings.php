@@ -162,9 +162,11 @@ class GetFindings extends Report
             $view->config->custom_parameters['findingType'] = implode(',', $types);
         }
         $idNames = [];
-        $counts = self::typeCounts($idNames);
+        $total = 0;
+        $counts = self::typeCounts($idNames, $total);
         $view->config->show_header_message = FindingTexts::filter(
             $counts,
+            $total,
             $types,
             [Piwik::class, 'translate'],
             static function ($number): string {
@@ -248,8 +250,10 @@ class GetFindings extends Report
             foreach ($table->getRows() as $row) {
                 $type = (string) $row->getMetadata('type');
                 $values = $row->getMetadata('values');
-                $row->setColumn('label', FindingTexts::value($type, (string) $row->getColumn('label'), is_array($values) ? $values : [], $translate, $formatNumber));
-                $row->setColumn('type', FindingTexts::type($type, $translate));
+                $typos = $row->getMetadata('typos');
+                $row->setColumn('label', FindingTexts::value($type, (string) $row->getColumn('label'), is_array($values) ? $values : [], $translate, $formatNumber, $typos));
+                $typosToCheck = FindingTexts::typosToCheck($row->getMetadata(), $translate);
+                $row->setColumn('type', FindingTexts::type($type, $translate, $typosToCheck === '' ? $typos : null));
                 $row->setColumn('field', FindingTexts::field((string) $row->getMetadata('field'), $translate));
                 $row->setColumn('suggestion', (string) $row->getMetadata('suggestion'));
                 // one decimal here (the API has four); Matomo formats the metric after these filters: the sign as the
@@ -334,7 +338,8 @@ class GetFindings extends Report
                 }
                 // spelling variants as chips with their visits; the plain label stays for screen readers
                 if (is_array($values) && count($values) > 1) {
-                    $prefix .= FindingTexts::chips($values, (string) $row->getMetadata('suggestion'), $formatNumber);
+                    $prefix .= FindingTexts::chips($values, (string) $row->getMetadata('suggestion'), $formatNumber, $typos,
+                        Piwik::translate('FeinwerkCampaignScore_TypoChipTitle'));
                 }
                 if ($prefix !== '') {
                     $row->setMetadata('html_label_prefix', $prefix);
@@ -342,19 +347,21 @@ class GetFindings extends Report
                 $suffix = '<span class="fwcs-context fwcs-context--kind">'
                     . htmlspecialchars((string) $row->getColumn('type') . ' · ' . (string) $row->getColumn('field'), ENT_QUOTES)
                     . FindingTexts::arrivalHtml($type, (string) $row->getMetadata('arrival'), (string) $row->getMetadata('last_seen'), $translate)
+                    . FindingTexts::togetherHtml($typosToCheck)
+                    // several spellings: what the campaign brought in all of them, which Matomo's report shows split
+                    . FindingTexts::togetherHtml(FindingTexts::together(
+                        is_array($values) ? $values : [],
+                        (int) $row->getMetadata('conversions_together'),
+                        $translate,
+                        $formatNumber
+                    ))
                     . '</span>';
-                // several spellings: what the campaign brought in all of them, which Matomo's report shows split, and
-                // whether Campaign Manager counts them as one already
+                // and whether Campaign Manager counts them as one already
                 $campaign = (string) $row->getMetadata('counted_together');
                 $open = (bool) $row->getMetadata('can_count_together');
                 $groupUrl = $qualityUrl !== '' && is_array($values) && ($open || $campaign !== '')
                     ? CountedTogether::forSite($idSite)->groupUrl($qualityUrl, $values, (string) $row->getMetadata('suggestion'), $campaign) : '';
-                $suffix .= FindingTexts::spellingsHtml(
-                    FindingTexts::together(is_array($values) ? $values : [], (int) $row->getMetadata('conversions_together'), $translate, $formatNumber),
-                    $campaign,
-                    $translate,
-                    $groupUrl
-                );
+                $suffix .= FindingTexts::spellingsHtml($campaign, $translate, $groupUrl);
                 // what to do in one place: under the suggestion, on narrow tables (no such column) under the value
                 $link = $open ? FindingTexts::countTogetherLink($groupUrl, $translate) : '';
                 if ($link !== '') {
@@ -504,9 +511,10 @@ class GetFindings extends Report
      *
      * @param list<string> $idNames set to the campaign names of digits only (IDs) of the "Number only" findings, for
      *                              "mark all" (2026-11 or 24/7 are no IDs: their rows keep their own buttons)
+     * @param int $total set to the number of all findings: one with a possible typo in its row counts for two types
      * @return array<string, int>
      */
-    private static function typeCounts(array &$idNames = []): array
+    private static function typeCounts(array &$idNames = [], int &$total = 0): array
     {
         try {
             $period = Common::getRequestVar('period', '', 'string');
@@ -526,15 +534,13 @@ class GetFindings extends Report
             if (!$table instanceof DataTable) {
                 return [];
             }
-            $counts = [];
             $rows = [];
             foreach ($table->getRows() as $row) {
-                $type = (string) $row->getMetadata('type');
-                $counts[$type] = ($counts[$type] ?? 0) + 1;
-                $rows[] = ['type' => $type, 'accept' => $row->getMetadata('accept')];
+                $rows[] = ['type' => (string) $row->getMetadata('type'), 'accept' => $row->getMetadata('accept')];
             }
             $idNames = IdPatternUi::idNames($rows);
-            return $counts;
+            $total = count($rows);
+            return ResultTables::typeCounts($table);
         } catch (\Throwable $e) {
             return [];
         }
