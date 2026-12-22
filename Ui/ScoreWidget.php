@@ -61,7 +61,7 @@ final class ScoreWidget
         $date = Common::getRequestVar('date', 'yesterday', 'string');
         $params = ['idSite' => $idSite, 'period' => $period, 'date' => $date, 'segment' => (string) Request::getRawSegmentFromRequest()];
 
-        $score = self::lastTable(Request::processRequest('FeinwerkCampaignScore.getScore', $params, []));
+        $score = self::lastTable(Request::processRequest('FeinwerkCampaignScore.getScore', $params + ['withArrival' => 0], []));
         $scoreRow = $score ? $score->getFirstRow() : false;
 
         // the widget lists the top findings, but whether all that costs points stopped arriving takes all of them; the
@@ -681,6 +681,7 @@ final class ScoreWidget
                 'period' => $period,
                 'date' => $period === 'range' ? $day : $day . ',' . $day,
                 'segment' => $segment,
+                'withArrival' => 0,
             ], []));
             $row = $table !== null ? $table->getFirstRow() : false;
             if (!$row || (int) $row->getColumn('checked_visits') <= 0 || !is_numeric($row->getColumn('score'))) {

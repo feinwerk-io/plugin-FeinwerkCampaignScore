@@ -389,6 +389,11 @@
 }
 
 /* Matomo keeps a label on one clipped line; the findings show the context on a second line */
+/* Matomo makes the box with a row's icons as tall as the row (inline): it would cover the ends of the lines below */
+.fwcs-findings table.dataTable .dataTableRowActions {
+    height: auto !important;
+}
+
 .fwcs-findings table.dataTable td.label {
     white-space: normal;
 }

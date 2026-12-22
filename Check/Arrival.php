@@ -133,6 +133,33 @@ final class Arrival
         return ($points > 0 ? 0 : 2) + (self::hasStopped($state) ? 1 : 0);
     }
 
+    /**
+     * How many findings cost points and how many of those are still open: their value arrives, or it alone is not known
+     * (the findings order() puts first). Null where nothing is known about any of them (no campaign visits lately, or the
+     * daily reports could not be read): "all open" would be made up.
+     *
+     * @param list<Finding> $findings
+     * @param array<string, array{state: string, last_seen: string}> $arrivals
+     * @return array{points: int, open: int}|null
+     */
+    public static function counts(array $findings, array $arrivals): ?array
+    {
+        $counts = ['points' => 0, 'open' => 0];
+        $known = false;
+        foreach ($findings as $finding) {
+            $state = $arrivals[$finding->key()]['state'] ?? '';
+            // rounded as the API gives the points, so its rows and these counts agree
+            $place = self::place(round($finding->scoreGain, 4), $state);
+            if ($place >= 2) {
+                continue;
+            }
+            $known = $known || $state !== '';
+            $counts['points']++;
+            $counts['open'] += $place === 0 ? 1 : 0;
+        }
+        return $counts['points'] === 0 || $known ? $counts : null;
+    }
+
     public static function hasStopped(string $state): bool
     {
         return $state === self::STOPPED;

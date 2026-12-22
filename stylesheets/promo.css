@@ -109,7 +109,7 @@
     text-overflow: ellipsis;
 }
 
-/* the free trial at the start of the sentence, its price small beside it */
+/* the free trial before the sentence (for admins after it), its price small beside it */
 .fwpromo-line__text b {
     font-weight: 600;
 }
@@ -245,7 +245,7 @@
     color: var(--theme-color-text-light, #444);
 }
 
-/* the free trial of a paid plugin, the price small beside it */
+/* the free trial of a paid plugin, the price small beside it, whole on the next line where there is no room */
 .fwpromo-box p.fwpromo-box__trial {
     margin: 0 0 6px;
     padding: 0;
@@ -253,11 +253,14 @@
 }
 
 .fwpromo-box__trial b {
+    margin-right: 4px;
     font-weight: 600;
 }
 
-.fwpromo-box__trial small {
-    margin-left: 4px;
+/* outranks the indent of older kit copies on the same page */
+.fwpromo-box p.fwpromo-box__trial small {
+    display: inline-block;
+    margin-left: 0;
     color: var(--theme-color-text-lighter, #646464);
     font-size: 12px;
 }

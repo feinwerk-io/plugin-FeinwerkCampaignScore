@@ -119,6 +119,16 @@ final class PaidPluginCatalog
     }
 
     /**
+     * The description of a plugin of the list in the viewer's language, '' for any other plugin.
+     *
+     * @param callable(string): string $translate
+     */
+    public static function text(string $slug, callable $translate): string
+    {
+        return isset(self::PLUGINS[$slug]) ? (string) $translate('FeinwerkCampaignScore_PaidPlugin' . self::PLUGINS[$slug][0] . 'Text') : '';
+    }
+
+    /**
      * @param callable(string): string $translate
      * @return array<string, string>
      */
@@ -127,7 +137,7 @@ final class PaidPluginCatalog
         return [
             'slug' => $slug,
             'name' => (string) $translate('FeinwerkCampaignScore_PaidPlugin' . $stem . 'Name'),
-            'description' => (string) $translate('FeinwerkCampaignScore_PaidPlugin' . $stem . 'Text'),
+            'description' => self::text($slug, $translate),
             'price' => '',
             'image' => '',
             'storeUrl' => self::storeUrl($slug, $language),

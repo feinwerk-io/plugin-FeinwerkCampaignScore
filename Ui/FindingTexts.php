@@ -254,6 +254,28 @@ final class FindingTexts
     }
 
     /**
+     * The lines on several spellings as HTML: what the campaign brought in all of them (together()) and, where Campaign
+     * Manager counts all of them as one campaign, that it does while Matomo's reports do not; why correcting the links
+     * stays worthwhile is its title. '' without both.
+     *
+     * @param string $campaign the campaign they count as in Campaign Manager, '' for none
+     * @param callable(string, array=): string $translate
+     */
+    public static function spellingsHtml(string $together, string $campaign, callable $translate): string
+    {
+        $escape = static function (string $text): string {
+            return htmlspecialchars($text, ENT_QUOTES, 'UTF-8');
+        };
+        $html = $together !== '' ? '<span class="fwcs-context">' . $escape($together) . '</span>' : '';
+        if ($campaign !== '') {
+            $html .= '<span class="fwcs-context"><span title="' . $escape($translate('FeinwerkCampaignScore_CountedAsOneTitle')) . '">'
+                . $escape($translate('FeinwerkCampaignScore_CountedAsOne')) . '</span></span>';
+        }
+
+        return $html;
+    }
+
+    /**
      * The filter above the findings table: "All" and one chip per type present, each with its count; the active one
      * pressed (javascripts/findings.js reloads the table with the parameter findingType). '' with fewer than two types.
      *

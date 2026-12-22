@@ -84,7 +84,10 @@ with a button that leads to them. Where none of the values that cost points in t
 last 7 days, for example in a past month, the card and the dashboard widget say so. The findings follow the score card; below them,
 **Campaign Score over time** shows the score as a graph. *Send me the
 Campaign Score every week by email* creates a Matomo email report with the score and the findings; when the score fell
-by 5 points or more, the email opens with that news and marks the new findings.
+by 5 points or more, the email opens with that news and marks the new findings. The line "Still to fix" gives the findings
+that cost points and whose value still arrives or may still arrive, for example "2 of 5" ("0 of 5": none of these
+findings arrives any more); it is missing on a website
+without campaign visits in the last 7 days.
 
 **Did the correction work?** Each finding about a campaign name, source or medium says whether its value still arrives:
 "still arriving" (seen today or yesterday), "last seen Nov 16, 2026", "not since Nov 9, 2026" (not in the last seven
@@ -115,6 +118,10 @@ and content, which hold free text, it is a spelling that is in use. Rows without
 | Missing value | Campaign visits without a campaign name, source or medium (with Marketing Campaigns Reporting). | Add the missing parameter to the links |
 | Number only | A campaign name without letters, such as "12345", "2026-11" or an ad platform's campaign ID. It says nothing in your reports. Where the pattern for campaign names allows only IDs (no names such as summer-sale), the pattern decides instead: a number that matches it is intended. The check can also be switched off in the settings for all websites. | Use a readable campaign name (admins can also mark it as correct; where all campaign names of the website are IDs, Campaign Score offers the pattern for IDs in one click; where readable names are in use too, it offers to mark all campaign names of digits only as correct) |
 | Possible typo | Two values with the same words except one longer word (six letters or more, in a value of eight or more) with one letter wrong, missing or too many, or two neighbours swapped, such as "newsleter-november" and "newsletter-november", when the more visited one leads to a clean value. Values that differ in a short word, such as a month, a language or a variant ("sale-de" and "sale-fr"), are different campaigns. A hint only: it does not lower the score. | The more visited value |
+
+With Feinwerk Campaign Manager 5.7.0 or newer, a finding on the campaign name says when someone has put all its spellings
+together as one campaign there. The score and the points stay as they are: Matomo's own reports still tell the spellings
+apart, so correcting the links stays worthwhile.
 
 Campaign keywords (`utm_term`, `mtm_kwd`) and content are only checked for spelling variants: they often hold search
 terms or ad texts with spaces. With Marketing Campaigns Reporting, campaign group and placement are checked as well.
@@ -257,7 +264,9 @@ switch the aliases off.
   (`previous_score`, for a single period) and the basis (`clean_visits`, `checked_visits`, `campaign_visits`,
   `unchecked_visits`), `with_source_medium`, the clean share of each field (`score_name`, `score_source`,
   `score_medium`), the number of `findings` and the findings fixed since the previous period (`fixed_findings`) and the
-  new ones (`new_findings`). For several periods (as in the score over
+  new ones (`new_findings`); for a single period also the findings that cost points (`point_findings`) and those of them
+  that are still to be fixed (`open_findings`: all but the ones whose value stopped arriving); where findings cost
+  points, both are missing on a website without campaign visits in the last 7 days, and always with `withArrival=0`. For several periods (as in the score over
   time) each period has the score and its basis, without `findings`: they are read for the score only, a few periods at
   a time.
 - `FeinwerkCampaignScore.getFindings`: one row per finding, the most score points first, with `label` (the value or the
@@ -268,7 +277,8 @@ switch the aliases off.
   typo hint also of the more visited one), `contexts` (where the values occur), `new`, `arrival` and `last_seen` (for
   name, source and medium: whether the value still arrives: `arriving`, `quiet` or `stopped`, and the last day with it,
   from Matomo's daily reports of the last 14 days; `withArrival=0` leaves them out), `accept` (the values an admin can
-  mark as correct with `acceptValues`) and `segment`. `findingType` filters by type (comma separated). A comparison of
+  mark as correct with `acceptValues`), `counted_together` (with Feinwerk Campaign Manager 5.7.0 or newer: the campaign
+  under which someone there put all these spellings together) and `segment`. `findingType` filters by type (comma separated). A comparison of
   periods or segments (`compare=1`) is ignored: the findings of the period requested only.
 - `FeinwerkCampaignScore.getCorrections`: one row per value to fix with field, type, visits and suggestion.
 - `FeinwerkCampaignScore.getConvention`: the clean values as a starting convention (format
