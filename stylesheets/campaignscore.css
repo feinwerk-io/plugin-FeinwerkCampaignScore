@@ -1258,6 +1258,11 @@ body:has(.fwcs-card:not(.fwcs-card--widget) .fwcs-idpattern--accepted-card) .fwc
     display: none;
 }
 
+/* a state that does not fit behind the problem and field moves to the next line as a whole (narrow tables: a line of its own, below) */
+.fwcs-findings .fwcs-arrival {
+    display: inline-block;
+}
+
 @media (max-width: 600px) {
     .fwcs-findings table.dataTable th:nth-child(2),
     .fwcs-findings table.dataTable tr:not(.subDataTableContainer) td.column:nth-child(2) {
@@ -1272,6 +1277,15 @@ body:has(.fwcs-card:not(.fwcs-card--widget) .fwcs-idpattern--accepted-card) .fwc
     }
 
     .fwcs-fix-inline:empty {
+        display: none;
+    }
+
+    /* "no longer arriving" on a line of its own, so it does not break in the middle */
+    .fwcs-findings .fwcs-arrival--stopped {
+        display: block;
+    }
+
+    .fwcs-findings .fwcs-arrival__dot {
         display: none;
     }
 
@@ -1332,6 +1346,14 @@ body:has(.fwcs-card:not(.fwcs-card--widget) .fwcs-idpattern--accepted-card) .fwc
 }
 
 .fwcs-findings.fwcs-findings--narrow .fwcs-fix-inline:empty {
+    display: none;
+}
+
+.fwcs-findings.fwcs-findings--narrow .fwcs-arrival--stopped {
+    display: block;
+}
+
+.fwcs-findings.fwcs-findings--narrow .fwcs-arrival__dot {
     display: none;
 }
 

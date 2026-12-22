@@ -19,7 +19,7 @@
 .fwpromo-line[data-fwpromo-ready] {
     display: flex;
     flex-wrap: nowrap;
-    align-items: baseline;
+    align-items: center;
     gap: 6px;
     margin: 2px 0 6px;
     font-size: 12px;
@@ -107,6 +107,15 @@
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
+}
+
+/* the free trial at the start of the sentence, its price small beside it */
+.fwpromo-line__text b {
+    font-weight: 600;
+}
+
+.fwpromo-line__text small.fwpromo-line__trial-price {
+    font-size: 11px;
 }
 
 .fwpromo-line__link {
@@ -234,6 +243,23 @@
 .fwpromo-box p.fwpromo-box__text {
     margin-bottom: 6px;
     color: var(--theme-color-text-light, #444);
+}
+
+/* the free trial of a paid plugin, the price small beside it */
+.fwpromo-box p.fwpromo-box__trial {
+    margin: 0 0 6px;
+    padding: 0;
+    color: var(--theme-color-text, #212121);
+}
+
+.fwpromo-box__trial b {
+    font-weight: 600;
+}
+
+.fwpromo-box__trial small {
+    margin-left: 4px;
+    color: var(--theme-color-text-lighter, #646464);
+    font-size: 12px;
 }
 
 .fwpromo-box__dismiss {

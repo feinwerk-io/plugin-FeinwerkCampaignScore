@@ -44,7 +44,7 @@
                         <button type="button" class="fwcs-show-findings fwcs-row-btn"{% if nextStepId|default %} aria-describedby="{{ nextStepId }}"{% endif %} data-label="{{ 'FeinwerkCampaignScore_FindingsReport'|translate }}" data-rows="{{ nextStepRows|default(3) }}">{{ 'FeinwerkCampaignScore_CardNextStepShow'|translate }}</button></p>
                 {% endif %}
                 {# where all that costs points stopped arriving: that there is no next step (Ui/ScoreCard::stoppedNote) #}
-                {% if stoppedNote|default %}<p class="fwcs-idpattern fwcs-idpattern--next"><span class="fwcs-idpattern__answer">{{ stoppedNote }}</span></p>{% endif %}
+                {% if stoppedNote|default and not asDashboardWidget %}<p class="fwcs-idpattern fwcs-idpattern--next"><span class="fwcs-idpattern__answer">{{ stoppedNote }}</span></p>{% endif %}
                 {% if card.lostPoints is not empty and not asDashboardWidget %}
                     {# where the missing points are, per field, in the unit of the Points column #}
                     <div class="fwcs-lost">
@@ -115,6 +115,8 @@
         </div>
         {% if card.topPoints %}<div class="fwcs-card__meta fwcs-card__top-points{% if shortens %} fwcs-card__if-wide{% endif %}">{{ card.topPoints }}</div>{% endif %}
         {% if pointsOne %}<div class="fwcs-card__meta fwcs-card__top-points fwcs-card__if-narrow">{{ pointsOne }}</div>{% endif %}
+        {# nothing to gain where all that costs points stopped arriving: the sentence in the place of the points #}
+        {% if stoppedNote|default %}<div class="fwcs-card__meta fwcs-card__top-points">{{ stoppedNote }}</div>{% endif %}
         {% if card.problems is empty %}
             <div class="fwcs-card__meta">{{ 'FeinwerkCampaignScore_NoProblems'|translate }}</div>
         {% else %}

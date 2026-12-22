@@ -215,8 +215,10 @@ final class FindingTexts
         }
         $stopped = Arrival::hasStopped($state);
 
-        // the dot stays at the end of a line, never at the start of the next
-        return "\u{00A0}" . '· <span class="fwcs-arrival' . ($stopped ? ' fwcs-arrival--stopped' : '') . '" title="'
+        // the dot stays at the end of a line, never at the start of the next; in a narrow table, where the state gets a
+        // line of its own, it goes (stylesheets). Its space stands inside its element: Matomo's table cells drop white
+        // space between two tags
+        return ($stopped ? '<span class="fwcs-arrival__dot">&nbsp;· </span>' : "\u{00A0}" . '· ') . '<span class="fwcs-arrival' . ($stopped ? ' fwcs-arrival--stopped' : '') . '" title="'
             . htmlspecialchars($translate('FeinwerkCampaignScore_ArrivalTitle', [Arrival::DAYS]), ENT_QUOTES, 'UTF-8') . '">'
             . ($stopped ? '<span aria-hidden="true">&#10003;</span>&nbsp;' : '') . htmlspecialchars($text, ENT_QUOTES, 'UTF-8') . '</span>';
     }

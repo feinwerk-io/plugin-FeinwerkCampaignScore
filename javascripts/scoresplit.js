@@ -100,3 +100,34 @@
         listen();
     }
 })();
+
+/*
+ * After a mouse click on a banner's x the kit moves the focus to the next control after the place, often a heading, and
+ * Matomo frames it with dots. Whoever closes with the mouse needs no frame; after the keyboard it stays. The kit answers
+ * the click at the window, so this listens there too and looks once the focus has moved, before the page is painted.
+ */
+(function () {
+    'use strict';
+
+    // no outline while the element has the focus (stylesheets/campaignscore.css)
+    var QUIET = 'fwcs-focus-target';
+
+    window.addEventListener('click', function (event) {
+        var button = event.target && event.target.closest ? event.target.closest('.fwcs-banner__close') : null;
+        // a key press on the x has no click count
+        if (!button || !event.detail || !window.requestAnimationFrame) {
+            return;
+        }
+        window.requestAnimationFrame(function () {
+            var target = document.activeElement;
+            if (!target || target === document.body || target === button || target.classList.contains(QUIET)) {
+                return;
+            }
+            target.classList.add(QUIET);
+            target.addEventListener('blur', function quiet() {
+                target.removeEventListener('blur', quiet);
+                target.classList.remove(QUIET);
+            });
+        });
+    }, true);
+})();

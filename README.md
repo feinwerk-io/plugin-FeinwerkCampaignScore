@@ -81,7 +81,7 @@ Campaigns Reporting, a bar for campaign name, source and medium that shows where
 counts the findings fixed since the previous period: those whose values have no visits any more while the clean
 spelling is in use. Without the bars per field, the card names the next step: what fixing the top 3 findings brings,
 with a button that leads to them. Where none of the values that cost points in the period shown has arrived in the
-last 7 days, for example in a past month, the card says so. The findings follow the score card; below them,
+last 7 days, for example in a past month, the card and the dashboard widget say so. The findings follow the score card; below them,
 **Campaign Score over time** shows the score as a graph. *Send me the
 Campaign Score every week by email* creates a Matomo email report with the score and the findings; when the score fell
 by 5 points or more, the email opens with that news and marks the new findings.
@@ -146,7 +146,8 @@ suggestion:
   30 minutes.
 
 **Dashboard widgets:** under **Dashboard → Add a widget → Acquisition** you find *Campaign Score* (the score, the three
-largest problems with their fix or, while the value still arrives, what to do, and a link to the full report) and *Campaign Score over time*. Users
+largest problems with their fix or, while the value still arrives, what to do, a sentence where nothing that costs points
+arrives any more, and a link to the full report) and *Campaign Score over time*. Users
 with access to more than one website also get **Campaign Score of all websites**, a table with the score, campaign
 visits and findings of every website for the selected day, week, month or year, at the end of the report page and as a
 dashboard widget. With more than ten websites it loads on a click, with more than 100 it shows the 100 websites with
@@ -377,12 +378,14 @@ results, email reports or embedded widgets. You see at most one tip per place an
   the paid Feinwerk plugins this Matomo does not have yet follow in the same place, one at a time, and each "×" again
   empties the place for 30 days. Super users open them in the Feinwerk Plugins screen of their Matomo
   (Feinwerk Marketplace Connector 5.5.0 or newer); admins, and everyone without the connector, get the plugin's page on
-  plugins.feinwerk.io in a new tab. Without the connector the plugin uses a list it ships itself (no prices, nothing
+  plugins.feinwerk.io in a new tab. Where a free trial of the plugin can start in your Matomo, the tip names it
+  (connector 5.16.0 or newer). Without the connector the plugin uses a list it ships itself (no prices, nothing
   loaded),
 - one link to Feinwerk Campaigns under the findings of Campaign Score,
 - one small card in the dashboard widget Campaign Score,
 - one banner on the start page of Matomo's administration,
-- one box at the end of the Campaigns, Ecommerce overview and Goals overview reports.
+- one box at the end of the Campaigns, Ecommerce overview and Goals overview reports. Where a free trial of the plugin it
+  names can start in your Matomo, the box says so and takes super users to the Feinwerk Plugins screen.
 
 A tip for a Feinwerk plugin you already have installed is not shown. "×" hides a tip for 30 days in your browser. The
 tips are part of the plugin: nothing is loaded from outside and nothing is sent. Links open feinwerk.io pages in a new

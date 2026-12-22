@@ -6,6 +6,7 @@
  * variables: the 5.x line allows Matomo 5.0).
  */
 .fwcs-feedback {
+    position: relative;
     display: flex;
     flex-wrap: nowrap;
     align-items: center;
@@ -23,6 +24,29 @@
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
+}
+
+/* the short question, only in a very narrow row (is-narrow, javascripts/feedback.js) */
+.fwcs-feedback__short {
+    display: none;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.fwcs-feedback.is-narrow:not(.is-voted) .fwcs-feedback__short {
+    display: inline;
+}
+
+/* there the whole question and the word "Support" stay for screen readers only */
+.fwcs-feedback.is-narrow .fwcs-feedback__question,
+.fwcs-feedback.is-narrow .fwcs-feedback__word {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
 }
 
 .fwcs-feedback__thumb {
