@@ -3,6 +3,18 @@
  * Plain CSS without Matomo's LESS variables (Matomo 5.0 to 6.x); Matomo's CSS variables with fallbacks, a dark variant
  * for [data-theme-mode="dark"] and for "auto" with a dark system setting.
  */
+
+/* Matomo's focus colour has about 3:1 on dark surfaces, this one more than 6:1 */
+[data-theme-mode="dark"] {
+    --fw-focus-ring: #8fc0f5;
+}
+
+@media (prefers-color-scheme: dark) {
+    [data-theme-mode="auto"] {
+        --fw-focus-ring: #8fc0f5;
+    }
+}
+
 .fwpromo-card {
     --fwpromo-card-accent: #0e7c7b;
     --fwpromo-card-tint: rgba(14, 124, 123, .08);
@@ -109,7 +121,7 @@
 }
 
 .fwpromo-card .fwpromo-card__close:focus-visible {
-    outline: 2px solid var(--theme-color-focus-ring, #0969da);
+    outline: 2px solid var(--fw-focus-ring, var(--theme-color-focus-ring, #0969da));
     outline-offset: 1px;
 }
 

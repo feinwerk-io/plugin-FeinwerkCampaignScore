@@ -2,13 +2,15 @@
    borderless thumbs, quiet support link with a help icon. A long question ends with an ellipsis, the line never wraps. Where
    only a scrap of it would be left (four dashboard columns), a short question takes its place and the support link shows
    its icon only (is-narrow, set by the script); screen readers keep the whole question and the word. After a
-   vote the thanks replaces question and thumbs in the same line. feedback = FeedbackBar::variables() {topic, question, idSite, enabled, supportUrl, version};
+   vote the thanks replaces question and thumbs in the same line; after a thumb down it ends with the link to the support
+   (data-thanks-link), which replaces the support link beside it. feedback = FeedbackBar::variables() {topic, question, idSite, enabled, supportUrl, version};
    the behaviour is in javascripts/feedback.js (the vote goes through the API method sendFeedback, the Matomo server
    sends it, never the browser). #}
 <div class="fwcs-feedback" data-topic="{{ feedback.topic }}" data-id-site="{{ feedback.idSite }}"
      data-version="{{ feedback.version }}"
      data-thanks-up="{{ 'FeinwerkCampaignScore_FeedbackThanks'|translate }}"
-     data-thanks-down="{{ 'FeinwerkCampaignScore_FeedbackThanksDown'|translate }}">
+     data-thanks-down="{{ 'FeinwerkCampaignScore_FeedbackThanksDown'|translate }}"
+     data-thanks-link="{{ 'FeinwerkCampaignScore_FeedbackThanksDownLink'|translate }}">
     {% if feedback.enabled %}
         <span class="fwcs-feedback__question" title="{{ feedback.question }}">{{ feedback.question }}</span>
         <span class="fwcs-feedback__short" title="{{ feedback.question }}" aria-hidden="true">{{ 'FeinwerkCampaignScore_FeedbackQuestionShort'|translate }}</span>

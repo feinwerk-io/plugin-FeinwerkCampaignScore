@@ -5,10 +5,10 @@
  */
 
 /*
- * Row action "Mark as correct" in the findings table of Campaign Score: admins of the website mark the values of a
+ * The buttons "Mark as correct" and "Not a typo" in the findings table of Campaign Score: admins of the website mark the values of a
  * finding as correct (API method acceptValues, website setting "Campaign values marked as correct"); they then count as clean.
- * The visible button of an unusual medium adds it to the website's usual mediums instead (API addUsualMediums). Shown
- * only where the report says so (custom parameter fwcs_can_accept) and for rows with values (row metadata "accept").
+ * The visible button of an unusual medium adds it to the website's usual mediums instead (API addUsualMediums). The
+ * report draws the buttons (Reports/GetFindings.php), the values come with the row (row metadata "accept").
  * The button above the table sets the ID pattern for teams that name campaigns by ID (API useIdPattern), after a
  * confirmation with the score before and after.
  * Plain script without a build, for Matomo 5.0 to 6.x.
@@ -16,12 +16,7 @@
 (function () {
     'use strict';
 
-    if (typeof window.DataTable_RowActions_Registry === 'undefined' || typeof window.DataTable_RowAction === 'undefined') {
-        return;
-    }
-
     var PLUGIN = 'FeinwerkCampaignScore';
-    var NAME = 'FwcsAccept';
 
     function translate(key, args) {
         return typeof window._pk_translate === 'function' ? window._pk_translate(PLUGIN + '_' + key, args || []) : key;
@@ -41,21 +36,22 @@
     }
 
     // what "Mark as correct" offers of a row, each value with its visits. A possible typo beside other spellings is the
-    // guess in the row: it comes first and is ticked alone, else all are ticked. typosOnly: the row's possible typos only
-    function choicesOfRow(tr, typosOnly) {
+    // guess in the row: it comes first and is ticked alone, else all are ticked. note: why they are all there, where the
+    // reason is the same for each
+    function choicesOfRow(tr) {
         var metadata = metadataOfRow(tr);
         var visits = metadata.values || {};
         var typos = (Array.isArray(metadata.typos) ? metadata.typos : []).map(String);
         var isTypo = function (value) {
             return typos.indexOf(value) !== -1;
         };
-        var values = typosOnly ? typos : valuesOfRow(tr).map(String);
+        var values = valuesOfRow(tr).map(String);
         var others = values.filter(function (value) {
             return !isTypo(value);
         });
         var mixed = others.length > 0 && others.length < values.length;
         var notes = metadata.accept_notes || {};
-        return values.filter(isTypo).concat(others).map(function (value) {
+        var choices = values.filter(isTypo).concat(others).map(function (value) {
             return {
                 value: value,
                 visits: Object.prototype.hasOwnProperty.call(visits, value) ? visits[value] : null,
@@ -63,6 +59,8 @@
                 checked: !mixed || isTypo(value)
             };
         });
+        choices.note = String(notes[''] || '');
+        return choices;
     }
 
     function decode(text) {
@@ -74,13 +72,6 @@
             return String(text);
         }
     }
-
-    function AcceptAction(dataTable) {
-        this.dataTable = dataTable;
-        this.trEventName = 'fwcsAcceptRowAction';
-    }
-
-    AcceptAction.prototype = new window.DataTable_RowAction();
 
     // one request at a time (a second click while the first runs does nothing)
     var busy = false;
@@ -215,21 +206,29 @@
             old.parentNode.removeChild(old);
         });
         var anchor = heading;
-        if (choices) {
-            anchor = choiceList(choices, heading.id);
-            heading.parentNode.insertBefore(anchor, heading.nextSibling);
-        }
         var ids = [];
-        parts.forEach(function (part, i) {
+        var below = function (element) {
+            anchor.parentNode.insertBefore(element, anchor.nextSibling);
+            anchor = element;
+        };
+        var addText = function (text, name, id) {
             var p = document.createElement('p');
-            p.textContent = part.text;
-            p.id = className + '-text-' + i;
-            if (part.className) {
-                p.className = part.className;
+            p.textContent = text;
+            p.id = className + id;
+            if (name) {
+                p.className = name;
             }
-            anchor.parentNode.insertBefore(p, anchor.nextSibling);
-            anchor = p;
+            below(p);
             ids.push(p.id);
+        };
+        if (choices) {
+            if (choices.note) {
+                addText(choices.note, 'fwcs-choices__all', '-note');
+            }
+            below(choiceList(choices, heading.id));
+        }
+        parts.forEach(function (part, i) {
+            addText(part.text, part.className, '-text-' + i);
         });
         var options = {onCloseEnd: restoreFocus};
         if (choices) {
@@ -267,19 +266,13 @@
         dialog('fwcs-accept-error', message || translate(failedKey || 'AcceptFailed'), [['yes', translateCore('General_Ok')]], {});
     }
 
-    AcceptAction.prototype.trigger = function (tr) {
-        acceptRow(tr);
-    };
-
     // one value: whether it is correct; several: which of them are
-    function acceptRow(tr, typosOnly) {
-        var choices = choicesOfRow(tr, typosOnly);
+    function acceptRow(tr) {
+        var choices = choicesOfRow(tr);
         if (!choices.length || busy) {
             return;
         }
-        // Matomo's row action passes the row as a jQuery object, the visible button as an element
-        var row = tr && tr.jquery ? tr[0] : tr;
-        openerRow = row && row.nodeType === 1 ? row : null;
+        openerRow = tr;
         opener = openerRow && document.activeElement && openerRow.contains(document.activeElement) ? document.activeElement : null;
         var ticked = function () {
             return choices.filter(function (choice) {
@@ -301,15 +294,6 @@
     }
 
     // an unusual medium that is right for this website: into its additional usual mediums (API addUsualMediums)
-    function hasUsualMedium(tr) {
-        try {
-            var metadata = JSON.parse($(tr).attr('data-row-metadata') || '{}');
-            return Array.isArray(metadata.usual_medium) && metadata.usual_medium.length > 0;
-        } catch (e) {
-            return false;
-        }
-    }
-
     function usualMediumOfRow(tr) {
         try {
             var metadata = JSON.parse($(tr).attr('data-row-metadata') || '{}');
@@ -325,8 +309,7 @@
         if (!values.length || busy) {
             return;
         }
-        var row = tr && tr.jquery ? tr[0] : tr;
-        openerRow = row && row.nodeType === 1 ? row : null;
+        openerRow = tr;
         opener = openerRow && document.activeElement && openerRow.contains(document.activeElement) ? document.activeElement : null;
         var shown = values.map(decode).join(', ');
         // the row's spelling and the one that goes into the list, when they differ
@@ -342,7 +325,7 @@
             }, translate('AddMediumConfirmText'));
     }
 
-    // the visible button in rows without a suggestion (Reports/GetFindings.php): the same confirmation and request.
+    // the buttons in the rows (Reports/GetFindings.php).
     // Capture phase: the click stops here, before Matomo's row handler, which on touch devices opens the row actions.
     document.addEventListener('click', function (event) {
         // the buttons of Ui/IdPatternUi: in the header, the score card, the dashboard widget and, as the page's offer, in
@@ -385,7 +368,7 @@
         if (button.classList.contains('fwcs-medium-btn')) {
             mediumRow(tr);
         } else {
-            acceptRow(tr, button.classList.contains('fwcs-typo-btn'));
+            acceptRow(tr);
         }
     }, true);
 
@@ -845,28 +828,4 @@
     }
 
     focusPlace();
-
-    window.DataTable_RowActions_Registry.register({
-        name: NAME,
-        dataTableIcon: 'icon-ok',
-        order: 25,
-        dataTableIconTooltip: [translate('AcceptRowAction'), translate('AcceptRowActionTooltip')],
-        isAvailableOnReport: function (dataTableParams) {
-            return dataTableParams
-                && dataTableParams.module === PLUGIN
-                && dataTableParams.action === 'getFindings'
-                && String(dataTableParams.fwcs_can_accept) === '1';
-        },
-        isAvailableOnRow: function (dataTableParams, tr) {
-            // an unusual medium has its own button ("Add to usual mediums"): one action per row. Nor is there an icon for
-            // what the row's visible button does; that of a possible typo leaves out the row's other spellings
-            var row = tr && tr.jquery ? tr[0] : tr;
-            var button = row && row.querySelector ? row.querySelector('.fwcs-accept-btn') : null;
-            return valuesOfRow(tr).length > 0 && !hasUsualMedium(tr)
-                && (!button || (button.classList.contains('fwcs-typo-btn') && choicesOfRow(tr, true).length < valuesOfRow(tr).length));
-        },
-        createInstance: function (dataTable) {
-            return new AcceptAction(dataTable);
-        }
-    });
 })();

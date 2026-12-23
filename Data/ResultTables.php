@@ -127,7 +127,7 @@ final class ResultTables
                     'values' => $finding->values,
                     'contexts' => $finding->contexts,
                     'new' => (int) $finding->isNew,
-                    // the values the row action "accept" takes over (none for a missing value)
+                    // the values the row's button marks as correct (none for a missing value)
                     'accept' => $finding->type === Finding::INCOMPLETE ? [] : $finding->valuesToChange(),
                     'typos' => $finding->typos() !== [] ? $finding->typos() : null,
                     // Matomo's segmented visitor log offers itself for rows with this metadata

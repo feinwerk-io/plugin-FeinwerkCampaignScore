@@ -429,7 +429,14 @@
 .fwcs-findings table.dataTable td.label span.label,
 .fwcs-findings .fwcs-context {
     word-break: normal;
-    overflow-wrap: break-word;
+}
+
+/* a long name without a place to break (underscores) breaks anywhere instead of pushing the points out of view, in the
+   value, the suggestion and the line that says where a value occurs */
+.fwcs-findings table.dataTable td.label span.label,
+.fwcs-findings .fwcs-context,
+.fwcs-findings .fwcs-fix-inline {
+    overflow-wrap: anywhere;
 }
 
 .fwcs-findings table.dataTable td.label {
@@ -469,6 +476,17 @@
     margin-right: 12px;
 }
 
+/* a button below the row's link: their focus rings stay clear of each other */
+.fwcs-findings td .fwcs-actions a + .fwcs-row-btn {
+    margin-top: 5px;
+}
+
+/* the button of a row without a suggestion stands in its place: its text on the line of the value */
+.fwcs-findings table.dataTable td.column:nth-child(2) .column-prefix > .fwcs-row-btn:first-child,
+.fwcs-findings table.dataTable td.column:nth-child(2) .fwcs-row-single > .fwcs-row-btn:first-child {
+    margin-top: -4px;
+}
+
 /* its buttons stay on one line */
 .fwcs-findings table.dataTable td.column:nth-child(2) .fwcs-row-btn {
     white-space: nowrap;
@@ -489,6 +507,12 @@
     /* one above the other, their focus rings (4px) stay clear of each other */
     margin-top: 3px;
     margin-bottom: 3px;
+}
+
+/* the frame reaches above the line, so the labels stand on the line of the value and the points */
+.fwcs-findings table.dataTable td.column:nth-child(2) .column-prefix > .fwcs-row-offer:first-child {
+    position: relative;
+    top: -7px;
 }
 
 @media (max-width: 600px) {
@@ -1085,7 +1109,7 @@
     vertical-align: middle;
 }
 
-/* Matomo lays a row's icons (25px each) over the right end of the value's first line: the spellings keep clear of them
+/* Matomo lays the icon of a row (25px) over the right end of the value's first line: the spellings keep clear of it
    there, the lines below have the whole width */
 .fwcs-findings table.dataTable td.label .label-prefix:has(.fwcs-chips)::before {
     content: "";
@@ -1094,9 +1118,12 @@
     height: 22px;
 }
 
-/* two icons where the row's button is only about a possible typo beside other spellings */
-.fwcs-findings table.dataTable tr:has(.fwcs-typo-btn) td.label .label-prefix:has(.fwcs-chips)::before {
-    width: 54px;
+/* and a long first one breaks beside that room instead of starting below it; in the narrowest columns it would break within
+   a word there, so it keeps the whole line below */
+.fwcs-findings:not(.fwcs-findings--tight) table.dataTable td.label .label-prefix:not(:has(.fwcs-new)) .fwcs-chip:first-child {
+    /* dashboards do not count the padding into the width */
+    box-sizing: border-box;
+    max-width: calc(100% - 34px);
 }
 
 /* the value column takes the room for it from the wide columns beside it */
@@ -1281,6 +1308,20 @@ body:has(.fwcs-card:not(.fwcs-card--widget) .fwcs-idpattern--accepted-card) .fwc
 .modal.fwcs-modal .fwcs-choices .fwcs-choices__note {
     font-size: 12px;
     color: var(--theme-color-text-lighter, #646464);
+}
+
+/* the question names the value: a long one breaks on phones instead of running out of the dialog */
+.modal.fwcs-modal h2 {
+    overflow-wrap: anywhere;
+}
+
+/* why the values are in the row, once above the list where the reason is the same for all of them */
+.modal.fwcs-modal .fwcs-choices__all {
+    margin: 10px 0 6px;
+    font-size: 13px;
+    line-height: 18px;
+    text-align: left;
+    overflow-wrap: anywhere;
 }
 
 /* why the value is in the row, below it */
@@ -1657,6 +1698,11 @@ body:has(.fwcs-card:not(.fwcs-card--widget) .fwcs-idpattern--accepted-card) .fwc
 /* its points are of the past: in the grey of the small line under the value */
 .fwcs-findings table.dataTable tr.fwcs-row--stopped:not(.subDataTableContainer) td.column:not(.label):nth-child(3),
 .fwcs-findings table.dataTable tr.fwcs-row--stopped:not(.subDataTableContainer) td.column:not(.label):nth-child(3) .value {
+    color: var(--theme-color-text-lighter, #646464);
+}
+
+/* and its button is in no hurry: the same grey, except for a possible typo that is still to check */
+.fwcs-findings tr.fwcs-row--stopped .fwcs-row-btn.fwcs-only-btn:not(.fwcs-typo-btn) {
     color: var(--theme-color-text-lighter, #646464);
 }
 
