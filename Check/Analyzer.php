@@ -34,7 +34,7 @@ final class Analyzer
         $findings = [];
         foreach ($fields as $field) {
             if (isset($data->fields[$field])) {
-                $findings = array_merge($findings, FieldChecker::check($field, $data->fields[$field], $convention));
+                $findings = array_merge($findings, FieldChecker::check($field, $data->fields[$field], $convention, !$data->withSourceMedium));
             }
         }
 
@@ -181,16 +181,14 @@ final class Analyzer
 
     /**
      * @param array<string|int, int> $conversions value => conversions of a field
-     * @return array<string, int> FieldChecker::groupKey() => conversions, without the values marked as correct
+     * @return array<string, int> FieldChecker::groupKey() => conversions
      */
     private static function conversionsByGroup(string $field, array $conversions, Convention $convention): array
     {
         $groups = [];
         foreach ($conversions as $value => $count) {
-            if (!$convention->isAccepted((string) $value)) {
-                $key = FieldChecker::groupKey($field, (string) $value, $convention);
-                $groups[$key] = ($groups[$key] ?? 0) + $count;
-            }
+            $key = FieldChecker::groupKey($field, (string) $value, $convention);
+            $groups[$key] = ($groups[$key] ?? 0) + $count;
         }
         return $groups;
     }

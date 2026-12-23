@@ -1,9 +1,11 @@
 {
     "FeinwerkCampaignScore": {
         "AcceptConfirm": "Mark \"%s\" as correct for this website?",
-        "AcceptConfirmText": "It then counts as clean and no longer appears here. You can take this back in the Campaign Score report with \"Take back\" or in the website settings under \"Campaign values marked as correct\".",
+        "AcceptConfirmText": "It then counts as clean and is no longer a finding. You can take this back in the Campaign Score report with \"Take back\" or in the website settings under \"Campaign values marked as correct\".",
         "AcceptChoose": "Which values are correct for this website?",
-        "AcceptChooseText": "The values you tick then count as clean and no longer appear here. You can take this back in the Campaign Score report with \"Take back\" or in the website settings under \"Campaign values marked as correct\".",
+        "AcceptChooseText": "The values you tick then count as clean and are no longer findings. You can take this back in the Campaign Score report with \"Take back\" or in the website settings under \"Campaign values marked as correct\".",
+        "AcceptNoteSpelling": "Another spelling of %s",
+        "AcceptNoteTypo": "Possible typo of %s",
         "AcceptFailed": "The value could not be marked as correct. Please try again.",
         "AcceptRowAction": "Mark as correct",
         "AcceptRowActionFor": "Mark as correct: %s",
@@ -280,7 +282,7 @@
         "SeparatorHyphen": "Hyphen (black-friday)",
         "SeparatorInherit": "General setting",
         "SeparatorUnderscore": "Underscore (black_friday)",
-        "SettingAcceptedDescription": "Feinwerk Campaign Score: campaign values (names, sources, mediums, keywords and the other campaign fields) that the report \"Campaign data findings\" (Acquisition, Campaign Score) lists although they are right for this website. They then count as clean. One per line, written as in the report.",
+        "SettingAcceptedDescription": "Feinwerk Campaign Score: campaign values (names, sources, mediums, keywords and the other campaign fields) that the report \"Campaign data findings\" (Acquisition, Campaign Score) lists although they are right for this website. They then count as clean. Other spellings of such a value get it as their suggestion. One per line, written as in the report.",
         "SettingAcceptedLimit": "At most %s values.",
         "SettingAcceptedTitle": "Campaign values marked as correct",
         "SettingMediumsDescription": "One medium per line. Campaign Score shows a campaign medium outside this list as unusual. The default list holds common mediums that Feinwerk Channel Grouping assigns to a channel as well. While your list still holds all of them, mediums such as paid_social, shorts-video or web-push count as usual, too. Empty the field and save to go back to the default list.",

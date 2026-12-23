@@ -364,21 +364,29 @@ class GetFindings extends Report
                 $suffix .= FindingTexts::spellingsHtml($campaign, $translate, $groupUrl);
                 // what to do in one place: under the suggestion, on narrow tables (no such column) under the value
                 $actions = [$open ? FindingTexts::countTogetherLink($groupUrl, $translate) : ''];
-                if ($canAccept && is_array($typos) && ($typosToCheck !== '' || ($type === Finding::SIMILAR && !$stopped))) {
-                    // only possible typos are left to decide on, in the row of another finding or in one of their own:
-                    // visible, as the row's icons show under the mouse only
+                if ($canAccept && is_array($accept) && $accept !== [] && (string) $row->getMetadata('suggestion') !== '') {
+                    // rows without a suggestion have their button in its place. Only possible typos left to decide on, in
+                    // the row of another finding or in one of their own: the button is about them
+                    $typosOnly = is_array($typos) && ($typosToCheck !== '' || $type === Finding::SIMILAR);
                     $actions[] = self::acceptButton(
-                        Piwik::translate('FeinwerkCampaignScore_TypoAccept'),
+                        $typosOnly ? Piwik::translate('FeinwerkCampaignScore_TypoAccept') : $acceptLabel,
                         $acceptTitle,
-                        Piwik::translate('FeinwerkCampaignScore_TypoAcceptFor', [implode(', ', array_map(static function ($value): string {
-                            return html_entity_decode((string) $value, ENT_QUOTES, 'UTF-8');
-                        }, $typos))]),
-                        'fwcs-accept-btn fwcs-typo-btn fwcs-only-btn'
+                        Piwik::translate($typosOnly ? 'FeinwerkCampaignScore_TypoAcceptFor' : 'FeinwerkCampaignScore_AcceptRowActionFor', [
+                            implode(', ', array_map(static function ($value): string {
+                                return html_entity_decode((string) $value, ENT_QUOTES, 'UTF-8');
+                            }, $typosOnly ? $typos : $accept)),
+                        ]),
+                        'fwcs-accept-btn fwcs-only-btn' . ($typosOnly ? ' fwcs-typo-btn' : '')
                     );
                 }
-                foreach (array_filter($actions) as $action) {
-                    $row->setMetadata('html_column_suggestion_suffix', $row->getMetadata('html_column_suggestion_suffix') . '<span class="fwcs-context">' . $action . '</span>');
-                    $suffix .= '<span class="fwcs-context fwcs-context--narrow">' . $action . '</span>';
+                $actions = implode(' ', array_filter($actions));
+                if ($actions !== '') {
+                    $row->setMetadata('html_column_suggestion_suffix', '<span class="fwcs-context fwcs-actions">' . $actions . '</span>');
+                    $suffix .= '<span class="fwcs-context fwcs-context--narrow fwcs-actions">' . $actions . '</span>';
+                }
+                if ($canAccept && is_array($accept) && count($accept) > 1) {
+                    // the dialog says of each value why it is there
+                    $row->setMetadata('accept_notes', FindingTexts::choiceNotes($type, $accept, $typos, (string) $row->getMetadata('suggestion'), $translate));
                 }
                 $contexts = $row->getMetadata('contexts');
                 if (is_array($contexts) && $contexts !== []) {

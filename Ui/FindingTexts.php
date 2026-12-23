@@ -201,6 +201,31 @@ final class FindingTexts
     }
 
     /**
+     * Why each value of a row is there, for the dialog that marks some of them as correct: another spelling or a possible typo
+     * of the suggested value, else the row's problem. Plain text.
+     *
+     * @param list<string> $values the row's metadata accept
+     * @param mixed $typos the row's metadata typos
+     * @param callable(string, array=): string $translate
+     * @return array<string|int, string> value => text
+     */
+    public static function choiceNotes(string $type, array $values, $typos, string $suggestion, callable $translate): array
+    {
+        $typos = is_array($typos) ? array_map('strval', $typos) : [];
+        $of = [html_entity_decode($suggestion, ENT_QUOTES | ENT_HTML5, 'UTF-8')];
+        $notes = [];
+        foreach ($values as $value) {
+            if (in_array((string) $value, $typos, true)) {
+                $notes[$value] = $suggestion !== '' ? $translate('FeinwerkCampaignScore_AcceptNoteTypo', $of) : self::type(Finding::SIMILAR, $translate);
+                continue;
+            }
+            $notes[$value] = $suggestion !== '' && in_array($type, [Finding::VARIANTS, Finding::FORMAT, Finding::SEPARATOR], true)
+                ? $translate('FeinwerkCampaignScore_AcceptNoteSpelling', $of) : self::type($type, $translate);
+        }
+        return $notes;
+    }
+
+    /**
      * The spelling variants as chips with their visits, the suggested spelling marked with a tick, a possible typo with a
      * question mark and an outline: it costs no points. HTML, every value escaped once (Matomo stores tracked values
      * HTML-encoded: decoded first). aria-hidden: the label next to it says the same for screen readers.

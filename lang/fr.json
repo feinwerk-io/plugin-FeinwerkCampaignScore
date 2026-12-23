@@ -1,9 +1,11 @@
 {
     "FeinwerkCampaignScore": {
         "AcceptConfirm": "Marquer « %s » comme correct pour ce site web ?",
-        "AcceptConfirmText": "La valeur est alors considérée comme propre et n'apparaît plus ici. Vous pouvez retirer ce marquage dans le rapport Campaign Score avec « Retirer le marquage » ou dans les paramètres du site web, sous « Valeurs de campagne correctes ».",
+        "AcceptConfirmText": "La valeur est alors considérée comme propre et n'est plus signalée. Vous pouvez retirer ce marquage dans le rapport Campaign Score avec « Retirer le marquage » ou dans les paramètres du site web, sous « Valeurs de campagne correctes ».",
         "AcceptChoose": "Quelles valeurs sont correctes pour ce site web ?",
-        "AcceptChooseText": "Les valeurs cochées sont alors considérées comme propres et n'apparaissent plus ici. Vous pouvez retirer ce marquage dans le rapport Campaign Score avec « Retirer le marquage » ou dans les paramètres du site web, sous « Valeurs de campagne correctes ».",
+        "AcceptChooseText": "Les valeurs cochées sont alors considérées comme propres et ne sont plus signalées. Vous pouvez retirer ce marquage dans le rapport Campaign Score avec « Retirer le marquage » ou dans les paramètres du site web, sous « Valeurs de campagne correctes ».",
+        "AcceptNoteSpelling": "Autre écriture de %s",
+        "AcceptNoteTypo": "Faute de frappe possible de %s",
         "AcceptFailed": "La valeur n'a pas pu être marquée comme correcte. Veuillez réessayer.",
         "AcceptRowAction": "Marquer comme correct",
         "AcceptRowActionFor": "Marquer comme correct : %s",
@@ -280,7 +282,7 @@
         "SeparatorHyphen": "Trait d'union (black-friday)",
         "SeparatorInherit": "Paramètre général",
         "SeparatorUnderscore": "Tiret bas (black_friday)",
-        "SettingAcceptedDescription": "Feinwerk Campaign Score : valeurs de campagne (noms, sources, supports, mots-clés et les autres champs de campagne) que le rapport « Anomalies dans les données de campagne » (Acquisition, Campaign Score) signale bien qu'elles soient correctes pour ce site web. Elles comptent alors comme propres. Une valeur par ligne, écrite comme dans le rapport.",
+        "SettingAcceptedDescription": "Feinwerk Campaign Score : valeurs de campagne (noms, sources, supports, mots-clés et les autres champs de campagne) que le rapport « Anomalies dans les données de campagne » (Acquisition, Campaign Score) signale bien qu'elles soient correctes pour ce site web. Elles comptent alors comme propres. Les autres écritures d'une telle valeur la reçoivent comme suggestion. Une valeur par ligne, écrite comme dans le rapport.",
         "SettingAcceptedLimit": "%s valeurs au maximum.",
         "SettingAcceptedTitle": "Valeurs de campagne correctes",
         "SettingMediumsDescription": "Un support par ligne. Campaign Score signale comme inhabituel tout support de campagne absent de cette liste. La liste par défaut contient des supports courants que Feinwerk Channel Grouping attribue aussi à un canal. Tant que votre liste les contient encore tous, des supports comme paid_social, shorts-video ou web-push comptent aussi comme habituels. Videz le champ et enregistrez pour revenir à la liste par défaut.",

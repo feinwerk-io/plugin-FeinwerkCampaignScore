@@ -407,6 +407,12 @@
     height: auto !important;
 }
 
+/* and its lower edge would cover the upper half of the second line */
+.fwcs-findings table.dataTable tr td .dataTableRowActions a,
+.fwcs-findings table.dataTable tr td .dataTableRowActions a.rightmost {
+    margin-bottom: 0;
+}
+
 /* Matomo keeps a label on one clipped line; the findings show the context on a second line */
 .fwcs-findings table.dataTable td.label {
     white-space: normal;
@@ -455,6 +461,12 @@
 /* longer ones, too, in a table that is wide itself (javascripts/findings.js), not in a dashboard column */
 .fwcs-findings.fwcs-findings--wide:not(.fwcs-findings--narrow) table.dataTable th:nth-child(2) {
     min-width: 16em;
+}
+
+/* the row's links stand side by side where they fit; each of them on one line where the column has the room */
+.fwcs-findings .fwcs-actions > * {
+    display: inline-block;
+    margin-right: 12px;
 }
 
 /* its buttons stay on one line */
@@ -1073,13 +1085,22 @@
     vertical-align: middle;
 }
 
-/* Matomo lays a row's icons (about 50px) over the right end of the value: the spellings keep clear of them, and the value
-   column takes the room for it from the wide columns beside it */
-@media (min-width: 601px) {
-    .fwcs-findings:not(.fwcs-findings--narrow) table.dataTable td.label .label-prefix:has(.fwcs-chips) {
-        padding-right: 56px;
-    }
+/* Matomo lays a row's icons (25px each) over the right end of the value's first line: the spellings keep clear of them
+   there, the lines below have the whole width */
+.fwcs-findings table.dataTable td.label .label-prefix:has(.fwcs-chips)::before {
+    content: "";
+    float: right;
+    width: 28px;
+    height: 22px;
+}
 
+/* two icons where the row's button is only about a possible typo beside other spellings */
+.fwcs-findings table.dataTable tr:has(.fwcs-typo-btn) td.label .label-prefix:has(.fwcs-chips)::before {
+    width: 54px;
+}
+
+/* the value column takes the room for it from the wide columns beside it */
+@media (min-width: 601px) {
     .fwcs-findings:not(.fwcs-findings--narrow) table.dataTable th:first-child {
         width: 52%;
     }
@@ -1260,6 +1281,12 @@ body:has(.fwcs-card:not(.fwcs-card--widget) .fwcs-idpattern--accepted-card) .fwc
 .modal.fwcs-modal .fwcs-choices .fwcs-choices__note {
     font-size: 12px;
     color: var(--theme-color-text-lighter, #646464);
+}
+
+/* why the value is in the row, below it */
+.modal.fwcs-modal .fwcs-choices .fwcs-choices__why {
+    display: block;
+    line-height: 18px;
 }
 
 [data-theme-mode="dark"] .modal.fwcs-modal .fwcs-choices .fwcs-choices__note {
@@ -1701,7 +1728,8 @@ body:has(.fwcs-card .fwcs-idpattern--card) .fwcs-findings .fwcs-row-single {
     text-decoration: underline;
 }
 
-/* alone in its place: its text in line with the suggestions above and below */
+/* alone in its place, or below the row's link: its text in line with the suggestions above and below */
+.fwcs-findings .fwcs-actions .fwcs-row-btn.fwcs-only-btn,
 .fwcs-findings .fwcs-row-btn.fwcs-only-btn:first-child {
     margin-left: -3px;
 }

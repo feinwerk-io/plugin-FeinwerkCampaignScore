@@ -47,19 +47,25 @@ final class IdPatternPreview
      */
     private static function cleared(Result $now, Result $after): int
     {
-        $toFix = static function (Result $result): array {
-            $values = [];
-            foreach ($result->findings as $finding) {
-                if ($finding->field === 'name' && in_array($finding->type, Finding::SCORED, true)) {
-                    foreach ($finding->valuesToFix() as $value) {
-                        $values[$value] = true;
-                    }
+        return count(array_diff_key(self::namesToFix($now), self::namesToFix($after)));
+    }
+
+    /**
+     * The campaign names of the findings that lower the score.
+     *
+     * @return array<string|int, int> name => visits
+     */
+    private static function namesToFix(Result $result): array
+    {
+        $names = [];
+        foreach ($result->findings as $finding) {
+            if ($finding->field === 'name' && in_array($finding->type, Finding::SCORED, true)) {
+                foreach ($finding->valuesToFix() as $value) {
+                    $names[$value] = (int) ($finding->values[$value] ?? 0);
                 }
             }
-            return $values;
-        };
-
-        return count(array_diff_key($toFix($now), $toFix($after)));
+        }
+        return $names;
     }
 
     /**
@@ -87,25 +93,7 @@ final class IdPatternPreview
      */
     private static function outside(Result $now, Result $after): array
     {
-        $before = [];
-        foreach ($now->findings as $finding) {
-            if ($finding->field === 'name' && in_array($finding->type, Finding::SCORED, true)) {
-                foreach ($finding->valuesToFix() as $value) {
-                    $before[$value] = true;
-                }
-            }
-        }
-        $names = [];
-        foreach ($after->findings as $finding) {
-            if ($finding->field === 'name' && $finding->type === Finding::PATTERN) {
-                foreach ($finding->values as $value => $visits) {
-                    $value = (string) $value;
-                    if (!isset($before[$value])) {
-                        $names[$value] = ($names[$value] ?? 0) + (int) $visits;
-                    }
-                }
-            }
-        }
+        $names = array_diff_key(self::namesToFix($after), self::namesToFix($now));
         // most visited first; on equal visits by name as people read it (natural, case-insensitive), then exactly
         $order = array_map('strval', array_keys($names));
         usort($order, static function (string $a, string $b) use ($names): int {

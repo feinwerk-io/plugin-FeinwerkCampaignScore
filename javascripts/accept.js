@@ -54,11 +54,12 @@
             return !isTypo(value);
         });
         var mixed = others.length > 0 && others.length < values.length;
+        var notes = metadata.accept_notes || {};
         return values.filter(isTypo).concat(others).map(function (value) {
             return {
                 value: value,
                 visits: Object.prototype.hasOwnProperty.call(visits, value) ? visits[value] : null,
-                typo: mixed && isTypo(value),
+                why: Object.prototype.hasOwnProperty.call(notes, value) ? String(notes[value]) : '',
                 checked: !mixed || isTypo(value)
             };
         });
@@ -136,13 +137,15 @@
             var name = document.createElement('strong');
             name.textContent = decode(choice.value);
             text.appendChild(name);
-            var notes = [choice.visits === null ? '' : number(Number(choice.visits)), choice.typo ? translate('TypoChipTitle') : ''].filter(Boolean);
-            if (notes.length) {
-                var note = document.createElement('span');
-                note.className = 'fwcs-choices__note';
-                note.textContent = ' ' + notes.join(' \u00b7 ');
-                text.appendChild(note);
-            }
+            // its visits behind it, and below why it is in the row
+            [['', choice.visits === null ? '' : ' ' + number(Number(choice.visits))], [' fwcs-choices__why', choice.why]].forEach(function (part) {
+                if (part[1] !== '') {
+                    var note = document.createElement('span');
+                    note.className = 'fwcs-choices__note' + part[0];
+                    note.textContent = part[1];
+                    text.appendChild(note);
+                }
+            });
             label.appendChild(input);
             label.appendChild(text);
             list.appendChild(label);
@@ -855,8 +858,12 @@
                 && String(dataTableParams.fwcs_can_accept) === '1';
         },
         isAvailableOnRow: function (dataTableParams, tr) {
-            // an unusual medium has its own button ("Add to usual mediums"): one action per row
-            return valuesOfRow(tr).length > 0 && !hasUsualMedium(tr);
+            // an unusual medium has its own button ("Add to usual mediums"): one action per row. Nor is there an icon for
+            // what the row's visible button does; that of a possible typo leaves out the row's other spellings
+            var row = tr && tr.jquery ? tr[0] : tr;
+            var button = row && row.querySelector ? row.querySelector('.fwcs-accept-btn') : null;
+            return valuesOfRow(tr).length > 0 && !hasUsualMedium(tr)
+                && (!button || (button.classList.contains('fwcs-typo-btn') && choicesOfRow(tr, true).length < valuesOfRow(tr).length));
         },
         createInstance: function (dataTable) {
             return new AcceptAction(dataTable);

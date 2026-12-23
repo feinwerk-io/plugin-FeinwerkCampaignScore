@@ -41,22 +41,33 @@ final class FieldChecker
 
     /**
      * @param array<string|int, int> $values value => visits (PHP turns numeric keys into integers)
+     * @param bool $lowerCase whether the values come from Matomo's own campaign report, which holds them in lower case only
      * @return list<Finding>
      */
-    public static function check(string $field, array $values, ?Convention $convention = null): array
+    public static function check(string $field, array $values, ?Convention $convention = null, bool $lowerCase = false): array
     {
         $convention = $convention ?? Convention::defaults();
         $profile = self::PROFILES[$field] ?? [];
         $aliases = !empty($profile['aliases']) && $convention->sourceAliases;
 
         $groups = [];
+        // group => its spellings marked as correct that are in use here => visits
+        $marked = [];
         foreach ($values as $value => $visits) {
             $value = (string) $value;
-            if ($value === '' || $convention->isAccepted($value)) {
+            if ($value === '') {
+                continue;
+            }
+            if ($convention->isAccepted($value)) {
+                $marked[self::groupKey($field, $value, $convention)][$value] = (int) $visits;
                 continue;
             }
             $groups[self::groupKey($field, $value, $convention)][$value] = (int) $visits;
         }
+        // and those that are not. A week suggests the same campaign name as its month; the other fields have usual names of
+        // their own, and a mark counts in every field: there only spellings in use
+        $elsewhere = self::markedElsewhere($field, $convention, $lowerCase);
+        $known = $field === 'name' ? $marked + $elsewhere : $marked;
 
         $findings = [];
         $flagged = [];
@@ -71,17 +82,25 @@ final class FieldChecker
                 ? self::spellingsFinding($field, $group, $key, $aliases ? SourceAliases::canonical($first) : null, $convention)
                 : self::singleValueFinding($field, $first, $group[$first], $convention, $key);
             if ($finding === null) {
-                $preferred[$key] = $first;
+                $spelling = self::mostVisited($marked[$key] ?? []);
+                $preferred[$key] = $spelling !== null && $marked[$key][$spelling] > $group[$first] ? $spelling : $first;
                 continue;
-            }
-            $findings[] = $finding;
-            if ($finding->suggestion !== null) {
-                $preferred[$key] = $finding->suggestion;
             }
             // several spellings with a clean one can still be the rare half of a typo hint
             if ($finding->type !== Finding::VARIANTS) {
                 $flagged += array_fill_keys($spellings, true);
             }
+            // an unusual medium stays one: it can be added to the usual mediums, whatever its spelling
+            if (isset($known[$key]) && $finding->type !== Finding::UNUSUAL_MEDIUM) {
+                $finding = self::besideMarked($finding, $known[$key]);
+            }
+            $findings[] = $finding;
+            if ($finding->suggestion !== null) {
+                $preferred[$key] = $finding->suggestion;
+            }
+        }
+        foreach (array_diff_key($known, $groups) as $key => $spellings) {
+            $preferred[(string) $key] = (string) self::mostVisited($spellings);
         }
 
         // keyword and content hold free text, where signs carry meaning ("C++", "[exact match]"): each group for itself
@@ -90,10 +109,66 @@ final class FieldChecker
         }
 
         if (!empty($profile['typos']) && $convention->typoHints) {
-            $findings = array_merge($findings, self::typoHints($field, $groups, $preferred, $flagged));
+            $findings = array_merge($findings, self::typoHints($field, $groups, $preferred, $flagged, $marked, $marked + $elsewhere));
         }
 
         return Finding::sort($findings);
+    }
+
+    /**
+     * The finding of a value with a spelling marked as correct: its other spellings are to be written like that one, unless
+     * the suggested spelling is in use and has as many visits. A clean spelling with fewer visits stays clean and leaves the
+     * row: marking a value never costs points.
+     *
+     * @param array<string, int> $marked the spellings marked as correct => visits (0: not in use here)
+     */
+    private static function besideMarked(Finding $finding, array $marked): Finding
+    {
+        $spelling = (string) self::mostVisited($marked);
+        $values = $finding->values;
+        $inUse = $finding->suggestion !== null && isset($values[$finding->suggestion]) ? $finding->suggestion : null;
+        if ($inUse !== null && $values[$inUse] >= $marked[$spelling]) {
+            return $finding;
+        }
+        // in free text the suggestion is a spelling in use, clean or not
+        if ($inUse !== null && (!empty(self::PROFILES[$finding->field]['format']) || ValueRules::isClean($inUse))) {
+            unset($values[$inUse]);
+        }
+        if ($marked[$spelling] > 0) {
+            $values[$spelling] = $marked[$spelling];
+        }
+        $values = self::byVisits($values);
+
+        return new Finding(Finding::VARIANTS, $finding->field, $values, (int) array_sum($values), $spelling, [], false, 0.0, $finding->group);
+    }
+
+    /**
+     * The spellings marked as correct by group, whether they are in use in the period or not.
+     *
+     * @return array<string, array<string, int>> group => spelling => 0
+     */
+    private static function markedElsewhere(string $field, Convention $convention, bool $lowerCase): array
+    {
+        $marked = [];
+        foreach (array_keys($convention->accepted) as $value) {
+            $value = (string) $value;
+            // a spelling with capitals never arrives there
+            if ($lowerCase && mb_strtolower($value, 'UTF-8') !== $value) {
+                continue;
+            }
+            // as Matomo stores values
+            $value = htmlspecialchars($value, ENT_QUOTES, 'UTF-8');
+            $marked[self::groupKey($field, $value, $convention)][$value] = 0;
+        }
+        return $marked;
+    }
+
+    /** @param array<string|int, int> $spellings spelling => visits */
+    private static function mostVisited(array $spellings): ?string
+    {
+        $first = array_key_first(self::byVisits($spellings));
+
+        return $first === null ? null : (string) $first;
     }
 
     /** The value without its spelling: all spellings of one value, and the aliases of one source, have the same. */
@@ -287,10 +362,17 @@ final class FieldChecker
      * @param array<string, string> $preferred normalized key => the spelling to use (none: no clean value to point to,
      *        so it is unknown which of two similar values is the typo)
      * @param array<string, true> $flagged values that already have a finding: never the rare half of a pair
+     * @param array<string, array<string, int>> $marked normalized key => spelling marked as correct => visits: they count
+     *        for their value, which can be the common half
+     * @param array<string, array<string, int>> $confirmed the same with those not in use here: somebody confirmed the
+     *        letters of these values, so they are never the rare half
      * @return list<Finding>
      */
-    private static function typoHints(string $field, array $groups, array $preferred, array $flagged): array
+    private static function typoHints(string $field, array $groups, array $preferred, array $flagged, array $marked = [], array $confirmed = []): array
     {
+        foreach ($marked as $key => $spellings) {
+            $groups[$key] = ($groups[$key] ?? []) + $spellings;
+        }
         $candidates = [];
         foreach ($groups as $key => $group) {
             $key = (string) $key;
@@ -325,8 +407,11 @@ final class FieldChecker
         $findings = [];
         $paired = [];
         foreach ($candidates as $i => $common) {
-            // a value without a spelling to point to is never the common half, nor is one that is a typo itself
-            if (isset($paired[$i]) || !isset($preferred[$common['key']])) {
+            // a value without a spelling to point to is never the common half, nor is one that is a typo itself, nor a clean
+            // spelling marked as correct: only its letters can have been the reason, so somebody told it apart from the others
+            if (isset($paired[$i]) || !isset($preferred[$common['key']])
+                || (isset($confirmed[$common['key']][$common['value']]) && ValueRules::isClean($common['value']))
+            ) {
                 continue;
             }
             $matches = [];
@@ -341,7 +426,9 @@ final class FieldChecker
             foreach (array_keys($matches) as $j) {
                 $rare = $candidates[$j];
                 // both have the same spelling to use: that is said already
-                if (isset($flagged[$rare['value']]) || $preferred[$common['key']] === ($preferred[$rare['key']] ?? null)) {
+                if (isset($flagged[$rare['value']]) || isset($confirmed[$rare['key']])
+                    || $preferred[$common['key']] === ($preferred[$rare['key']] ?? null)
+                ) {
                     continue;
                 }
                 $paired[$j] = true;

@@ -1,5 +1,13 @@
 # Changelog
 
+## 6.36.0
+
+- Once you have marked a spelling as correct, the other spellings of the same value get it as their suggestion. Where a clean spelling is in use with as many visits or more, that one stays the suggestion. Marking a value never lowers the score.
+- Possible typos: a spelling marked as correct counts with its visits when Campaign Score decides which of two similar values is the common one, and a value marked as correct is never called the typo of another one.
+- "Mark as correct" is now a visible button in the rows of the findings, also for the keyboard, instead of an icon that shows under the mouse only. Where only a possible typo is left to check, the button still reads "Not a typo".
+- The dialog that lets you tick the correct values of a row says of each value why it is there: another spelling or a possible typo, and of which value.
+- In narrow dashboard widgets the icon of a row no longer covers its first spelling. The links of a row stand side by side where they fit.
+
 ## 6.35.0
 
 - "Mark as correct" in a row with several values: you tick the ones that are correct for the website, so single spelling variants can be marked, too. A possible typo beside other spellings comes first and is ticked alone.

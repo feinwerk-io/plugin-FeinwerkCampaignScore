@@ -1,9 +1,11 @@
 {
     "FeinwerkCampaignScore": {
         "AcceptConfirm": "„%s“ für diese Website als korrekt markieren?",
-        "AcceptConfirmText": "Der Wert gilt dann als sauber und erscheint hier nicht mehr. Sie können das im Bericht Campaign Score mit „Zurücknehmen“ oder in den Einstellungen der Website unter „Als korrekt markierte Kampagnenwerte“ rückgängig machen.",
+        "AcceptConfirmText": "Der Wert gilt dann als sauber und ist kein Befund mehr. Sie können das im Bericht Campaign Score mit „Zurücknehmen“ oder in den Einstellungen der Website unter „Als korrekt markierte Kampagnenwerte“ rückgängig machen.",
         "AcceptChoose": "Welche Werte sind für diese Website korrekt?",
-        "AcceptChooseText": "Die angekreuzten Werte gelten dann als sauber und erscheinen hier nicht mehr. Sie können das im Bericht Campaign Score mit „Zurücknehmen“ oder in den Einstellungen der Website unter „Als korrekt markierte Kampagnenwerte“ rückgängig machen.",
+        "AcceptChooseText": "Die angekreuzten Werte gelten dann als sauber und sind keine Befunde mehr. Sie können das im Bericht Campaign Score mit „Zurücknehmen“ oder in den Einstellungen der Website unter „Als korrekt markierte Kampagnenwerte“ rückgängig machen.",
+        "AcceptNoteSpelling": "Andere Schreibweise von %s",
+        "AcceptNoteTypo": "Möglicher Tippfehler von %s",
         "AcceptFailed": "Der Wert konnte nicht als korrekt markiert werden. Bitte versuchen Sie es erneut.",
         "AcceptRowAction": "Als korrekt markieren",
         "AcceptRowActionFor": "Als korrekt markieren: %s",
@@ -280,7 +282,7 @@
         "SeparatorHyphen": "Bindestrich (black-friday)",
         "SeparatorInherit": "Allgemeine Einstellung",
         "SeparatorUnderscore": "Unterstrich (black_friday)",
-        "SettingAcceptedDescription": "Feinwerk Campaign Score: Kampagnenwerte (Namen, Quellen, Medien, Keywords und die übrigen Kampagnenfelder), die im Bericht „Befunde in den Kampagnendaten“ (Akquisition, Campaign Score) stehen, obwohl sie für diese Website richtig sind. Sie gelten dann als sauber. Ein Wert pro Zeile, geschrieben wie im Bericht.",
+        "SettingAcceptedDescription": "Feinwerk Campaign Score: Kampagnenwerte (Namen, Quellen, Medien, Keywords und die übrigen Kampagnenfelder), die im Bericht „Befunde in den Kampagnendaten“ (Akquisition, Campaign Score) stehen, obwohl sie für diese Website richtig sind. Sie gelten dann als sauber. Andere Schreibweisen eines solchen Werts erhalten ihn als Vorschlag. Ein Wert pro Zeile, geschrieben wie im Bericht.",
         "SettingAcceptedLimit": "Höchstens %s Werte.",
         "SettingAcceptedTitle": "Als korrekt markierte Kampagnenwerte",
         "SettingMediumsDescription": "Ein Medium pro Zeile. Campaign Score zeigt ein Kampagnenmedium außerhalb dieser Liste als ungewöhnlich an. Die Standardliste enthält gängige Medien, die auch Feinwerk Channel Grouping einem Kanal zuordnet. Solange Ihre Liste sie noch alle enthält, zählen auch Medien wie paid_social, shorts-video oder web-push als üblich. Leeren Sie das Feld und speichern Sie, um zur Standardliste zurückzukehren.",
