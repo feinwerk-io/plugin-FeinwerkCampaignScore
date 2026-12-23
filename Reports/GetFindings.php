@@ -128,8 +128,7 @@ class GetFindings extends Report
         $view->config->show_goals = false;
         $view->config->show_related_reports = false;
         $view->config->show_export_as_rss_feed = false;
-        // row actions: Matomo's segmented visitor log (rows carry a segment) and, for admins, "accept value"
-        // (javascripts/accept.js); row evolution makes no sense for findings
+        // row actions: Matomo's segmented visitor log (rows carry a segment); row evolution makes no sense for findings
         // only the table has these switches (another view would get them as undeclared properties)
         if ($view->config instanceof \Piwik\Plugins\CoreVisualizations\Visualizations\HtmlTable\Config) {
             $view->config->disable_row_evolution = true;
@@ -148,7 +147,6 @@ class GetFindings extends Report
             CountedTogether::PAGE,
             CountedTogether::PAGE_CATEGORY
         ) : '';
-        $view->config->custom_parameters['fwcs_can_accept'] = $canAccept ? 1 : 0;
         $acceptLabel = Piwik::translate('FeinwerkCampaignScore_AcceptRowAction');
         $acceptTitle = Piwik::translate('FeinwerkCampaignScore_AcceptRowActionTooltip');
         // an unusual medium goes into the list in the clean spelling the check compares (API addUsualMediums)
@@ -274,7 +272,7 @@ class GetFindings extends Report
                 // on phones the fix is the second line of the value (stylesheets hide the column)
                 $inlineFix = '';
                 if ((string) $row->getMetadata('suggestion') !== '') {
-                    $inlineFix = '<span aria-hidden="true">&rarr;</span> ' . htmlspecialchars(
+                    $inlineFix = '<span aria-hidden="true">&rarr;</span>&nbsp;' . htmlspecialchars(
                         html_entity_decode((string) $row->getMetadata('suggestion'), ENT_QUOTES, 'UTF-8'),
                         ENT_QUOTES
                     );
@@ -376,7 +374,7 @@ class GetFindings extends Report
                                 return html_entity_decode((string) $value, ENT_QUOTES, 'UTF-8');
                             }, $typosOnly ? $typos : $accept)),
                         ]),
-                        'fwcs-accept-btn fwcs-only-btn' . ($typosOnly ? ' fwcs-typo-btn' : '')
+                        'fwcs-accept-btn fwcs-only-btn' . ($typosToCheck !== '' ? ' fwcs-typo-btn' : '')
                     );
                 }
                 $actions = implode(' ', array_filter($actions));
@@ -385,7 +383,7 @@ class GetFindings extends Report
                     $suffix .= '<span class="fwcs-context fwcs-context--narrow fwcs-actions">' . $actions . '</span>';
                 }
                 if ($canAccept && is_array($accept) && count($accept) > 1) {
-                    // the dialog says of each value why it is there
+                    // the dialog says why the values are there
                     $row->setMetadata('accept_notes', FindingTexts::choiceNotes($type, $accept, $typos, (string) $row->getMetadata('suggestion'), $translate));
                 }
                 $contexts = $row->getMetadata('contexts');
@@ -483,8 +481,8 @@ class GetFindings extends Report
     }
 
     /**
-     * The button that accepts the values of a finding without a suggestion (javascripts/accept.js handles it like the row
-     * action, with Matomo's confirmation). Texts escaped. Pure.
+     * The button that marks the values of a finding as correct (javascripts/accept.js opens the dialog). Texts escaped.
+     * Pure.
      */
     public static function acceptButton(string $label, string $title, string $name = '', string $class = 'fwcs-accept-btn'): string
     {

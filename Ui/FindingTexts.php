@@ -202,27 +202,33 @@ final class FindingTexts
 
     /**
      * Why each value of a row is there, for the dialog that marks some of them as correct: another spelling or a possible typo
-     * of the suggested value, else the row's problem. Plain text.
+     * of the suggested value, else the row's problem. One text for several values with the same reason. Plain text.
      *
      * @param list<string> $values the row's metadata accept
      * @param mixed $typos the row's metadata typos
      * @param callable(string, array=): string $translate
-     * @return array<string|int, string> value => text
+     * @return array<string|int, string> value => text, or '' => the text for all of them
      */
     public static function choiceNotes(string $type, array $values, $typos, string $suggestion, callable $translate): array
     {
         $typos = is_array($typos) ? array_map('strval', $typos) : [];
         $of = [html_entity_decode($suggestion, ENT_QUOTES | ENT_HTML5, 'UTF-8')];
-        $notes = [];
+        $spelling = in_array($type, [Finding::VARIANTS, Finding::FORMAT, Finding::SEPARATOR], true);
+        $reasons = [];
         foreach ($values as $value) {
-            if (in_array((string) $value, $typos, true)) {
-                $notes[$value] = $suggestion !== '' ? $translate('FeinwerkCampaignScore_AcceptNoteTypo', $of) : self::type(Finding::SIMILAR, $translate);
-                continue;
-            }
-            $notes[$value] = $suggestion !== '' && in_array($type, [Finding::VARIANTS, Finding::FORMAT, Finding::SEPARATOR], true)
-                ? $translate('FeinwerkCampaignScore_AcceptNoteSpelling', $of) : self::type($type, $translate);
+            $reasons[$value] = in_array((string) $value, $typos, true) ? 'Typo' : ($spelling ? 'Spelling' : '');
         }
-        return $notes;
+        $note = static function (string $reason, string $plural) use ($type, $suggestion, $of, $translate): string {
+            return $reason === '' || $suggestion === ''
+                ? self::type($reason === 'Typo' ? Finding::SIMILAR : $type, $translate)
+                : $translate('FeinwerkCampaignScore_AcceptNote' . $reason . $plural, $of);
+        };
+        if (count($reasons) > 1 && count(array_unique($reasons)) === 1) {
+            return ['' => $note((string) reset($reasons), 's')];
+        }
+        return array_map(static function (string $reason) use ($note): string {
+            return $note($reason, '');
+        }, $reasons);
     }
 
     /**
@@ -415,9 +421,11 @@ final class FindingTexts
      */
     public static function countTogetherLink(string $pageUrl, callable $translate): string
     {
+        // short in the row; its name for screen readers and its tooltip say where it leads
         return $pageUrl === '' ? '' : '<a href="' . htmlspecialchars($pageUrl, ENT_QUOTES, 'UTF-8') . '" title="'
-            . htmlspecialchars($translate('FeinwerkCampaignScore_CountTogetherTitle'), ENT_QUOTES, 'UTF-8') . '">'
-            . htmlspecialchars($translate('FeinwerkCampaignScore_CountTogether'), ENT_QUOTES, 'UTF-8') . '</a>';
+            . htmlspecialchars($translate('FeinwerkCampaignScore_CountTogetherTitle'), ENT_QUOTES, 'UTF-8') . '" aria-label="'
+            . htmlspecialchars($translate('FeinwerkCampaignScore_CountTogether'), ENT_QUOTES, 'UTF-8') . '">'
+            . htmlspecialchars($translate('FeinwerkCampaignScore_CountTogetherShort'), ENT_QUOTES, 'UTF-8') . '</a>';
     }
 
     /**

@@ -244,7 +244,7 @@ final class IdPatternUi
     /**
      * The page's offer for IDs as the button of a row it covers: the same
      * button, label and confirmation as above the findings ("Mark all 3 as correct: 82%", "Count IDs as intended:
-     * 100%"); a single value stays markable by the row action. '' without an offer. Pure.
+     * 100%"); the button beside it marks the single value. '' without an offer. Pure.
      *
      * @param string $offer idOffer()
      * @param array{idNames?: list<string>, acceptScores?: array|null, scores?: array|null} $s as for headerLine()

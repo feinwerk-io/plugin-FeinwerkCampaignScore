@@ -349,7 +349,7 @@ class MeasurableSettings extends \Piwik\Settings\Measurable\MeasurableSettings
     }
 
     /**
-     * Adds values to the accepted ones (the row action "accept" of the findings table) and saves, unless $dryRun.
+     * Adds values to the accepted ones (the buttons of the findings table) and saves, unless $dryRun.
      *
      * @param list<string> $values
      * @return array{accepted: int, added: list<string>, already: list<string>} accepted: the number afterwards

@@ -5,6 +5,18 @@
  * place of question and thumbs. Colours are Matomo's CSS custom properties with light fallbacks (no Matomo LESS
  * variables: the 5.x line allows Matomo 5.0).
  */
+
+/* Matomo's focus colour has about 3:1 on dark surfaces, this one more than 6:1 */
+[data-theme-mode="dark"] {
+    --fw-focus-ring: #8fc0f5;
+}
+
+@media (prefers-color-scheme: dark) {
+    [data-theme-mode="auto"] {
+        --fw-focus-ring: #8fc0f5;
+    }
+}
+
 .fwcs-feedback {
     position: relative;
     display: flex;
@@ -63,6 +75,12 @@
     left: -10px;
 }
 
+/* where the row is too short for both, the thumb beside it keeps its whole area */
+.fwcs-feedback.is-narrow .fwcs-feedback__thumb {
+    position: relative;
+    z-index: 1;
+}
+
 .fwcs-feedback__thumb {
     flex: none;
     display: inline-flex;
@@ -98,7 +116,7 @@
 
 .fwcs-feedback__thumb:focus-visible,
 .fwcs-feedback__support:focus-visible {
-    outline: 2px solid var(--theme-color-focus-ring, #0969da);
+    outline: 2px solid var(--fw-focus-ring, var(--theme-color-focus-ring, #0969da));
     outline-offset: 2px;
 }
 
@@ -143,4 +161,39 @@
 .fwcs-feedback__support:hover,
 .fwcs-feedback__support:focus-visible {
     color: var(--theme-color-link, #1976d2);
+}
+
+/* after a thumb down: the thanks ends with the link to the support, the one beside it goes */
+.fwcs-feedback.has-write-link .fwcs-feedback__support {
+    display: none;
+}
+
+/* the link is never cut, so its focus ring is not either */
+.fwcs-feedback.has-write-link .fwcs-feedback__thanks {
+    overflow: visible;
+}
+
+.fwcs-feedback .fwcs-feedback__write {
+    color: var(--theme-color-link, #1976d2);
+    text-decoration: underline;
+}
+
+.fwcs-feedback__write:focus-visible {
+    outline: 2px solid var(--fw-focus-ring, var(--theme-color-focus-ring, #0969da));
+    outline-offset: 1px;
+}
+
+/* too narrow for both: the link alone, the words before it for screen readers; 24 px high for a finger */
+.fwcs-feedback.has-write-link.is-narrow .fwcs-feedback__lead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+}
+
+.fwcs-feedback.has-write-link.is-narrow .fwcs-feedback__write {
+    display: inline-block;
+    margin: -4px 0;
+    padding: 4px 0;
 }

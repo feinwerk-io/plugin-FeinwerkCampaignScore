@@ -180,10 +180,10 @@ class FeinwerkCampaignScore extends \Piwik\Plugin
         $jsFiles[] = 'plugins/FeinwerkCampaignScore/javascripts/evolution.js';
     }
 
-    /** Texts of the row action "accept value" (javascripts/accept.js). */
+    /** Texts of the scripts (javascripts/accept.js and others). */
     public function getClientSideTranslationKeys(&$translationKeys)
     {
-        foreach (['AcceptRowAction', 'AcceptRowActionTooltip', 'AcceptConfirm', 'AcceptConfirmText', 'AcceptFailed',
+        foreach (['AcceptRowAction', 'AcceptConfirm', 'AcceptConfirmText', 'AcceptFailed',
             // several values in a row: which of them are correct
             'AcceptChoose', 'AcceptChooseText',
             'AddMediumConfirm', 'AddMediumConfirmAs', 'AddMediumConfirmText', 'AddMediumFailed', 'EmailReportManage', 'EmailReportDone',

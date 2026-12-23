@@ -1,5 +1,14 @@
 # Changelog
 
+## 5.42.0
+
+- "Not a typo" opens the same list as "Mark as correct", with the possible typo ticked, so the other spellings of the row can be marked there, too, also with the keyboard. The icon for it under the mouse is gone.
+- Phones and narrow dashboard columns: long names without a hyphen or a space break, also where the row says in which campaigns a value occurs, so the points stay in view.
+- Where a value no longer arrives, the button in its row is grey.
+- The link to Feinwerk Campaign Manager reads "Count together", which keeps the rows shorter. Its tooltip says where it leads.
+- The list of values to mark as correct gives a reason they share once, above the values.
+- Feedback under the reports: after a thumb down, "Write to us" is itself the link to the support. In dark mode the frame around the thumbs and links in focus is easier to see.
+
 ## 5.41.0
 
 - Once you have marked a spelling as correct, the other spellings of the same value get it as their suggestion. Where a clean spelling is in use with as many visits or more, that one stays the suggestion. Marking a value never lowers the score.

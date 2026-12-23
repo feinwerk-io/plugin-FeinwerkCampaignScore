@@ -124,7 +124,7 @@ With Feinwerk Campaign Manager 5.7.0 or newer, a finding on the campaign name sa
 together as one campaign there. The score and the points stay as they are: Matomo's own reports still tell the spellings
 apart, so correcting the links stays worthwhile. Where nobody has done so yet and the spellings differ only in
 spaces, hyphens, underscores or dots, or in one letter of a name of six characters or more, users with write access see
-the link "Count together in Campaign Manager" to the page where they can (not in embedded widgets): it works for past
+the link "Count together" to the page where they can (not in embedded widgets): it works for past
 days too, while a corrected link only changes new visits. Spellings that differ only in case count as one there anyway.
 
 Campaign keywords (`utm_term`, `mtm_kwd`) and content are only checked for spelling variants: they often hold search
@@ -138,8 +138,8 @@ buttons:
   produce them.
 - *Mark as correct* (admins of the website): the value counts as clean from now on and is no longer a finding.
   Matomo asks for confirmation first; in a row with several values you tick the ones that are correct (a possible typo
-  beside other spellings is ticked alone), and each value says why it is there. Where only a possible typo is left to
-  check, the button reads *Not a typo* and is about that value. These values are listed in the website settings under
+  beside other spellings is ticked alone), and the list says why they are there. Where only a possible typo is left to
+  check, the button reads *Not a typo*. These values are listed in the website settings under
   *Campaign values marked as correct*, where you can remove them and add others (at most 500 per website). Such a value
   counts as clean in every field.
 - *Add to usual mediums* (admins, for an unusual medium): the medium counts as usual for the website from now on, in its
