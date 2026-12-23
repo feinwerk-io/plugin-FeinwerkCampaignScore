@@ -103,8 +103,10 @@ the visits whose values Matomo's reports do not name (rows grouped as "Others", 
 told apart). Several spellings of a value show as small labels with their visits, the clean spelling marked. Under each
 value you see where it occurs (campaign name, source and medium; for a single value only the other two), and findings
 that were not there in the previous period are marked "new". The labels above the table filter the findings by type. A
-suggestion is always a clean value; where the value is in use in a clean spelling already, it is that one. For keyword
-and content, which hold free text, it is a spelling that is in use. Rows without a suggestion say what to do, unless the value stopped arriving.
+suggestion is always a clean value; where the value is in use in a clean spelling already, it is that one. A spelling you
+marked as correct counts as clean: the other spellings get it as their suggestion, unless a clean one in use has as many
+visits or more (an unusual medium stays one: add it to the usual mediums). For keyword and content, which hold free text, it is a spelling that is in use. Rows without a suggestion say
+what to do, unless the value stopped arriving.
 
 | Problem | What it means | Suggestion |
 |---|---|---|
@@ -129,16 +131,17 @@ Campaign keywords (`utm_term`, `mtm_kwd`) and content are only checked for spell
 terms or ad texts with spaces. With Marketing Campaigns Reporting, campaign group and placement are checked as well.
 Keyword, content, group and placement do not count in the score.
 
-**Rows of the findings table** have two actions when you move the mouse over them, and a button where there is no
-suggestion:
+**Rows of the findings table** have these actions, *Visits log* when you move the mouse over a row, the others as small
+buttons:
 
 - *Visits log* (Matomo's segmented visitor log) shows the visits with exactly these values, so you find the links that
   produce them.
-- *Mark as correct* (admins of the website): the value counts as clean from now on and no longer appears as a finding.
+- *Mark as correct* (admins of the website): the value counts as clean from now on and is no longer a finding.
   Matomo asks for confirmation first; in a row with several values you tick the ones that are correct (a possible typo
-  beside other spellings is ticked alone). Where only a possible typo is left to check, the row has the button *Not a
-  typo* for it. These values are listed in the website settings under *Campaign values marked as correct*, where you
-  can remove them and add others (at most 500 per website). Such a value counts as clean in every field.
+  beside other spellings is ticked alone), and each value says why it is there. Where only a possible typo is left to
+  check, the button reads *Not a typo* and is about that value. These values are listed in the website settings under
+  *Campaign values marked as correct*, where you can remove them and add others (at most 500 per website). Such a value
+  counts as clean in every field.
 - *Add to usual mediums* (admins, for an unusual medium): the medium counts as usual for the website from now on, in its
   clean spelling (Facebook Ads becomes facebook-ads). It is listed in the website settings under *Additional usual
   campaign mediums*.

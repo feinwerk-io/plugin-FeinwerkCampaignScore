@@ -115,7 +115,7 @@ class API extends \Piwik\Plugin\API
      * score_gain first. Row metadata: type (variants, alias, format, unusual_medium, separator, pattern, numeric,
      * incomplete, similar), field (name, keyword, source, medium, content, group, placement), suggestion (a clean
      * value, never a finding itself; for keyword and content a clean spelling that is in use, else the most visited
-     * one; empty where none can be given), values (value => visits), typos (those of the values that may be typos of the
+     * one; a spelling marked as correct counts as clean, too; empty where none can be given), values (value => visits), typos (those of the values that may be typos of the
      * others; there only for such rows: a possible typo stands in the row of the finding on the value it is close to, so
      * a row of type variants or format can have typos, too, and only a value without another finding of the same suggestion
      * gives a row of type similar; nb_visits and nb_conversions count them, score_gain does not), contexts (campaign name, source and medium where
@@ -450,9 +450,10 @@ class API extends \Piwik\Plugin\API
     }
 
     /**
-     * Marks campaign values as accepted for one website: they count as clean from now on and no longer appear as findings
-     * (the website setting "Campaign values marked as correct"). Use it when a value that looks wrong is right for this website; take one
-     * back with removeAcceptedValues.
+     * Marks campaign values as accepted for one website: they count as clean from now on and are no longer findings (the
+     * website setting "Campaign values marked as correct"), and the other spellings of such a value get it as their
+     * suggestion, unless a clean spelling in use has as many visits. Use it when a value that looks wrong is right for this
+     * website; take one back with removeAcceptedValues.
      *
      * Admins of the website only; POST only. At most 500 accepted values per website; bad input answers with HTTP 400.
      *

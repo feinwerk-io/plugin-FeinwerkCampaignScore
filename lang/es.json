@@ -1,9 +1,11 @@
 {
     "FeinwerkCampaignScore": {
         "AcceptConfirm": "¿Marcar «%s» como correcto para este sitio web?",
-        "AcceptConfirmText": "El valor contará como limpio y ya no aparecerá aquí. Puede deshacerlo en el informe Campaign Score con «Deshacer» o en la configuración del sitio web, en «Valores de campaña correctos».",
+        "AcceptConfirmText": "El valor contará como limpio y ya no se señalará como hallazgo. Puede deshacerlo en el informe Campaign Score con «Deshacer» o en la configuración del sitio web, en «Valores de campaña correctos».",
         "AcceptChoose": "¿Qué valores son correctos para este sitio web?",
-        "AcceptChooseText": "Los valores marcados contarán como limpios y ya no aparecerán aquí. Puede deshacerlo en el informe Campaign Score con «Deshacer» o en la configuración del sitio web, en «Valores de campaña correctos».",
+        "AcceptChooseText": "Los valores marcados contarán como limpios y ya no se señalarán como hallazgos. Puede deshacerlo en el informe Campaign Score con «Deshacer» o en la configuración del sitio web, en «Valores de campaña correctos».",
+        "AcceptNoteSpelling": "Otra escritura de %s",
+        "AcceptNoteTypo": "Posible errata de %s",
         "AcceptFailed": "No se ha podido marcar el valor como correcto. Inténtelo de nuevo.",
         "AcceptRowAction": "Marcar como correcto",
         "AcceptRowActionFor": "Marcar como correcto: %s",
@@ -280,7 +282,7 @@
         "SeparatorHyphen": "Guion (black-friday)",
         "SeparatorInherit": "Configuración general",
         "SeparatorUnderscore": "Guion bajo (black_friday)",
-        "SettingAcceptedDescription": "Feinwerk Campaign Score: valores de campaña (nombres, fuentes, medios, palabras clave y los demás campos de campaña) que el informe «Hallazgos en los datos de campaña» (Adquisición, Campaign Score) muestra aunque son correctos para este sitio web. Entonces cuentan como limpios. Un valor por línea, escrito como en el informe.",
+        "SettingAcceptedDescription": "Feinwerk Campaign Score: valores de campaña (nombres, fuentes, medios, palabras clave y los demás campos de campaña) que el informe «Hallazgos en los datos de campaña» (Adquisición, Campaign Score) muestra aunque son correctos para este sitio web. Entonces cuentan como limpios. Las demás escrituras de ese valor lo reciben como sugerencia. Un valor por línea, escrito como en el informe.",
         "SettingAcceptedLimit": "Como máximo %s valores.",
         "SettingAcceptedTitle": "Valores de campaña correctos",
         "SettingMediumsDescription": "Un medio por línea. Campaign Score muestra como inusual cualquier medio de campaña que no esté en esta lista. La lista predeterminada contiene medios habituales que Feinwerk Channel Grouping también asigna a un canal. Mientras su lista los contenga todos, medios como paid_social, shorts-video o web-push también cuentan como habituales. Vacíe el campo y guarde para volver a la lista predeterminada.",
