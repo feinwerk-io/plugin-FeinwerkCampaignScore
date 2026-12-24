@@ -19,6 +19,7 @@ use Piwik\Piwik;
 use Piwik\Plugins\FeinwerkCampaignScore\API;
 use Piwik\Plugins\FeinwerkCampaignScore\Categories\CampaignScoreSubcategory;
 use Piwik\Plugins\FeinwerkCampaignScore\Data\AllSites;
+use Piwik\Plugins\FeinwerkCampaignScore\Data\PreviousPeriod;
 use Piwik\Plugins\FeinwerkCampaignScore\Ui\ScoreCard;
 use Piwik\Plugins\FeinwerkCampaignScore\Ui\ScoreWidget;
 use Piwik\Url;
@@ -139,6 +140,14 @@ class GetAllSites extends Widget
             $compareUrl = 'index.php?' . Url::getQueryStringFromParameters($query) . ($segment !== '' ? '&segment=' . $segment : '');
         }
 
+        // compared: with which period, or that there is nothing to compare (then no column without a number in it)
+        $comparedNote = null;
+        if ($compare && $hasScore && $error === null) {
+            $compare = self::hasChange($sites);
+            $comparedNote = $compare ? self::comparedWith($period, $date, [ScoreWidget::class, 'periodDate'], [Piwik::class, 'translate'])
+                : Piwik::translate('FeinwerkCampaignScore_AllSitesNothingToCompare');
+        }
+
         // the websites that need work first; those without campaign visits folded into one line
         [$sites, $emptySites] = self::splitByVisits($sites);
 
@@ -154,7 +163,35 @@ class GetAllSites extends Widget
             'limited' => $limited,
             'compare' => $compare,
             'compareUrl' => $compareUrl,
+            'comparedNote' => $comparedNote,
         ]);
+    }
+
+    /**
+     * Whether any website has a score in both periods, so its change can be shown.
+     *
+     * @param list<array<string, mixed>> $sites with change, '' without one
+     */
+    public static function hasChange(array $sites): bool
+    {
+        return implode('', array_column($sites, 'change')) !== '';
+    }
+
+    /**
+     * "Compared with October 2026": the previous period by its day, its week's first day, its month or year; null where
+     * Matomo cannot name it.
+     *
+     * @param callable(string, string): ?string $nameOf the date that names a period (ScoreWidget::periodDate())
+     * @param callable(string, array<int, string>): string $translate
+     */
+    public static function comparedWith(string $period, string $date, callable $nameOf, callable $translate): ?string
+    {
+        // the websites can have different timezones: UTC, as in FeinwerkCampaignScore.getScoresForAllSites
+        $previous = PreviousPeriod::of($period, $date, 'UTC');
+        $name = $previous !== null ? $nameOf($period, $previous['date']) : null;
+        $keys = ['day' => 'AllSitesComparedWithDay', 'week' => 'AllSitesComparedWithWeek', 'year' => 'AllSitesComparedWithYear'];
+
+        return $name !== null ? $translate('FeinwerkCampaignScore_' . ($keys[$period] ?? 'AllSitesComparedWith'), [$name]) : null;
     }
 
     /**

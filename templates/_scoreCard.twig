@@ -66,8 +66,9 @@
                 {% if fieldsHint and asDashboardWidget %}
                     <div class="fwcs-card__meta fwcs-card__if-narrow">{{ card.fields }}</div>
                     {% if card.unchecked %}<div class="fwcs-card__meta">{{ card.unchecked }}</div>{% endif %}
-                {% else %}
-                    <div class="fwcs-card__meta{% if fieldsHint %} fwcs-card__mcr{% endif %}">{% if fieldsHint %}{{ fieldsHint|raw }}{% else %}{{ card.fields }}{% endif %}{% if card.unchecked %} {{ card.unchecked }}{% endif %}</div>
+                {% elseif asDashboardWidget or card.lostPoints|length < 3 or card.unchecked %}
+                    {# three bars above name the checked fields already #}
+                    <div class="fwcs-card__meta{% if fieldsHint %} fwcs-card__mcr{% endif %}">{% if fieldsHint %}{{ fieldsHint|raw }}{% elseif asDashboardWidget or card.lostPoints|length < 3 %}{{ card.fields }}{% endif %}{% if card.unchecked %} {{ card.unchecked }}{% endif %}</div>
                 {% endif %}
                 {% if downloads is not empty %}
                     {# the downloads under this text, then the email report, the same order with and without the guide;
@@ -131,7 +132,7 @@
                     <li{% if shortens and not loop.first %} class="fwcs-card__if-wide"{% endif %}>
                         <span class="fwcs-card__value">{{ problem.value|rawSafeDecoded }}</span>
                         <span class="fwcs-card__visits fwcs-card__points{% if pointsOne and loop.first %} fwcs-card__if-wide{% endif %}" title="{{ 'FeinwerkCampaignScore_ColumnScoreGain'|translate }}">{{ problem.points ?: '-' }}</span>
-                        <span class="fwcs-card__problem">{{ problem.problem }}{% if problem.field %} ({{ problem.field }}){% endif %}{% if problem.suggestion %} <span aria-hidden="true">&rarr;</span>&nbsp;<span class="fwcs-card__suggestion">{{ problem.suggestion|rawSafeDecoded }}</span>{% elseif problem.hint %} <span aria-hidden="true">&rarr;</span>&nbsp;<span class="fwcs-card__hint">{{ problem.hint }}</span>{% endif %}{% if problem.stopped|default %} <span class="fwcs-arrival fwcs-arrival--stopped"><span aria-hidden="true">&#10003;</span>&nbsp;{{ problem.stopped }}</span>{% endif %}</span>
+                        <span class="fwcs-card__problem">{{ problem.problem }}{% if problem.field %} ({{ problem.field }}){% endif %}{% if problem.suggestion %} <span aria-hidden="true">&rarr;</span>&nbsp;<span class="fwcs-card__suggestion">{{ problem.suggestion|rawSafeDecoded }}{% if problem.suggestionVisits|default %} ({{ problem.suggestionVisits }}){% endif %}</span>{% elseif problem.hint %} <span aria-hidden="true">&rarr;</span>&nbsp;<span class="fwcs-card__hint">{{ problem.hint }}</span>{% endif %}{% if problem.stopped|default %} <span class="fwcs-arrival fwcs-arrival--stopped"><span aria-hidden="true">&#10003;</span>&nbsp;{{ problem.stopped }}</span>{% endif %}</span>
                     </li>
                 {% endfor %}
             </ul>

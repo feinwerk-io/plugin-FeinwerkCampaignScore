@@ -58,16 +58,42 @@ final class FindingTexts
             return $translate('FeinwerkCampaignScore_EmptyValue');
         }
         // several spellings of one value; a single value needs no count beside the visits column
-        if (count($values) > 1) {
-            $parts = [];
-            foreach ($values as $value => $visits) {
-                $count = $formatNumber($visits);
-                $parts[] = $value . ' (' . (self::isTypo($type, $typos, (string) $value) ? $translate('FeinwerkCampaignScore_TypeWithTypo', [$count])
-                    . ($typoState !== '' ? ', ' . $typoState : '') : $count) . ')';
-            }
-            return implode(', ', $parts);
+        return count($values) > 1 ? self::counted($type, $values, $translate, $formatNumber, $typos, $typoState) : $label;
+    }
+
+    /**
+     * The same for the score widget, where the suggestion follows with its visits: without the clean spelling where that is in
+     * use, "winter sale (18), winter_sale (12)" before "winter-sale (90)".
+     *
+     * @param array<string|int, int> $values value => visits
+     * @param callable(string, array=): string $translate
+     * @param callable(int|float): string $formatNumber
+     * @param mixed $typos the row's metadata typos
+     */
+    public static function valueToChange(string $type, string $label, array $values, string $suggestion, callable $translate, callable $formatNumber, $typos = null, string $typoState = ''): string
+    {
+        if (!self::showsClean($values, $suggestion)) {
+            return self::value($type, $label, $values, $translate, $formatNumber, $typos, $typoState);
         }
-        return $label;
+        unset($values[$suggestion]);
+        return self::counted($type, $values, $translate, $formatNumber, $typos, $typoState);
+    }
+
+    /**
+     * @param array<string|int, int> $values value => visits
+     * @param callable(string, array=): string $translate
+     * @param callable(int|float): string $formatNumber
+     * @param mixed $typos the row's metadata typos
+     */
+    private static function counted(string $type, array $values, callable $translate, callable $formatNumber, $typos, string $typoState): string
+    {
+        $parts = [];
+        foreach ($values as $value => $visits) {
+            $count = $formatNumber($visits);
+            $parts[] = $value . ' (' . (self::isTypo($type, $typos, (string) $value) ? $translate('FeinwerkCampaignScore_TypeWithTypo', [$count])
+                . ($typoState !== '' ? ', ' . $typoState : '') : $count) . ')';
+        }
+        return implode(', ', $parts);
     }
 
     /**
@@ -141,13 +167,23 @@ final class FindingTexts
     }
 
     /**
-     * The field a row's contexts leave out, because the row names it already: its own field for a row of one value; for several
-     * spellings none, to tell them apart, except the campaign name where all of them share one source and medium
-     * (Finding::$onePlace).
+     * The line with the places of a row, "Found in: ..." (contexts()). It leaves out what the row names already: its own field
+     * with one value, and for several spellings of a campaign name the names, where all of them share one source and medium
+     * (Finding::$onePlace). Where only those to change do, it names them so: "Other spellings in: newsletter / email", because
+     * the clean one occurs elsewhere, too.
+     *
+     * @param list<array{name: ?string, source: ?string, medium: ?string, visits: int}> $contexts
+     * @param int $values the number of values of the row
+     * @param int $toChange how many of them are to change (Finding::valuesToChange())
+     * @param callable(string, array=): string $translate
      */
-    public static function ownField(string $field, bool $several, bool $onePlace): ?string
+    public static function places(array $contexts, string $field, int $values, int $toChange, bool $onePlace, bool $onePlaceToChange, callable $translate): string
     {
-        return !$several || ($onePlace && $field === 'name') ? $field : null;
+        $othersOnly = $values > 1 && $field === 'name' && !$onePlace && $onePlaceToChange;
+        $key = !$othersOnly ? 'ContextLabel' : ($toChange === 1 ? 'ContextLabelOther' : 'ContextLabelOthers');
+
+        return $translate('FeinwerkCampaignScore_' . $key, [self::contexts($contexts, $translate,
+            $values < 2 || ($field === 'name' && ($onePlace || $onePlaceToChange)) ? $field : null)]);
     }
 
     /**

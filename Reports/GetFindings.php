@@ -400,11 +400,15 @@ class GetFindings extends Report
                 $contexts = $row->getMetadata('contexts');
                 if (is_array($contexts) && $contexts !== []) {
                     $notes .= '<span class="fwcs-context">'
-                        . htmlspecialchars(Piwik::translate('FeinwerkCampaignScore_ContextLabel', [FindingTexts::contexts(
+                        . htmlspecialchars(FindingTexts::places(
                             $contexts,
-                            $translate,
-                            FindingTexts::ownField((string) $row->getMetadata('field'), is_array($values) && count($values) > 1, (bool) $row->getMetadata('one_place'))
-                        )]), ENT_QUOTES)
+                            (string) $row->getMetadata('field'),
+                            is_array($values) ? count($values) : 1,
+                            is_array($accept) ? count($accept) : 1,
+                            (bool) $row->getMetadata('one_place'),
+                            (bool) $row->getMetadata('one_place_to_change'),
+                            $translate
+                        ), ENT_QUOTES)
                         . '</span>';
                 }
                 $suggestion = (string) $row->getMetadata('suggestion');

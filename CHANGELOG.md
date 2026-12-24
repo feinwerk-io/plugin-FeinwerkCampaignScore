@@ -1,5 +1,15 @@
 # Changelog
 
+## 6.42.0
+
+- All websites: the comparison says with what ("Compared with October 2026"), and it says so when there is nothing to compare. In the table, a website that had no score in the previous period shows "-".
+- All websites: up to about 500 pixels the table is a calm list of two lines per website, before and after the comparison.
+- Score widget: each spelling stands there once, the clean one behind the arrow with its visits: "winter sale (18), winter_sale (12) → winter-sale (90)".
+- Findings in narrow columns and on phones: the filter buttons go while all findings are in view anyway, so the first finding moves up. They are back with a second page, a filter or a search.
+- Findings with several spellings of a campaign name: where only the spellings to change share one source and medium, the row says "Other spellings in: newsletter / email" instead of repeating the long names. API `getFindings`: `one_place_to_change` is 1 for these rows.
+- Score card in the report: the checked fields are no longer listed again below the three bars that name them.
+- Findings in wide tables: the advice in the column "Suggestion" looks like a suggestion, not small and grey.
+
 ## 6.41.0
 
 - Findings with several spellings of a campaign name: "Found in" names source and medium once where all of them share it, instead of repeating the long names. API `getFindings`: `one_place` is 1 for these rows.
