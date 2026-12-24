@@ -171,8 +171,26 @@
 
 .fwpromo-line__link,
 .fwpromo-box__link {
+    display: inline-block;
     color: var(--theme-color-link, #1976d2);
     text-decoration: underline;
+}
+
+/* 24 px high for a finger; the negative margin keeps line and box as they are */
+.fwpromo-line .fwpromo-line__link {
+    margin: -4px 0;
+    padding: 4px 0;
+}
+
+.fwpromo-box .fwpromo-box__link {
+    margin: -2px 0;
+    padding: 2px 0;
+}
+
+.fwpromo-line a.fwpromo-line__link:focus-visible,
+.fwpromo-box a.fwpromo-box__link:focus-visible {
+    outline: 2px solid var(--fw-focus-ring, var(--theme-color-focus-ring, #0969da));
+    outline-offset: 1px;
 }
 
 .fwpromo-line__dismiss,

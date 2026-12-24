@@ -2,7 +2,7 @@
  * Campaign Score's primary placements: the score card with the guide to Feinwerk Campaigns beside it
  * and the paid Feinwerk plugins after it (templates/_scoreSplit.twig, javascripts/promocard.js), and the link with the
  * mark under the findings (templates/_footerLink.twig). Feinwerk petrol #0e7c7b, mint #9fd8d2 in dark mode, a calm field
- * of dots in the banner's top-right corner. Plain CSS without Matomo's LESS variables (Matomo 5.0 to 6.x); Matomo's CSS
+ * of dots in the banner's top-right corner. Plain CSS without Matomo's LESS variables (Matomo 5.12 to 6.x); Matomo's CSS
  * variables with fallbacks, a dark variant for [data-theme-mode="dark"] and for "auto" with a dark system setting.
  */
 
@@ -551,7 +551,9 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    margin-top: 4px;
+    /* 24 px high for a finger, also in one line; the margins keep its place */
+    margin: 1px 0 -3px;
+    padding: 3px 0;
     font-size: 13px;
     color: var(--fwcs-brand);
     text-decoration: none;
@@ -560,4 +562,10 @@
 .fwcs-footlink:hover span,
 .fwcs-footlink:focus-visible span {
     text-decoration: underline;
+}
+
+/* the card's sentence is shown whole on phones and in narrow columns, too: no limit of lines; the selector outranks
+   the card styles of other Feinwerk plugins on the page, which stop at three to five */
+div.fwpromo-card[data-fwpromo-id="campaigns-card"][data-fwpromo-ready] .fwpromo-card__body span {
+    -webkit-line-clamp: none;
 }

@@ -16,6 +16,8 @@
  *   item stays away for its own, longer data-fwpromo-days); after the pause the next item shows. Cards use the place
  *   "card" (a dashboard has one card for all plugins), a banner tile its own name. Demo mode sends no pause.
  *
+ * - data-fwpromo-short="<text>" on a text inside an item: the short form for a place where the full text is cut.
+ *
  * localStorage fwpromo:<id>:dismissed holds the time of a click, fwpromo:place:<place>:paused the start of a pause;
  * blocked storage means hidden on this page only.
  * Nothing is loaded and nothing is sent. Widgets arrive after the page: new elements are prepared through a
@@ -32,7 +34,7 @@
 (function () {
     'use strict';
 
-    var VERSION = 5;
+    var VERSION = 7;
     if ((window.fwpromoCardKit || 0) >= VERSION) {
         return;
     }
@@ -70,10 +72,13 @@
 
     // Version 4: a card narrower than NARROW px (a dashboard column at 768 px is about 232 px) wraps: no
     // logo, the link under the text, the sentence on up to three lines (fwpromo-card--narrow); after an x the focus
-    // moves to the next card's link, or to the next control of the page.
+    // moves to the next card's link, or to the next control of the page. Version 6: below TINY px the sentence gets
+    // more lines (fwpromo-card--tiny).
     var NARROW = 300;
+    var TINY = 200;
     function fit(card) {
         card.classList.toggle('fwpromo-card--narrow', card.clientWidth > 0 && card.clientWidth < NARROW);
+        card.classList.toggle('fwpromo-card--tiny', card.clientWidth > 0 && card.clientWidth < TINY);
     }
     var resizeObserver = typeof window.ResizeObserver === 'function'
         ? new window.ResizeObserver(function (entries) {
@@ -87,19 +92,57 @@
             });
         })
         : null;
-    // measured once shown and whenever its width changes; also a card an older copy showed first (data-fwpromo-fit)
+    // measured once shown and whenever its width changes; also a card an older copy showed first. data-fwpromo-fit holds
+    // the version that measures it: an older one (it wrote 1) may know no fwpromo-card--tiny, so this copy measures it too
     function watch(card) {
-        if (card.hasAttribute('data-fwpromo-fit')) {
+        if (parseInt(card.getAttribute('data-fwpromo-fit') || '0', 10) >= VERSION) {
             return;
         }
-        card.setAttribute('data-fwpromo-fit', '1');
+        card.setAttribute('data-fwpromo-fit', String(VERSION));
         fit(card);
         if (resizeObserver) {
             resizeObserver.observe(card);
         }
     }
+    // Version 6: a text that brings a short form (data-fwpromo-short) shows it wherever the full one is cut. Measured
+    // once shown and whenever its width changes, the full text first.
+    function fitText(text) {
+        var width = text.clientWidth;
+        if (!width || String(width) === text.getAttribute('data-fwpromo-width')) {
+            return;
+        }
+        text.setAttribute('data-fwpromo-width', width);
+        text.textContent = text.getAttribute('data-fwpromo-full');
+        if (text.scrollHeight > text.clientHeight + 1) {
+            text.textContent = text.getAttribute('data-fwpromo-short');
+        }
+    }
+    var textObserver = typeof window.ResizeObserver === 'function'
+        ? new window.ResizeObserver(function (entries) {
+            // in the next frame: the other text may change the height that is being reported
+            window.requestAnimationFrame(function () {
+                entries.forEach(function (entry) {
+                    if (entry.target.isConnected === false) {
+                        textObserver.unobserve(entry.target);
+                        return;
+                    }
+                    fitText(entry.target);
+                });
+            });
+        })
+        : null;
+    function watchTexts(root) {
+        Array.prototype.forEach.call(root.querySelectorAll('[data-fwpromo-short]:not([data-fwpromo-full])'), function (text) {
+            text.setAttribute('data-fwpromo-full', text.textContent.trim());
+            fitText(text);
+            if (textObserver) {
+                textObserver.observe(text);
+            }
+        });
+    }
     function show(item) {
         item.setAttribute('data-fwpromo-ready', '1');
+        watchTexts(item);
         if (item.classList.contains('fwpromo-card')) {
             watch(item);
         }
@@ -281,7 +324,9 @@
         Array.prototype.forEach.call(document.querySelectorAll(PAUSABLE), openPausable);
         Array.prototype.forEach.call(document.querySelectorAll(GROUP + ':not([data-fwpromo-started])'), startGroup);
         Array.prototype.forEach.call(document.querySelectorAll('.fwpromo-card:not([data-fwpromo-ready])'), startCard);
-        Array.prototype.forEach.call(document.querySelectorAll('.fwpromo-card[data-fwpromo-ready]:not([data-fwpromo-fit])'), watch);
+        Array.prototype.forEach.call(document.querySelectorAll('.fwpromo-card[data-fwpromo-ready]'), watch);
+        // an item an older copy showed first
+        Array.prototype.forEach.call(document.querySelectorAll('[data-fwpromo-ready]'), watchTexts);
         // demo: an older copy that came first knows no session hiding and may have shown a card hidden this session
         Array.prototype.forEach.call(document.querySelectorAll('.fwpromo-card[data-fwpromo-demo][data-fwpromo-ready]'), function (card) {
             if (dismissed(card)) {
@@ -294,10 +339,16 @@
     document.addEventListener('click', function (event) {
         var button = event.target && event.target.closest ? event.target.closest(CLOSE) : null;
         var item = button ? button.closest(ITEM) : null;
-        // an older copy (version 3 also listens in the capture phase) may have removed the item already
-        if (!item || !document.documentElement.contains(item)
-            || !(item.closest(GROUP) || item.classList.contains('fwpromo-card'))
-        ) {
+        if (!item) {
+            return;
+        }
+        // an older copy (from version 3 on they listen in the capture phase, too) may have removed the item already and shown
+        // the next one, but knows no short text (up to version 5) and no very narrow card
+        if (!document.documentElement.contains(item)) {
+            prepare();
+            return;
+        }
+        if (!(item.closest(GROUP) || item.classList.contains('fwpromo-card'))) {
             return;
         }
         event.preventDefault();

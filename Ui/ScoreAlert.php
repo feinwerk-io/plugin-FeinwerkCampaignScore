@@ -28,8 +28,7 @@ final class ScoreAlert
 
     /**
      * In a PDF the value of a finding gets at most this many characters, so its problem and suggestion fit: Matomo's PDF
-     * report cuts every label after a fixed length (135 characters in current versions; Matomo 5.0 cut at 55, where
-     * the suggestion of a long finding stays cut).
+     * report cuts every label after a fixed length (135 characters).
      */
     public const PDF_VALUE_LENGTH = 40;
     /** Matomo's cut: whether the value still arrives, the last part of the label, is left out where it would be cut */

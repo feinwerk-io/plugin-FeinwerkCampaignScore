@@ -8,8 +8,8 @@
  * Feedback question under the Campaign Score report and in its dashboard widget (Feinwerk feedback kit;
  * markup in templates/_feedback.twig): thumbs up or down go to the API
  * method sendFeedback, the Matomo server talks to Feinwerk, never the browser. Plain script without a build and
- * without jQuery. Reports arrive and reload after the page (widgets, sorting, goal views), so new bars are prepared
- * through a MutationObserver and clicks are caught at the document.
+ * without jQuery (only Matomo's own tooltip is closed through it). Reports arrive and reload after the page (widgets,
+ * sorting, goal views), so new bars are prepared through a MutationObserver and clicks are caught at the document.
  */
 (function () {
     'use strict';
@@ -30,9 +30,21 @@
         }
     }
 
+    // Matomo's tooltip (jQuery UI) closes when the pointer or the focus leaves the thumb; a disabled button reports
+    // neither, and the tooltip stayed over the row. Told to the thumb alone: for the widget around it the pointer is still
+    // inside. The name for screen readers is the aria-label.
+    function closeTooltip(thumb) {
+        if (window.jQuery) {
+            window.jQuery(thumb).triggerHandler('mouseleave');
+            window.jQuery(thumb).triggerHandler('focusout');
+        }
+        thumb.removeAttribute('title');
+    }
+
     function show(bar, vote) {
         Array.prototype.forEach.call(bar.querySelectorAll('.fwcs-feedback__thumb'), function (thumb) {
             var chosen = thumb.getAttribute('data-vote') === vote;
+            closeTooltip(thumb);
             thumb.disabled = true;
             thumb.classList.toggle('is-chosen', chosen);
             thumb.setAttribute('aria-pressed', chosen ? 'true' : 'false');
@@ -44,7 +56,6 @@
             if (vote === 'down') {
                 writeLink(bar, thanks);
             }
-            thanks.title = thanks.textContent; // whole where the row cuts it
         }
         // one line: the thanks takes the place of question and thumbs (stylesheets/feedback.css)
         bar.classList.add('is-voted');
@@ -83,7 +94,11 @@
         bar.classList.remove('is-narrow');
         var voted = bar.classList.contains('is-voted');
         var text = bar.querySelector(voted ? '.fwcs-feedback__thanks' : '.fwcs-feedback__question');
-        if (text && (voted || text.clientWidth < ROOM) && text.scrollWidth > text.clientWidth + 1) {
+        var cut = Boolean(text) && text.scrollWidth > text.clientWidth + 1;
+        if (text && voted) {
+            text.title = cut ? text.textContent : ''; // the whole thanks where the row cuts it
+        }
+        if (cut && (voted || text.clientWidth < ROOM)) {
             bar.classList.add('is-narrow');
         }
     }

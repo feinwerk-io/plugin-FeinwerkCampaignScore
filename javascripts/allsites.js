@@ -7,7 +7,7 @@
 /*
  * "Campaign Score of all websites" with many websites: the table is read only on a click on its button (the reports of
  * up to 100 websites), then this box is replaced by the table the widget renders (templates/_allSites.twig). Plain
- * script without a build, for Matomo 5.0 to 6.x.
+ * script without a build, for Matomo 5.12 to 6.x.
  */
 (function ($) {
     'use strict';

@@ -362,7 +362,22 @@ The settings themselves are Matomo settings of the plugin `FeinwerkCampaignScore
 `SitesManager.updateSite` (`settingValues[FeinwerkCampaignScore][0][name]=separator` and `[value]=...`; the names are
 `separator`, `namePattern`, `mediums`, `extraMediums` and `accepted`), those for all websites with
 `CorePluginsAdmin.setSystemSettings` (`mediums`, `separator`, `namePattern`, `sourceAliases`, `typoHints`,
-`numericNames`). Both need Matomo's password confirmation (`passwordConfirmation`).
+`numericNames`). `setSystemSettings` needs Matomo's password confirmation (`passwordConfirmation`), `updateSite` does
+not.
+
+**Send six of the website's own settings along with every `updateSite` call.** Matomo empties them when they are missing
+from the call: `excludedIps`, `excludedQueryParameters`, `excludedUserAgents`, `excludedReferrers`,
+`searchKeywordParameters` and `searchCategoryParameters`. Read their present values first with
+`SitesManager.getSiteFromId` (there: `excluded_ips`, `excluded_parameters`, `excluded_user_agents`,
+`excluded_referrers`, `sitesearch_keyword_parameters`, `sitesearch_category_parameters`) and send them back unchanged;
+those that are empty can be left out. The plugin's settings that you leave out keep their values:
+
+    curl -X POST https://matomo.example/index.php -d module=API -d format=json -d method=SitesManager.updateSite \
+      -d idSite=1 -d token_auth=YOUR_TOKEN \
+      --data-urlencode 'excludedIps=PRESENT_VALUE' --data-urlencode 'excludedQueryParameters=PRESENT_VALUE' \
+      --data-urlencode 'excludedUserAgents=PRESENT_VALUE' --data-urlencode 'excludedReferrers=PRESENT_VALUE' \
+      --data-urlencode 'searchKeywordParameters=PRESENT_VALUE' --data-urlencode 'searchCategoryParameters=PRESENT_VALUE' \
+      -d 'settingValues[FeinwerkCampaignScore][0][name]=separator' -d 'settingValues[FeinwerkCampaignScore][0][value]=-'
 
 ## Privacy features
 

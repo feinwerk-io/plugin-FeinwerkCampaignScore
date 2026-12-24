@@ -14,8 +14,8 @@ use Piwik\Cache;
 use Piwik\Container\StaticContainer;
 use Piwik\DataTable;
 use Piwik\DataTable\Row;
+use Piwik\Http\BadRequestException;
 use Piwik\Plugins\FeinwerkCampaignScore\Http\ApiErrors;
-use Piwik\Plugins\FeinwerkCampaignScore\Http\InvalidInputException;
 use Piwik\Piwik;
 use Piwik\Plugin\Manager as PluginManager;
 use Piwik\Plugins\FeinwerkCampaignScore\Check\Analyzer;
@@ -231,11 +231,11 @@ class API extends \Piwik\Plugin\API
         // several periods are refused before anything is read
         if (PeriodGroups::isSeveral((string) $period, (string) $date)) {
             Piwik::checkUserHasViewAccess($this->oneSite($idSite));
-            throw new InvalidInputException(ApiErrors::onePeriod($date, [Piwik::class, 'translate']));
+            throw new BadRequestException(ApiErrors::onePeriod($date, [Piwik::class, 'translate']));
         }
         $periods = $this->analyze($idSite, $period, $date, $segment);
         if (count($periods) !== 1) {
-            throw new InvalidInputException(ApiErrors::onePeriod($date, [Piwik::class, 'translate']));
+            throw new BadRequestException(ApiErrors::onePeriod($date, [Piwik::class, 'translate']));
         }
         $entry = reset($periods);
         $idSite = (int) $idSite;
@@ -291,7 +291,7 @@ class API extends \Piwik\Plugin\API
         $date = (string) $date;
         $problem = AllSites::periodProblem($period, $date);
         if ($problem !== null) {
-            throw new InvalidInputException($problem === AllSites::RANGE
+            throw new BadRequestException($problem === AllSites::RANGE
                 ? ApiErrors::periodNotHere($period, ApiErrors::SINGLE_PERIODS, [Piwik::class, 'translate'])
                 : ApiErrors::onePeriod($date, [Piwik::class, 'translate'], false));
         }
@@ -301,7 +301,7 @@ class API extends \Piwik\Plugin\API
         $date = PreviousPeriod::date($date, 'UTC')->toString();
         $compare = ApiErrors::flag($withPreviousPeriod);
         if ($compare === null) {
-            throw new InvalidInputException(ApiErrors::badValue('withPreviousPeriod', $withPreviousPeriod, ApiErrors::FLAG_VALUES, [Piwik::class, 'translate']));
+            throw new BadRequestException(ApiErrors::badValue('withPreviousPeriod', $withPreviousPeriod, ApiErrors::FLAG_VALUES, [Piwik::class, 'translate']));
         }
 
         $names = [];
@@ -478,11 +478,11 @@ class API extends \Piwik\Plugin\API
         $idSite = $this->oneSite($idSite);
         Piwik::checkUserHasAdminAccess($idSite);
         if (!PluginFeedback::isAllowedMethod((string) ($_SERVER['REQUEST_METHOD'] ?? ''))) {
-            throw new InvalidInputException('FeinwerkCampaignScore.acceptValues only accepts POST requests.');
+            throw new BadRequestException('FeinwerkCampaignScore.acceptValues only accepts POST requests.');
         }
         $list = self::valueList($values);
         if ($list === []) {
-            throw new InvalidInputException(Piwik::translate('FeinwerkCampaignScore_ErrorNoValue'));
+            throw new BadRequestException(Piwik::translate('FeinwerkCampaignScore_ErrorNoValue'));
         }
         $dryRun = self::dryRun($dryRun);
 
@@ -494,7 +494,7 @@ class API extends \Piwik\Plugin\API
             $answer = $settings->accept($list, $dryRun);
         } catch (\LengthException $e) {
             // more accepted values than a website can keep: the translated limit
-            throw new InvalidInputException(Piwik::translate('FeinwerkCampaignScore_ErrorTooManyAccepted', [MeasurableSettings::MAX_ACCEPTED]));
+            throw new BadRequestException(Piwik::translate('FeinwerkCampaignScore_ErrorTooManyAccepted', [MeasurableSettings::MAX_ACCEPTED]));
         }
         $this->resetAnalyses();
 
@@ -547,11 +547,11 @@ class API extends \Piwik\Plugin\API
         $idSite = $this->oneSite($idSite);
         Piwik::checkUserHasAdminAccess($idSite);
         if (!PluginFeedback::isAllowedMethod((string) ($_SERVER['REQUEST_METHOD'] ?? ''))) {
-            throw new InvalidInputException('FeinwerkCampaignScore.removeAcceptedValues only accepts POST requests.');
+            throw new BadRequestException('FeinwerkCampaignScore.removeAcceptedValues only accepts POST requests.');
         }
         $list = self::valueList($values);
         if ($list === []) {
-            throw new InvalidInputException(Piwik::translate('FeinwerkCampaignScore_ErrorNoValue'));
+            throw new BadRequestException(Piwik::translate('FeinwerkCampaignScore_ErrorNoValue'));
         }
         $dryRun = self::dryRun($dryRun);
 
@@ -587,11 +587,11 @@ class API extends \Piwik\Plugin\API
         $idSite = $this->oneSite($idSite);
         Piwik::checkUserHasAdminAccess($idSite);
         if (!PluginFeedback::isAllowedMethod((string) ($_SERVER['REQUEST_METHOD'] ?? ''))) {
-            throw new InvalidInputException('FeinwerkCampaignScore.addUsualMediums only accepts POST requests.');
+            throw new BadRequestException('FeinwerkCampaignScore.addUsualMediums only accepts POST requests.');
         }
         $list = self::mediumList($values);
         if ($list === []) {
-            throw new InvalidInputException(Piwik::translate('FeinwerkCampaignScore_ErrorNoValue'));
+            throw new BadRequestException(Piwik::translate('FeinwerkCampaignScore_ErrorNoValue'));
         }
         $dryRun = self::dryRun($dryRun);
         $convention = ConventionFactory::forSite($idSite);
@@ -606,7 +606,7 @@ class API extends \Piwik\Plugin\API
                 $dryRun
             ) + ['dry_run' => $dryRun];
         } catch (\LengthException $e) {
-            throw new InvalidInputException($e->getMessage());
+            throw new BadRequestException($e->getMessage());
         }
     }
 
@@ -632,10 +632,10 @@ class API extends \Piwik\Plugin\API
         $idSite = $this->oneSite($idSite);
         Piwik::checkUserHasAdminAccess($idSite);
         if (!PluginFeedback::isAllowedMethod((string) ($_SERVER['REQUEST_METHOD'] ?? ''))) {
-            throw new InvalidInputException('FeinwerkCampaignScore.removeUsualMediums only accepts POST requests.');
+            throw new BadRequestException('FeinwerkCampaignScore.removeUsualMediums only accepts POST requests.');
         }
         if (self::mediumList($values) === []) {
-            throw new InvalidInputException(Piwik::translate('FeinwerkCampaignScore_ErrorNoValue'));
+            throw new BadRequestException(Piwik::translate('FeinwerkCampaignScore_ErrorNoValue'));
         }
         $dryRun = self::dryRun($dryRun);
 
@@ -687,7 +687,7 @@ class API extends \Piwik\Plugin\API
         $idSite = $this->oneSite($idSite);
         Piwik::checkUserHasAdminAccess($idSite);
         if (!PluginFeedback::isAllowedMethod((string) ($_SERVER['REQUEST_METHOD'] ?? ''))) {
-            throw new InvalidInputException('FeinwerkCampaignScore.useIdPattern only accepts POST requests.');
+            throw new BadRequestException('FeinwerkCampaignScore.useIdPattern only accepts POST requests.');
         }
         $dryRun = self::dryRun($dryRun);
         // the pattern in force: the website's own, else the one for all websites (a click never replaces either)
@@ -695,7 +695,7 @@ class API extends \Piwik\Plugin\API
         try {
             $plan = MeasurableSettings::idPatternPlan((string) $convention->namePattern);
         } catch (\DomainException $e) {
-            throw new InvalidInputException(Piwik::translate('FeinwerkCampaignScore_ErrorOwnPattern', [$e->getMessage()]));
+            throw new BadRequestException(Piwik::translate('FeinwerkCampaignScore_ErrorOwnPattern', [$e->getMessage()]));
         }
         $preview = $this->idPatternPreview($idSite, $convention, $plan, $period, $date, $segment);
 
@@ -736,14 +736,14 @@ class API extends \Piwik\Plugin\API
         $idSite = $this->oneSite($idSite);
         Piwik::checkUserHasAdminAccess($idSite);
         if (!PluginFeedback::isAllowedMethod((string) ($_SERVER['REQUEST_METHOD'] ?? ''))) {
-            throw new InvalidInputException('FeinwerkCampaignScore.removeNamePattern only accepts POST requests.');
+            throw new BadRequestException('FeinwerkCampaignScore.removeNamePattern only accepts POST requests.');
         }
         $dryRun = self::dryRun($dryRun);
         $settings = new MeasurableSettings($idSite);
         try {
             $own = MeasurableSettings::removePlan((string) $settings->namePattern->getValue());
         } catch (\DomainException $e) {
-            throw new InvalidInputException(Piwik::translate('FeinwerkCampaignScore_ErrorNoOwnPattern', [$idSite]));
+            throw new BadRequestException(Piwik::translate('FeinwerkCampaignScore_ErrorNoOwnPattern', [$idSite]));
         }
         // the convention afterwards: the website without its own pattern (the one for all websites then applies)
         $after = ConventionFactory::forSite($idSite, ['namePattern' => '']);
@@ -800,7 +800,7 @@ class API extends \Piwik\Plugin\API
         $hasPeriod = !($period === false || $period === null || $period === '');
         // a period that is no period is refused also without a date
         if ($hasPeriod && !in_array((string) $period, self::PREVIEW_PERIODS, true)) {
-            throw new InvalidInputException(ApiErrors::badValue('period', (string) $period, implode(', ', self::PREVIEW_PERIODS), [Piwik::class, 'translate']));
+            throw new BadRequestException(ApiErrors::badValue('period', (string) $period, implode(', ', self::PREVIEW_PERIODS), [Piwik::class, 'translate']));
         }
         if (!$hasPeriod || $date === false || $date === null || $date === '') {
             return null;
@@ -813,7 +813,7 @@ class API extends \Piwik\Plugin\API
         try {
             \Piwik\Period\Factory::build($period, $date);
         } catch (\Throwable $e) {
-            throw new InvalidInputException(ApiErrors::badValue('date', $date, 'YYYY-MM-DD, today, yesterday; for period=range YYYY-MM-DD,YYYY-MM-DD', [Piwik::class, 'translate']));
+            throw new BadRequestException(ApiErrors::badValue('date', $date, 'YYYY-MM-DD, today, yesterday; for period=range YYYY-MM-DD,YYYY-MM-DD', [Piwik::class, 'translate']));
         }
         $periods = $this->analyze($idSite, $period, $date, $segment);
 
@@ -839,14 +839,14 @@ class API extends \Piwik\Plugin\API
         Piwik::checkUserIsNotAnonymous();
         Piwik::checkUserHasViewAccess($idSite);
         if (!PluginFeedback::isAllowedMethod((string) ($_SERVER['REQUEST_METHOD'] ?? ''))) {
-            throw new InvalidInputException('FeinwerkCampaignScore.addEmailReport only accepts POST requests.');
+            throw new BadRequestException('FeinwerkCampaignScore.addEmailReport only accepts POST requests.');
         }
         $period = (string) $period;
         if (!in_array($period, EmailReport::PERIODS, true)) {
-            throw new InvalidInputException(ApiErrors::badValue('period', $period, implode(', ', EmailReport::PERIODS), [Piwik::class, 'translate']));
+            throw new BadRequestException(ApiErrors::badValue('period', $period, implode(', ', EmailReport::PERIODS), [Piwik::class, 'translate']));
         }
         if (!PluginManager::getInstance()->isPluginActivated('ScheduledReports')) {
-            throw new InvalidInputException(Piwik::translate('FeinwerkCampaignScore_ErrorNoEmailReports'));
+            throw new BadRequestException(Piwik::translate('FeinwerkCampaignScore_ErrorNoEmailReports'));
         }
 
         $existing = EmailReport::existing(
@@ -873,6 +873,10 @@ class API extends \Piwik\Plugin\API
      * CorePluginsAdmin settings APIs, plugin FeinwerkCampaignScore), accepted values with acceptValues and
      * removeAcceptedValues, the website's usual mediums with addUsualMediums and removeUsualMediums, and the pattern for
      * campaign names with useIdPattern and removeNamePattern.
+     *
+     * SitesManager.updateSite empties six of the website's own settings when the call leaves them out: excludedIps,
+     * excludedQueryParameters, excludedUserAgents, excludedReferrers, searchKeywordParameters and
+     * searchCategoryParameters. Read them with SitesManager.getSiteFromId first and send them back unchanged.
      *
      * @param int $idSite the website: one website ID (view access needed)
      * @return array<string, mixed> separator {value: any, hyphen or underscore; source}, name_pattern {value: a regular
@@ -901,7 +905,7 @@ class API extends \Piwik\Plugin\API
     private function oneSite($idSite): int
     {
         if (!is_scalar($idSite) || !preg_match('/^\d+$/', trim((string) $idSite)) || (int) $idSite <= 0) {
-            throw new InvalidInputException(ApiErrors::oneSite($idSite, [Piwik::class, 'translate']));
+            throw new BadRequestException(ApiErrors::oneSite($idSite, [Piwik::class, 'translate']));
         }
 
         return (int) $idSite;
@@ -916,7 +920,7 @@ class API extends \Piwik\Plugin\API
     {
         $flag = ApiErrors::flag($dryRun);
         if ($flag === null) {
-            throw new InvalidInputException(ApiErrors::badValue('dryRun', $dryRun, ApiErrors::FLAG_VALUES, [Piwik::class, 'translate']));
+            throw new BadRequestException(ApiErrors::badValue('dryRun', $dryRun, ApiErrors::FLAG_VALUES, [Piwik::class, 'translate']));
         }
 
         return $flag;
@@ -994,12 +998,12 @@ class API extends \Piwik\Plugin\API
     {
         $translate = $translate ?? [Piwik::class, 'translate'];
         if (!is_scalar($findingType) && $findingType !== null) {
-            throw new InvalidInputException(ApiErrors::badValue('findingType', '', implode(', ', Finding::TYPES), $translate));
+            throw new BadRequestException(ApiErrors::badValue('findingType', '', implode(', ', Finding::TYPES), $translate));
         }
         $types = array_values(array_unique(array_filter(array_map('trim', explode(',', (string) $findingType)), [self::class, 'notEmpty'])));
         foreach ($types as $type) {
             if (!in_array($type, Finding::TYPES, true)) {
-                throw new InvalidInputException(ApiErrors::badValue('findingType', $type, implode(', ', Finding::TYPES), $translate));
+                throw new BadRequestException(ApiErrors::badValue('findingType', $type, implode(', ', Finding::TYPES), $translate));
             }
         }
         return $types;
@@ -1035,7 +1039,7 @@ class API extends \Piwik\Plugin\API
         Piwik::checkUserIsNotAnonymous();
         Piwik::checkUserHasViewAccess((int) $idSite);
         if (!PluginFeedback::isAllowedMethod((string) ($_SERVER['REQUEST_METHOD'] ?? ''))) {
-            throw new InvalidInputException('FeinwerkCampaignScore.sendFeedback only accepts POST requests.');
+            throw new BadRequestException('FeinwerkCampaignScore.sendFeedback only accepts POST requests.');
         }
         try {
             $payload = PluginFeedback::payload(
@@ -1047,7 +1051,7 @@ class API extends \Piwik\Plugin\API
                 (string) StaticContainer::get(Translator::class)->getCurrentLanguage()
             );
         } catch (\InvalidArgumentException $e) {
-            throw new InvalidInputException(Piwik::translate('FeinwerkCampaignScore_ErrorFeedback'));
+            throw new BadRequestException(Piwik::translate('FeinwerkCampaignScore_ErrorFeedback'));
         }
 
         return ['sent' => FeedbackVotes::create()->cast(Piwik::getCurrentUserLogin(), $payload, PluginFeedback::enabled())];
@@ -1131,13 +1135,13 @@ class API extends \Piwik\Plugin\API
      *
      * @param mixed $value
      * @param (callable(string, array=): string)|null $translate test seam
-     * @throws InvalidInputException for another value (HTTP 400)
+     * @throws BadRequestException for another value (HTTP 400)
      */
     private static function withArrival($value, ?callable $translate = null): bool
     {
         $flag = ApiErrors::flag($value);
         if ($flag === null) {
-            throw new InvalidInputException(ApiErrors::badValue('withArrival', $value, ApiErrors::FLAG_VALUES, $translate ?? [Piwik::class, 'translate']));
+            throw new BadRequestException(ApiErrors::badValue('withArrival', $value, ApiErrors::FLAG_VALUES, $translate ?? [Piwik::class, 'translate']));
         }
 
         return $flag;
