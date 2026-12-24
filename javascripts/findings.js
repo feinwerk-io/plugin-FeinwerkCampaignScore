@@ -92,6 +92,9 @@
             var room = element.clientWidth - parseFloat(style.paddingLeft || '0') - parseFloat(style.paddingRight || '0');
             if (room > 0) {
                 element.classList.toggle('fwcs-allsites--narrow', room < NARROW_SITES);
+                // the small line under a website's name takes the whole width of the table; 1px less, because clientWidth is a
+                // rounded number and the line must not reach past the table
+                element.style.setProperty('--fwcs-room', (Math.floor(room) - 1) + 'px');
             }
             return;
         }

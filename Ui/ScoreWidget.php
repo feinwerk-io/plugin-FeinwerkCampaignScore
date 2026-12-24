@@ -101,6 +101,12 @@ final class ScoreWidget
             },
             $asDashboardWidget ? self::TOP_PROBLEMS : 0
         );
+        // the link to the report under the widget's list says how many findings stand there
+        $card['showAll'] = $asDashboardWidget ? ScoreCard::showAll(count($all), static function (string $key, ...$args): string {
+            return Piwik::translate($key, $args);
+        }, static function ($number) use ($formatter): string {
+            return (string) $formatter->formatNumber($number);
+        }) : '';
         // teams that name campaigns by ID and the values marked as correct: one decision
         // for the card on the report page and the dashboard widget (Ui/IdPatternUi)
         $idUi = self::idPatternUi($asDashboardWidget, $embedded, $idSite, $findings, $all, $formatter,
@@ -110,11 +116,13 @@ final class ScoreWidget
         // (one figure for the gain, as in the card on the report page)
         $offer = $asDashboardWidget ? IdPatternUi::idOffer([$idUi['kind']]) : '';
         $card = IdPatternUi::withOffer($card, $listed, $offer);
-        // the note on Marketing Campaigns Reporting (a line in the card on the report page, after the findings in the
-        // dashboard widget) as escaped HTML: the plugin's name leads to where the current user can get it; an embedded
-        // widget has no one who could act on it
-        if ($card['hint'] !== null) {
-            $card['hint'] = $embedded ? null : McrHint::noteHtml($card['hint'], self::mcrLink());
+        // the note on Marketing Campaigns Reporting (one sentence with the checked field in the card on the report page,
+        // after the findings in the dashboard widget) as escaped HTML: the plugin's name leads to where the current user
+        // can get it; an embedded widget has no one who could act on it
+        foreach (['hint', 'fieldsHint'] as $note) {
+            if ($card[$note] !== null) {
+                $card[$note] = $embedded ? null : McrHint::noteHtml($card[$note], self::mcrLink());
+            }
         }
         // nothing to download without campaign visits
         $downloads = $asDashboardWidget || empty($card['hasData'])

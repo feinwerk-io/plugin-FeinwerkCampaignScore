@@ -218,11 +218,11 @@ class GetAllSites extends Widget
         return (int) round((float) $columns['score']) - (int) round((float) $columns['previous_score']);
     }
 
-    /** A change of the score in points: "+3", "-2" or "0", rounded to whole points like the scores. */
+    /** A change of the score in points: "+3", "-2" or "±0", rounded to whole points like the scores. */
     public static function change(float $points, NumberFormatter $formatter): string
     {
         $rounded = (int) round($points);
 
-        return ($rounded > 0 ? '+' : ($rounded < 0 ? '-' : '')) . $formatter->formatNumber(abs($rounded));
+        return ($rounded > 0 ? '+' : ($rounded < 0 ? '-' : '±')) . $formatter->formatNumber(abs($rounded));
     }
 }

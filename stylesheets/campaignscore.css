@@ -163,7 +163,8 @@
 }
 
 /* in the widget the note on Marketing Campaigns Reporting keeps the same distance to the list as the line for IDs */
-.fwcs-card--widget .fwcs-card__problems + .fwcs-card__meta {
+.fwcs-card--widget .fwcs-card__problems + .fwcs-card__meta,
+.fwcs-card--widget .fwcs-card__link + .fwcs-card__meta {
     margin-top: 8px;
 }
 
@@ -700,6 +701,10 @@ div.dataTable.fwcs-findings:not(.isComparing) table.dataTable tr > th:nth-child(
 
 .fwcs-allsites.fwcs-allsites--narrow .fwcs-allsites__visits-line {
     display: flex;
+    /* over the whole row, also below the score (--fwcs-room: the table's width, javascripts/findings.js; 10px for the
+       strip of .fwcs-parts), without asking for a wider column */
+    width: calc(var(--fwcs-room) + 10px);
+    margin-right: calc(-10px - var(--fwcs-room));
     margin-top: 2px;
     font-size: 12px;
     color: var(--theme-color-text-lighter, #646464);
@@ -710,6 +715,8 @@ div.dataTable.fwcs-findings:not(.isComparing) table.dataTable tr > th:nth-child(
 .fwcs-allsites.fwcs-allsites--narrow .fwcs-allsites__table td {
     padding-left: 4px;
     padding-right: 4px;
+    /* the score on the line of the name, clear of the small line */
+    vertical-align: top;
 }
 
 .fwcs-allsites.fwcs-allsites--narrow .fwcs-allsites__table td:first-child {
@@ -799,6 +806,11 @@ div.dataTable.fwcs-findings:not(.isComparing) table.dataTable tr > th:nth-child(
     min-height: 24px;
     margin: 2px 8px 2px 0;
     text-align: left;
+}
+
+/* in dashboard widgets Matomo adds the padding of everything in a table to its height: the button's height includes it */
+.fwcs-findings table.dataTable .fwcs-row-btn {
+    box-sizing: border-box;
 }
 
 .fwcs-findings .fwcs-row-btn:hover,
@@ -1596,11 +1608,26 @@ body:has(.fwcs-card:not(.fwcs-card--widget) .fwcs-idpattern--accepted-card) .fwc
     opacity: .6;
 }
 
-/* phones: the fix is the second line of the value, the Suggestion column goes; the link to Campaign Manager, on wide
-   tables under the suggestion, stands with the lines of the value */
+/* phones: the Suggestion column goes, what to do stands under the value (a suggestion right below it, the row's buttons and
+   the link to Campaign Manager beside or below the problem) */
 .fwcs-fix-inline,
 .fwcs-findings .fwcs-context--narrow {
     display: none;
+}
+
+/* for screen readers only */
+.fwcs-unseen {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+/* the problem's line: in a narrow table with the row's buttons beside the problem where both fit, else below it */
+.fwcs-kindline {
+    display: block;
 }
 
 /* what the spellings brought in goes on in lower case, like the state beside it, also on a line of its own */
@@ -1625,17 +1652,45 @@ body:has(.fwcs-card:not(.fwcs-card--widget) .fwcs-idpattern--accepted-card) .fwc
         display: none;
     }
 
+    /* the clean spelling with its tick shows the suggestion already: here for screen readers only */
+    .fwcs-findings .fwcs-fix-inline--shown {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        margin: 0;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
     .fwcs-findings .fwcs-context--narrow {
         display: block;
     }
 
-    /* "no longer arriving" and what the spellings brought in: each on a line of its own */
-    .fwcs-findings .fwcs-arrival--stopped,
-    .fwcs-findings .fwcs-together {
+    /* into the empty space under the points, which stand on the first line only */
+    .fwcs-findings .fwcs-kindline {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 4px 14px;
+        margin-right: -52px;
+    }
+
+    /* "no longer arriving" and what the spellings brought in: each on a line of its own, below the problem and its button */
+    .fwcs-findings .fwcs-context--kind .fwcs-arrival--stopped,
+    .fwcs-findings .fwcs-context--kind .fwcs-together {
+        display: none;
+    }
+
+    .fwcs-findings .fwcs-kindmore {
         flex: 0 0 100%;
     }
 
-    .fwcs-findings .fwcs-together {
+    .fwcs-findings .fwcs-kindmore > span {
+        display: block;
+    }
+
+    .fwcs-findings .fwcs-kindmore > span + span {
         margin-top: 2px;
     }
 
@@ -1645,6 +1700,13 @@ body:has(.fwcs-card:not(.fwcs-card--widget) .fwcs-idpattern--accepted-card) .fwc
     .fwcs-findings td .fwcs-row-btn,
     .fwcs-card .fwcs-idpattern .fwcs-row-btn {
         min-height: 32px;
+    }
+
+    /* the problem's line: 32px to tap, upwards over the text, which is nothing to tap, downwards only so far that a link in
+       the next line stays clear (the class three times: stronger than the rule for narrow tables below) */
+    .fwcs-findings.fwcs-findings.fwcs-findings .fwcs-kindline .fwcs-row-btn.fwcs-only-btn:only-child {
+        margin-top: -7px;
+        margin-bottom: -2px;
     }
 
     .fwcs-findings .fwcs-context--narrow a {
@@ -1708,16 +1770,49 @@ body:has(.fwcs-card:not(.fwcs-card--widget) .fwcs-idpattern--accepted-card) .fwc
     display: none;
 }
 
+.fwcs-findings.fwcs-findings--narrow .fwcs-fix-inline--shown {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
 .fwcs-findings.fwcs-findings--narrow .fwcs-context--narrow {
     display: block;
 }
 
-.fwcs-findings.fwcs-findings--narrow .fwcs-arrival--stopped,
-.fwcs-findings.fwcs-findings--narrow .fwcs-together {
+.fwcs-findings.fwcs-findings--narrow .fwcs-kindline {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 14px;
+    margin-right: -52px;
+}
+
+/* a text button in that line keeps its size to click (24px), but takes the height of the text only, so the problem stays right
+   below its value */
+.fwcs-findings.fwcs-findings--narrow .fwcs-kindline .fwcs-row-btn.fwcs-only-btn:only-child {
+    margin-top: -3px;
+    margin-bottom: -3px;
+}
+
+.fwcs-findings.fwcs-findings--narrow .fwcs-context--kind .fwcs-arrival--stopped,
+.fwcs-findings.fwcs-findings--narrow .fwcs-context--kind .fwcs-together {
+    display: none;
+}
+
+.fwcs-findings.fwcs-findings--narrow .fwcs-kindmore {
     flex: 0 0 100%;
 }
 
-.fwcs-findings.fwcs-findings--narrow .fwcs-together {
+.fwcs-findings.fwcs-findings--narrow .fwcs-kindmore > span {
+    display: block;
+}
+
+.fwcs-findings.fwcs-findings--narrow .fwcs-kindmore > span + span {
     margin-top: 2px;
 }
 
@@ -1748,6 +1843,11 @@ body:has(.fwcs-card:not(.fwcs-card--widget) .fwcs-idpattern--accepted-card) .fwc
 .fwcs-findings.fwcs-findings--tight .fwcs-context,
 .fwcs-findings.fwcs-findings--tight .fwcs-fix-inline {
     margin-right: -52px;
+}
+
+/* the problem's line has that room itself */
+.fwcs-findings.fwcs-findings--tight .fwcs-kindline > * {
+    margin-right: 0;
 }
 
 /* hyphens only in the plugin's own words (the problem and the field, the hint what to do), never in a campaign value,
@@ -1798,8 +1898,13 @@ body:has(.fwcs-card:not(.fwcs-card--widget) .fwcs-idpattern--accepted-card) .fwc
     margin-right: 3px;
 }
 
+/* a space instead of a margin: a number on a line of its own starts at the edge */
 .fwcs-findings.fwcs-findings--tight .fwcs-chip__count {
-    margin-left: 3px;
+    margin-left: 0;
+}
+
+.fwcs-findings.fwcs-findings--tight .fwcs-chip__count::before {
+    content: " ";
 }
 
 /* the rows the card's next step counts, marked for a moment after the jump: a bar in the link colour at the row's

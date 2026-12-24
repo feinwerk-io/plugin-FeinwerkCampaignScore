@@ -59,10 +59,10 @@
                         </dl>
                     </div>
                 {% endif %}
-                <div class="fwcs-card__meta">{{ card.fields }}{% if card.unchecked %} {{ card.unchecked }}{% endif %}</div>
-                {# on the report page the note on Marketing Campaigns Reporting is one line under the checked fields, so the
-                   score comes first (escaped HTML with the plugin's name as its link, Ui/McrHint::noteHtml) #}
-                {% if card.hint and not asDashboardWidget %}<div class="fwcs-card__meta fwcs-card__mcr">{{ card.hint|raw }}</div>{% endif %}
+                {# on the report page one sentence says what is checked and what Marketing Campaigns Reporting adds (escaped
+                   HTML with the plugin's name as its link, Ui/McrHint::noteHtml) #}
+                {% set fieldsHint = asDashboardWidget ? null : card.fieldsHint|default %}
+                <div class="fwcs-card__meta{% if fieldsHint %} fwcs-card__mcr{% endif %}">{% if fieldsHint %}{{ fieldsHint|raw }}{% else %}{{ card.fields }}{% endif %}{% if card.unchecked %} {{ card.unchecked }}{% endif %}</div>
                 {% if downloads is not empty %}
                     {# the downloads under this text, then the email report, the same order with and without the guide;
                        the convention export is a step of the guide and shows here only while the guide is not there
@@ -129,6 +129,8 @@
                     </li>
                 {% endfor %}
             </ul>
+            {# the list goes on in the report: directly under it, with the number of findings there (Ui/ScoreCard::showAll) #}
+            {% if reportUrl %}<a class="fwcs-card__link" href="{{ reportUrl }}">{{ card.showAll }}</a>{% endif %}
         {% endif %}
         {# the dashboard widget's one line for teams that name campaigns by ID, under the top findings where the numbers
            stand, the same with or without the findings widget beside it: the answer where the ID pattern raises the
@@ -139,8 +141,6 @@
         {# the note on Marketing Campaigns Reporting after the findings and the action, not in a widget narrower than 240px;
            escaped HTML with the plugin's name as its link (Ui/McrHint::noteHtml) #}
         {% if card.hint %}<div class="fwcs-card__meta fwcs-card__mcr fwcs-card__if-wide">{{ card.hint|raw }}</div>{% endif %}
-        {# the link to all findings only where there are findings #}
-        {% if reportUrl and card.problems is not empty %}<a class="fwcs-card__link" href="{{ reportUrl }}">{{ 'FeinwerkCampaignScore_ShowAllFindings'|translate }}</a>{% endif %}
     {% endif %}
 
     {% if promoCard|default %}{% include '@FeinwerkCampaignScore/_promoCard.twig' %}{% endif %}

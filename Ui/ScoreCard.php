@@ -198,8 +198,27 @@ final class ScoreCard
             'fields' => $translate($withSourceMedium ? 'FeinwerkCampaignScore_ScoreFieldsAll' : 'FeinwerkCampaignScore_ScoreFieldsName'),
             'unchecked' => $unchecked > 0 ? $translate('FeinwerkCampaignScore_ScoreUnchecked', $formatNumber($unchecked)) : null,
             'hint' => !$withSourceMedium && !$mcrActivated ? $translate('FeinwerkCampaignScore_HintSourceMedium') : null,
+            // both in one sentence, for the report page
+            'fieldsHint' => !$withSourceMedium && !$mcrActivated ? $translate('FeinwerkCampaignScore_ScoreFieldsHint') : null,
             'problems' => $problems,
         ];
+    }
+
+    /**
+     * The link under the widget's top findings: "Show all 7 findings"; for one "Show the finding in the report"; '' without.
+     *
+     * @param callable(string, mixed...): string $translate
+     * @param callable(int|float): string $formatNumber
+     */
+    public static function showAll(int $findings, callable $translate, callable $formatNumber): string
+    {
+        if ($findings < 1) {
+            return '';
+        }
+
+        return $findings === 1
+            ? $translate('FeinwerkCampaignScore_ShowOneFinding')
+            : $translate('FeinwerkCampaignScore_ShowAllFindings', $formatNumber($findings));
     }
 
     /**
