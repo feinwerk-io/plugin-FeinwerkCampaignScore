@@ -67,10 +67,11 @@
  * A findings table narrower than 600 px on a wide screen (a dashboard widget) gets the phone layout too: the class
  * fwcs-findings--narrow from the table's own width (stylesheets/campaignscore.css). The same for All websites: with less
  * than 500 px of room for its table (a dashboard column, a phone) the class fwcs-allsites--narrow makes it a list of two
- * lines, with the campaign visits, the findings and the change under the website's name; up to 570 px the names get more
- * of the room in the compared table (fwcs-allsites--snug). Narrower than 240 px (four columns at 1024 px) the score widget
+ * lines, with the campaign visits and the findings under the website's name and the change under the score, with less than
+ * 190 px (four columns at 1024 px) beside the findings (fwcs-allsites--tight); up to 570 px the names get more of the
+ * room in the compared table (fwcs-allsites--snug). Narrower than 240 px (four columns at 1024 px) the score widget
  * shows its largest finding only (fwcs-card--narrow) and the findings table saves room so the points stay in view
- * (fwcs-findings--tight). Container queries would do this in CSS, but Matomo 5's LESS compiler stops at them.
+ * (fwcs-findings--tight; what a finding cost before wraps from 300 px down, fwcs-findings--small). Container queries would do this in CSS, but Matomo 5's LESS compiler stops at them.
  */
 (function () {
     'use strict';
@@ -78,6 +79,8 @@
     var NARROW = 600;
     var NARROW_SITES = 500;
     var SNUG_SITES = 570;
+    var TIGHT_SITES = 190;
+    var SMALL = 300;
     var TIGHT = 240;
     var observer = typeof window.ResizeObserver === 'function' ? new window.ResizeObserver(function (entries) {
         entries.forEach(function (entry) {
@@ -94,6 +97,7 @@
                 // the same with and without the column of the change, so the click that compares does not change the layout
                 element.classList.toggle('fwcs-allsites--narrow', room < NARROW_SITES);
                 element.classList.toggle('fwcs-allsites--snug', room >= NARROW_SITES && room < SNUG_SITES);
+                element.classList.toggle('fwcs-allsites--tight', room < TIGHT_SITES);
                 // the small line under a website's name takes the whole width of the table; 1px less, because clientWidth is a
                 // rounded number and the line must not reach past the table
                 element.style.setProperty('--fwcs-room', (Math.floor(room) - 1) + 'px');
@@ -110,6 +114,7 @@
             return;
         }
         element.classList.toggle('fwcs-findings--narrow', width < NARROW);
+        element.classList.toggle('fwcs-findings--small', width < SMALL);
         element.classList.toggle('fwcs-findings--tight', width < TIGHT);
         // the filter goes where it has nothing to do, but once it is in use (after a click on "All") it stays until the table
         // loads again, so the rows do not jump up later
@@ -202,7 +207,7 @@
 /*
  * The card's next step (Ui/ScoreCard::nextStep): its button scrolls to the findings table of the page and puts the
  * keyboard focus there; while the report page still loads that table, it waits for it. Without a findings table on the
- * page (an embedded card) nothing happens. Its line on what is new (Ui/ScoreCard::newFindings) is a link that does the same
+ * page (an embedded card) nothing happens. Its line on what caused the change (Ui/ScoreCard::changeCause) is a link that does the same
  * and shows only these findings (data-fwcs-type); on a dashboard it opens the report page and does it there, once. So does a
  * lower score in the table of all websites (templates/_allSites.twig): another website is another page, which gets to know
  * of the click through sessionStorage.

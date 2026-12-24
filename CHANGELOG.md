@@ -1,5 +1,13 @@
 # Changelog
 
+## 5.50.0
+
+- Findings: below the points of a finding stands what it cost in the previous period ("+5.2", "was +1.7"), where that changed by at least half a point.
+- Score card and score widget: where the score fell because findings from before got worse, the line under the change says so: "1 finding costs more now -3". Its numbers have the colours of the change.
+- Findings: with a filter pressed, a line says what fixing these findings brings together, for example "Fixing these 5 brings up to +13.1 points."
+- All websites in narrow columns and on phones: the change stands under the score, so most rows take two lines instead of three.
+- API `getFindings`: `previous_score_gain`, the points the same finding cost in the previous period.
+
 ## 5.49.0
 
 - Score card and score widget: the line under the change adds up with it: "5 new findings -13 · the rest +2". So you see whether the score fell because of new values or whether the old ones changed.

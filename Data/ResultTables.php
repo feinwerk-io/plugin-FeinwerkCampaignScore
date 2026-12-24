@@ -90,7 +90,8 @@ final class ResultTables
      * (the score points the finding costs, four decimals); metadata type, field,
      * suggestion, values (value => visits), typos (those of them that may be typos, where there are any), contexts (where the
      * values occur), one_place (1: all spellings of a campaign name in one source and medium only), one_place_to_change (1:
-     * those to change), new (1: not in the previous period), segment (the visits concerned), conversions_together (of all its
+     * those to change), new (1: not in the previous period), previous_score_gain (the points it cost then; not for a new
+     * one), segment (the visits concerned), conversions_together (of all its
      * values: for a typo hint also of the more visited one) and, where known, arrival and last_seen (Check/Arrival), with
      * typos_arrival and typos_last_seen for the possible typos in the row of another finding.
      *
@@ -130,6 +131,7 @@ final class ResultTables
                     'one_place' => $finding->onePlace ? 1 : null,
                     'one_place_to_change' => $finding->onePlaceToChange ? 1 : null,
                     'new' => (int) $finding->isNew,
+                    'previous_score_gain' => $finding->previousGain !== null ? round($finding->previousGain, 4) : null,
                     // the values the row's button marks as correct (none for a missing value)
                     'accept' => $finding->type === Finding::INCOMPLETE ? [] : $finding->valuesToChange(),
                     'typos' => $finding->typos() !== [] ? $finding->typos() : null,
@@ -180,6 +182,31 @@ final class ResultTables
             }
         }
         return $counts;
+    }
+
+    /**
+     * What the findings of these types bring together, for the sentence under the filter: how many rows there are, how many
+     * of them still arrive and bring points, and the sum of these points as shown.
+     *
+     * @param list<string> $types as for keepTypes()
+     * @return array{rows: int, open: int, points: float}
+     */
+    public static function openPoints(DataTable $table, array $types): array
+    {
+        $sum = ['rows' => 0, 'open' => 0, 'points' => 0.0];
+        foreach ($table->getRows() as $row) {
+            if (array_intersect(self::filtersOf($row), $types) === []) {
+                continue;
+            }
+            $points = (float) $row->getColumn('score_gain');
+            $sum['rows']++;
+            if (Arrival::place($points, (string) $row->getMetadata('arrival')) === 0) {
+                $sum['open']++;
+                // as the rows show them, with one decimal: the sentence is the sum someone gets by adding them up
+                $sum['points'] += round($points, 1) > 0 ? round($points, 1) : $points;
+            }
+        }
+        return $sum;
     }
 
     /** @return list<string> the values of findingType that find this row */

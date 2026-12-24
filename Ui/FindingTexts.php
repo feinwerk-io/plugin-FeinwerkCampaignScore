@@ -148,6 +148,50 @@ final class FindingTexts
         return $rounded > 0 ? $sign . $formatOneDecimal($rounded) : '< ' . $formatOneDecimal(self::MIN_POINTS);
     }
 
+    /** points a finding has to cost more or less than in the previous period to say so: from here on the score can show it */
+    public const MIN_CHANGE = 0.5;
+
+    /**
+     * What the finding cost in the previous period, for the line below its points: "was +1.7". '' for a new one, without
+     * points or where it costs about the same (MIN_CHANGE).
+     *
+     * @param mixed $previous the row's metadata previous_score_gain, null or false without it
+     * @param callable(string, array=): string $translate
+     * @param callable(int|float): string $formatOneDecimal
+     */
+    public static function before(float $gain, $previous, callable $translate, callable $formatOneDecimal): string
+    {
+        if ($gain <= 0 || $previous === null || $previous === false || abs($gain - (float) $previous) < self::MIN_CHANGE) {
+            return '';
+        }
+
+        return $translate('FeinwerkCampaignScore_ScoreGainBefore', [
+            (float) $previous > 0 ? self::points((float) $previous, $formatOneDecimal) : $formatOneDecimal(0),
+        ]);
+    }
+
+    /**
+     * What fixing the findings of the pressed filter brings, below the filter: "Fixing these 5 brings up to +13.1 points."
+     * Those without points and those that no longer arrive need no fix: then it says how many of the rows it counts. ''
+     * without a filter and where fewer than two bring points (that row says it).
+     *
+     * @param array{rows: int, open: int, points: float}|null $open ResultTables::openPoints(), null without a filter
+     * @param callable(string, array=): string $translate
+     * @param callable(int|float): string $formatNumber
+     * @param callable(int|float): string $formatOneDecimal
+     */
+    public static function filterSum(?array $open, callable $translate, callable $formatNumber, callable $formatOneDecimal): string
+    {
+        if ($open === null || $open['open'] < 2 || round($open['points'], 1) <= 0) {
+            return '';
+        }
+
+        return '<div class="fwcs-filter__sum">' . htmlspecialchars($translate(
+            $open['open'] === $open['rows'] ? 'FeinwerkCampaignScore_TopFindingsPoints' : 'FeinwerkCampaignScore_FilterPointsSome',
+            [$formatNumber($open['open']), self::points($open['points'], $formatOneDecimal, '')]
+        ), ENT_QUOTES, 'UTF-8') . '</div>';
+    }
+
     /**
      * The problem of a finding in words; with a possible typo in its row "Spelling variants, possible typo".
      *

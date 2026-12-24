@@ -192,6 +192,7 @@ final class ScoreCard
                 : null,
             'delta' => $delta,
             'deltaPoints' => $deltaPoints,
+            'deltaExact' => $deltaPoints !== null ? $value - (float) $score['previous_score'] : null,
             'deltaDirection' => $deltaDirection,
             'noData' => $translate($campaignVisits > 0 ? 'FeinwerkCampaignScore_ScoreNoneChecked' : 'FeinwerkCampaignScore_ScoreNoData'),
             'noDataHint' => $campaignVisits > 0
@@ -213,40 +214,85 @@ final class ScoreCard
     }
 
     /**
-     * What the new findings have in the change of the score: "5 new findings -13 · the rest +2" under "-11 points". The rest is
-     * the change without them (findings from before, fixed ones), in the same whole points, so the line adds up. Null without a
-     * change or where the new ones cost no points.
+     * What caused the change of the score, under "-11 points": the new findings ("5 new findings -13 · the rest +2"), or where
+     * the score is lower and they are not the cause, the findings from before that cost more now ("1 finding costs more now
+     * -3"). The rest is the change without them, in the same whole points, so the line adds up. Null without a change or
+     * without such findings.
      *
      * @param array<string, mixed> $card variables()
      * @param list<array<string, mixed>> $findings all findings of the period (columns plus metadata)
      * @param callable(string, mixed...): string $translate
      * @param callable(int|float): string $formatNumber
-     * @return array{text: string, points: string, rest: string, type: string}|null rest: '' where nothing is left; type: the
-     *         value of findingType that shows the new ones, '' where all are new
+     * @return array{text: string, points: string, direction: string, rest: array{before: string, points: string, after: string, direction: string}|null, type: string}|null
+     *         direction: down, up or same, for the colour of the points; rest: null where nothing is left; type: the value of
+     *         findingType that shows the new ones, '' for all findings
      */
-    public static function newFindings(array $card, array $findings, callable $translate, callable $formatNumber): ?array
+    public static function changeCause(array $card, array $findings, callable $translate, callable $formatNumber): ?array
     {
         $change = (int) ($card['deltaPoints'] ?? 0);
+        if ($change === 0) {
+            return null;
+        }
         $new = array_filter($findings, static function (array $finding): bool {
             return (int) ($finding['new'] ?? 0) === 1;
         });
         $cost = (float) array_sum(array_column($new, 'score_gain'));
-        if ($change === 0 || round($cost, 1) <= 0) {
+        $count = count($new);
+        $worse = [];
+        foreach ($change < 0 && !self::isCausedByNew($change, $cost) ? $findings : [] as $finding) {
+            $more = isset($finding['previous_score_gain']) ? (float) ($finding['score_gain'] ?? 0) - (float) $finding['previous_score_gain'] : 0.0;
+            if ($more >= FindingTexts::MIN_CHANGE) {
+                $worse[] = $more;
+            }
+        }
+        if ($worse !== []) {
+            $cost = (float) array_sum($worse);
+            $count = count($worse);
+        }
+        if (round($cost, 1) <= 0) {
             return null;
         }
         $points = (int) round($cost);
         $rest = $change + $points;
+        if ($points > 0 && $change < 0 && isset($card['deltaExact']) && abs((float) $card['deltaExact'] + $cost) < 0.5 && abs($change + $cost) < 1) {
+            // they are the whole change: a point left over comes from rounding only (never more than a point on top)
+            $points = -$change;
+            $rest = 0;
+        }
+        $key = $worse !== [] ? 'CardWorse' : 'CardNewFinding';
 
         return [
-            'text' => count($new) === 1
-                ? $translate('FeinwerkCampaignScore_CardNewFindingOne')
-                : $translate('FeinwerkCampaignScore_CardNewFindings', $formatNumber(count($new))),
+            'text' => $count === 1
+                ? $translate('FeinwerkCampaignScore_' . $key . 'One')
+                : $translate('FeinwerkCampaignScore_' . ($worse !== [] ? $key : 'CardNewFindings'), $formatNumber($count)),
             // too little for a whole point: said in words, "-0" would be none
             'points' => $points === 0 ? $translate('FeinwerkCampaignScore_CardNewLittle') : '-' . $formatNumber($points),
-            'rest' => $points === 0 || $rest === 0
-                ? ''
-                : $translate('FeinwerkCampaignScore_CardAllElse', ($rest > 0 ? '+' : '-') . $formatNumber(abs($rest))),
-            'type' => count($new) < count($findings) ? Finding::FILTER_NEW : '',
+            'direction' => $points === 0 ? 'same' : 'down',
+            'rest' => $points === 0 || $rest === 0 ? null : self::changeRest($rest, $translate, $formatNumber),
+            'type' => $worse === [] && $count < count($findings) ? Finding::FILTER_NEW : '',
+        ];
+    }
+
+    /** Whether new findings that cost this many points are what a fall of the score comes from: at least half of it. */
+    public static function isCausedByNew(int $change, float $newCost): bool
+    {
+        return $newCost * 2 >= -$change;
+    }
+
+    /**
+     * "the rest +2" in its parts, so the number alone can have a colour: a language may put it anywhere in the sentence.
+     *
+     * @return array{before: string, points: string, after: string, direction: string}
+     */
+    private static function changeRest(int $rest, callable $translate, callable $formatNumber): array
+    {
+        $parts = explode("\0", $translate('FeinwerkCampaignScore_CardAllElse', "\0"), 2);
+
+        return [
+            'before' => $parts[0],
+            'points' => ($rest > 0 ? '+' : '-') . $formatNumber(abs($rest)),
+            'after' => $parts[1] ?? '',
+            'direction' => $rest > 0 ? 'up' : 'down',
         ];
     }
 
