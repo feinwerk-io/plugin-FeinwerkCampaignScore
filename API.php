@@ -280,13 +280,16 @@ class API extends \Piwik\Plugin\API
      * @param string $date YYYY-MM-DD, today or yesterday: one period only
      * @param string|false $segment a Matomo segment definition (URL-encoded) to check only those visits; default false: all visits
      * @param int|bool|string $withPreviousPeriod 1 or true: also read the period before and add previous_score and
-     *                                            score_change (this reads every website twice and takes about twice as
-     *                                            long); 0 or false: not; default 0. Any other value answers with HTTP
-     *                                            400. (Not "compare": Matomo uses that name for its own comparisons.)
+     *                                            score_change and new_findings_points (this reads every website twice and
+     *                                            takes about twice as long); 0 or false: not; default 0. Any other value
+     *                                            answers with HTTP 400. (Not "compare": Matomo uses that name for its own
+     *                                            comparisons.)
      * @return DataTable one row per website: label (website name), score (percent, missing without checkable campaign
-     *                   visits), campaign_visits, checked_visits, findings; with withPreviousPeriod also previous_score (percent)
-     *                   and score_change (points, one decimal; both missing where a period has no score); row metadata
-     *                   idsite
+     *                   visits), campaign_visits, checked_visits, findings; with withPreviousPeriod also previous_score (percent),
+     *                   score_change (points, one decimal) and new_findings_points (the points, one decimal, that the
+     *                   findings cost that were not there in the previous period, the 1,000 most expensive findings of a
+     *                   website counted: close to a lower score_change, they are its cause; 0: the findings from before
+     *                   got more visits), all missing where a period has no score; row metadata idsite
      */
     public function getScoresForAllSites($period, $date, $segment = false, $withPreviousPeriod = 0)
     {
@@ -357,24 +360,24 @@ class API extends \Piwik\Plugin\API
             );
             $rows = $compare ? $cache->fetch($plainKey) : false;
             if (!is_array($rows)) {
-                $rows = $this->scoreRows($idSites, $conventions, $period, $date, $segment);
+                $rows = $this->scoreRows($idSites, $conventions, $period, $date, $segment, AllSites::KEEP_POINTS);
                 $cache->save($plainKey, $rows, AllSites::CACHE_SECONDS);
             }
             // the trend per website: the period before, read the same way
             $previous = $compare ? PreviousPeriod::of($period, $date, 'UTC') : null;
             if ($previous !== null) {
-                // only the score of the period before is used: no typo hints there
+                // only the score of the period before and which findings it had are used: no typo hints there, they cost nothing
                 $withoutHints = array_map(static function (Convention $convention): Convention {
                     return $convention->withoutTypoHints();
                 }, $conventions);
-                $rows = AllSites::withPrevious($rows, $this->scoreRows($idSites, $withoutHints, $previous['period'], $previous['date'], $segment));
+                $rows = array_map([AllSites::class, 'columns'], AllSites::withPrevious($rows, $this->scoreRows($idSites, $withoutHints, $previous['period'], $previous['date'], $segment)));
                 $cache->save($key, $rows, AllSites::CACHE_SECONDS);
             }
         }
 
         $table = new DataTable();
         foreach ($rows as $idSite => $columns) {
-            $columns = ['label' => $names[$idSite] ?? (string) $idSite] + $columns;
+            $columns = ['label' => $names[$idSite] ?? (string) $idSite] + AllSites::columns($columns);
             $table->addRow(new Row([Row::COLUMNS => $columns, Row::METADATA => ['idsite' => (int) $idSite]]));
         }
         $table->filter('Sort', ['campaign_visits', 'desc']);
@@ -391,9 +394,10 @@ class API extends \Piwik\Plugin\API
      *
      * @param list<int> $idSites
      * @param array<int, Convention> $conventions
-     * @return array<int, array<string, int|float>>
+     * @param int|null $keepPoints AllSites::points()
+     * @return array<int, array<string, mixed>>
      */
-    private function scoreRows(array $idSites, array $conventions, string $period, string $date, string $segment): array
+    private function scoreRows(array $idSites, array $conventions, string $period, string $date, string $segment, ?int $keepPoints = null): array
     {
         $reader = CampaignReader::create();
         $tables = DataTable\Manager::getInstance();
@@ -417,6 +421,7 @@ class API extends \Piwik\Plugin\API
                     'campaign_visits' => $result->campaignVisits,
                     'checked_visits' => $result->checkedVisits,
                     'findings' => count($result->findings),
+                    AllSites::POINTS => AllSites::points($result->findings, $keepPoints),
                 ];
             }
             $tables->deleteAll($before);

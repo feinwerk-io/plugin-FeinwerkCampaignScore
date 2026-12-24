@@ -340,6 +340,8 @@
 
 /* what is new, right under the change; its link 24px high to click without moving the lines apart */
 .fwcs-card__new {
+    /* the padded link and the words beside it on one line of text */
+    align-items: baseline;
     font-size: 12px;
     color: var(--theme-color-text-lighter, #646464);
 }
@@ -392,7 +394,14 @@
     color: var(--theme-color-link, #1976d2);
 }
 
-/* findings table: "new" mark before the value, where the values occur below it */
+/* "new" mark before the value in the findings table and, with the space after it, in the score widget's list; not part of a
+   selected value */
+.fwcs-new,
+.fwcs-card__mark {
+    -webkit-user-select: none;
+    user-select: none;
+}
+
 .fwcs-new {
     display: inline-block;
     padding: 0 5px;
@@ -682,6 +691,19 @@ div.dataTable.fwcs-findings:not(.isComparing) table.dataTable tr > th:nth-child(
 
 .fwcs-allsites__table a {
     color: var(--theme-color-link, #1976d2);
+}
+
+/* a lower score leads to its cause: in the colour of the change, underlined as a link, 24px high and wide to click without
+   making the row higher or moving the number; the ring lies in this room, clear of the minus */
+.fwcs-allsites__table a.fwcs-allsites__why {
+    display: inline-block;
+    box-sizing: border-box;
+    min-width: 24px;
+    margin: -4px;
+    padding: 4px;
+    line-height: inherit;
+    color: var(--fwcs-poor);
+    text-decoration: underline;
 }
 
 /* All websites with many websites: loaded on a click */
@@ -2083,6 +2105,11 @@ body:has(.fwcs-card .fwcs-idpattern--card) .fwcs-findings .fwcs-row-single {
 /* the lines above and below are closer there */
 .fwcs-card__new a:focus-visible {
     outline-offset: 0;
+}
+
+/* and in its own room around a lower score, also because the line under a website's name cuts off what reaches further out */
+.fwcs-allsites__table a.fwcs-allsites__why:focus-visible {
+    outline-offset: -2px;
 }
 
 /* and on the plugin's links, whose ring Matomo draws */

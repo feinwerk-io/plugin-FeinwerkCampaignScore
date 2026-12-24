@@ -203,7 +203,9 @@
  * The card's next step (Ui/ScoreCard::nextStep): its button scrolls to the findings table of the page and puts the
  * keyboard focus there; while the report page still loads that table, it waits for it. Without a findings table on the
  * page (an embedded card) nothing happens. Its line on what is new (Ui/ScoreCard::newFindings) is a link that does the same
- * and shows only these findings (data-fwcs-type); on a dashboard it opens the report page and does it there, once.
+ * and shows only these findings (data-fwcs-type); on a dashboard it opens the report page and does it there, once. So does a
+ * lower score in the table of all websites (templates/_allSites.twig): another website is another page, which gets to know
+ * of the click through sessionStorage.
  */
 (function () {
     'use strict';
@@ -213,6 +215,8 @@
     var REPORT_PAGE = /[?&]subcategory=FeinwerkCampaignScore_CampaignScore(&|$)/;
     var WAIT_MS = 200;
     var WAIT_TRIES = 150;
+    var CLICK_KEY = 'fwcs:shownew';
+    var CLICK_MS = 60000;
 
     // the first rows of a findings table (subtable rows do not count), marked for FLASH_MS
     function mark(findings, count) {
@@ -263,11 +267,15 @@
     }
 
     document.addEventListener('click', function (event) {
-        var button = event.target && event.target.closest ? event.target.closest('.fwcs-show-findings') : null;
+        var button = event.target && event.target.closest ? event.target.closest('.fwcs-show-findings, .fwcs-allsites__why') : null;
         if (!button) {
             return;
         }
         if (button.hasAttribute('href') && (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)) {
+            return;
+        }
+        if (!button.classList.contains('fwcs-show-findings')) {
+            remember(button);
             return;
         }
         var findings = document.querySelector('.fwcs-findings');
@@ -286,8 +294,36 @@
             event.preventDefault();
             window.location.hash = button.hash;
             whenLoaded(button, WAIT_TRIES, true);
+        } else {
+            remember(button);
         }
     });
+
+    // a click on a link that loads the report page anew: that page does the jump, not a later visit or a reload
+    function remember(link) {
+        try {
+            if (REPORT_PAGE.test(link.hash || '')) {
+                window.sessionStorage.setItem(CLICK_KEY, (link.getAttribute('data-fwcs-type') || '') + '|' + Date.now());
+            }
+        } catch (e) {
+            // no storage (private mode, blocked): the page simply starts at the top
+        }
+    }
+
+    (function () {
+        var clicked = null;
+        try {
+            clicked = (window.sessionStorage.getItem(CLICK_KEY) || '').split('|');
+            window.sessionStorage.removeItem(CLICK_KEY);
+        } catch (e) {
+            return;
+        }
+        if (clicked.length === 2 && Math.abs(Date.now() - parseInt(clicked[1], 10)) < CLICK_MS) {
+            var link = document.createElement('a');
+            link.setAttribute('data-fwcs-type', clicked[0]);
+            whenLoaded(link, WAIT_TRIES, true);
+        }
+    })();
 
     // whether the page still is the one the link opened: another choice there takes the filter out of the address
     function isOpen(link) {

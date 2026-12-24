@@ -20,9 +20,11 @@ use Piwik\NumberFormatter;
 use Piwik\Piwik;
 use Piwik\Plugins\FeinwerkCampaignScore\API;
 use Piwik\Plugins\FeinwerkCampaignScore\Categories\CampaignScoreSubcategory;
+use Piwik\Plugins\FeinwerkCampaignScore\Check\Finding;
 use Piwik\Plugins\FeinwerkCampaignScore\Data\AllSites;
 use Piwik\Plugins\FeinwerkCampaignScore\Data\CampaignReader;
 use Piwik\Plugins\FeinwerkCampaignScore\Data\PreviousPeriod;
+use Piwik\Plugins\FeinwerkCampaignScore\Feedback\FeedbackBar;
 use Piwik\Plugins\FeinwerkCampaignScore\Ui\ScoreCard;
 use Piwik\Plugins\FeinwerkCampaignScore\Ui\ScoreWidget;
 use Piwik\Url;
@@ -65,6 +67,8 @@ class GetAllSites extends Widget
             )]);
         }
 
+        // an embedded widget (Widgetize, disableLink=1) links nowhere into Matomo, also after a click that loads its table
+        $embedded = FeedbackBar::isEmbedded(Piwik::getModule(), Common::getRequestVar('disableLink', 0, 'int'));
         $idSites = array_map('intval', Access::getInstance()->getSitesIdWithAtLeastViewAccess());
         $count = count($idSites);
         // many websites: only on a click (not with every page view); an embedded widget has no session for the click
@@ -76,7 +80,7 @@ class GetAllSites extends Widget
                 'period' => $period,
                 'date' => $date,
                 'fwcs_load' => 1,
-            ];
+            ] + ($embedded ? ['disableLink' => 1] : []);
             return $this->renderTemplate('_allSites', [
                 // the raw segment is already URL-encoded as Matomo expects it in a query string: appended as it is
                 'loadUrl' => 'index.php?' . Url::getQueryStringFromParameters($query) . ($segment !== '' ? '&segment=' . $segment : ''),
@@ -89,6 +93,7 @@ class GetAllSites extends Widget
         $sites = [];
         $error = null;
         $limited = null;
+        $currentSite = Common::getRequestVar('idSite', 0, 'int');
         // the trend per website reads every website twice: at once where that is little, else on request (javascripts/allsites.js)
         $asked = Common::getRequestVar('fwcs_compare', 0, 'int') === 1;
         $compare = $asked;
@@ -124,9 +129,15 @@ class GetAllSites extends Widget
                 $hasScore = $hasScore || $score !== false;
                 $change = self::scoreChange($row->getColumns());
                 $idSite = (int) $row->getMetadata('idsite');
+                $url = $embedded ? '' : ScoreWidget::reportUrl($idSite, $period, $date, $segment);
+                $cause = self::cause($change, $row->getColumn('new_findings_points'));
                 $sites[] = [
                     'name' => (string) $row->getColumn('label'),
-                    'url' => ScoreWidget::reportUrl($idSite, $period, $date, $segment),
+                    'url' => $url,
+                    // a lower score leads to its cause: the new findings, or all of them, the most expensive ones first
+                    'changeUrl' => $cause === null || $url === '' ? '' : $url . ($cause !== '' ? '&findingType=' . $cause : ''),
+                    'changeType' => (string) $cause,
+                    'isCurrent' => $idSite === $currentSite,
                     'score' => $score === false ? '' : $formatter->formatPercent((int) round((float) $score), 0),
                     'level' => $score === false ? '' : ScoreCard::level((float) $score),
                     'visits' => $formatter->formatNumber((int) $row->getColumn('campaign_visits')),
@@ -154,7 +165,7 @@ class GetAllSites extends Widget
                 'date' => $date,
                 'fwcs_load' => 1,
                 'fwcs_compare' => 1,
-            ];
+            ] + ($embedded ? ['disableLink' => 1] : []);
             $compareUrl = 'index.php?' . Url::getQueryStringFromParameters($query) . ($segment !== '' ? '&segment=' . $segment : '');
         }
 
@@ -310,6 +321,21 @@ class GetAllSites extends Widget
             return null;
         }
         return (int) round((float) $columns['score']) - (int) round((float) $columns['previous_score']);
+    }
+
+    /**
+     * What a lower score leads to, as the value of findingType: the new findings where they make up at least half of the
+     * fall, else '' for all findings (those from before got worse, and the new ones would hide them). Null: no lower score.
+     *
+     * @param mixed $newFindingsPoints the column new_findings_points of getScoresForAllSites, false without one
+     */
+    public static function cause(?int $change, $newFindingsPoints): ?string
+    {
+        if ($change === null || $change >= 0) {
+            return null;
+        }
+
+        return (float) $newFindingsPoints * 2 >= -$change ? Finding::FILTER_NEW : '';
     }
 
     /** A change of the score in points: "+3", "-2" or "±0", rounded to whole points like the scores. */

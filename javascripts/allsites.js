@@ -73,6 +73,10 @@
             if (compare) {
                 params.fwcs_compare = 1;
             }
+            // embedded in another page: the loaded table has no links into Matomo either
+            if (/[?&]disableLink=1(&|$)/.test($button.attr('data-url') || '')) {
+                params.disableLink = 1;
+            }
             request.addParams(params, 'get');
             request.setFormat('html');
             request.setCallback(show);
