@@ -58,9 +58,12 @@ final class Analyzer
         if ($previous !== null && $previous->checkedVisits <= 0) {
             $previous = null;
         }
-        $previousKeys = [];
+        // key => the points it cost then; the points of a row are those of its own finding, a typo hint in it had none
+        $previousGains = [];
         foreach ($previous !== null ? $previous->findings : [] as $finding) {
-            $previousKeys += array_fill_keys($finding->keys(), true);
+            foreach ($finding->keys() as $key) {
+                $previousGains[$key] = max($previousGains[$key] ?? 0.0, $key === $finding->key() ? $finding->scoreGain : 0.0);
+            }
         }
         $decorated = [];
         $currentKeys = [];
@@ -75,11 +78,12 @@ final class Analyzer
                 }, $convention);
             $decorated[] = $finding->with(
                 $data->withSourceMedium ? self::contexts($finding, $data->units) : [],
-                $previous !== null && !isset($previousKeys[$finding->key()]),
+                $previous !== null && !isset($previousGains[$finding->key()]),
                 self::scoreGain($finding, $uncleanShares, $checked, $data->withSourceMedium),
                 $conversions,
                 $together,
-                ...($data->withSourceMedium ? self::onePlace($finding, $data->units) : [])
+                ...($data->withSourceMedium ? self::onePlace($finding, $data->units) : []),
+                previousGain: $previousGains[$finding->key()] ?? null
             );
         }
 
@@ -123,7 +127,7 @@ final class Analyzer
             }
             $row = $finding->withTypoHints($hints);
             return $row->with($data->withSourceMedium ? self::contexts($row, $data->units) : [], $row->isNew, $row->scoreGain, $row->conversions, $row->conversionsTogether,
-                ...($data->withSourceMedium ? self::onePlace($row, $data->units) : []));
+                ...($data->withSourceMedium ? self::onePlace($row, $data->units) : []), previousGain: $row->previousGain);
         };
         $rows = [];
         foreach ($findings as $finding) {

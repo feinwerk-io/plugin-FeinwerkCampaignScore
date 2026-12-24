@@ -122,7 +122,9 @@ class API extends \Piwik\Plugin\API
      * the values to change occur, at most three, the most visited first), one_place (1: all values of a campaign name with several spellings
      * occur in one and the same source and medium only; not there otherwise), one_place_to_change (1: the same for its values to change, wherever
      * the clean spelling occurs), new (1: not in the previous period; a typo that joins a row that was there before does not make
-     * it new), accept (the values an admin can accept with acceptValues, the typos among them: send the typos alone to keep
+     * it new), previous_score_gain (the score_gain of the same finding in the previous period, 0 to 100, up to four decimals: a
+     * lower number than score_gain means it got worse; not there for a new finding and without a previous period to compare
+     * with), accept (the values an admin can accept with acceptValues, the typos among them: send the typos alone to keep
      * the finding on the other values), segment (a segment for these visits, for the Visits Log; it names at most 20 values, and the one
      * for a missing value also matches visits Marketing Campaigns Reporting has no values for), conversions_together (the
      * conversions of all values: for a typo hint also those of the more visited value, whose visits nb_visits does not

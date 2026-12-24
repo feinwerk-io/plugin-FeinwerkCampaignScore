@@ -338,15 +338,15 @@
     font-size: 12px;
 }
 
-/* what is new, right under the change; its link 24px high to click without moving the lines apart */
-.fwcs-card__new {
+/* what caused the change, right under it; its link 24px high to click without moving the lines apart */
+.fwcs-card__cause {
     /* the padded link and the words beside it on one line of text */
     align-items: baseline;
     font-size: 12px;
     color: var(--theme-color-text-lighter, #646464);
 }
 
-.fwcs-card__new a {
+.fwcs-card__cause a {
     display: inline-block;
     padding: 3px 0;
     line-height: 18px;
@@ -355,13 +355,13 @@
     text-decoration: underline;
 }
 
-.fwcs-card:not(.fwcs-card--widget) .fwcs-card__new {
+.fwcs-card:not(.fwcs-card--widget) .fwcs-card__cause {
     font-size: 13px;
 }
 
 /* the basis line after the change, what is new and the fixed line above it */
 .fwcs-card__delta + .fwcs-card__basis,
-.fwcs-card__new + .fwcs-card__basis,
+.fwcs-card__cause + .fwcs-card__basis,
 .fwcs-card__fixed + .fwcs-card__basis {
     margin-top: 6px;
 }
@@ -446,6 +446,11 @@
     left: 3px;
     /* grey, also before the green "no longer arriving" */
     color: var(--theme-color-text-lighter, #646464);
+}
+
+/* the ring of the link in the card's line reaches 5px below it */
+.fwcs-card__cause.fwcs-parts {
+    clip-path: inset(-6px -80px -6px 8px);
 }
 
 /* links in these lines: underlined; one in a note, where nothing is left to do, keeps the note's colour */
@@ -735,9 +740,9 @@ div.dataTable.fwcs-findings:not(.isComparing) table.dataTable tr > th:nth-child(
 }
 
 /* little room (narrow dashboard columns, a phone; javascripts/findings.js sets the class below 500px of
-   room): a list of two lines, the website's name with its score on the right and a quiet line with the campaign visits, the
-   findings and the change under the name; no column headers, so every row has two lines in every language and nothing is
-   cut off */
+   room): a list of two lines, the website's name with its score on the right and a quiet line with the campaign visits and
+   the findings under the name; no column headers, so every row has two lines in every language and nothing is cut off.
+   Compared with the previous period the change stands under the score */
 .fwcs-allsites.fwcs-allsites--narrow .fwcs-allsites__table .fwcs-allsites__delta,
 .fwcs-allsites.fwcs-allsites--narrow .fwcs-allsites__table .fwcs-allsites__visits,
 .fwcs-allsites.fwcs-allsites--narrow .fwcs-allsites__table .fwcs-allsites__findings,
@@ -745,8 +750,16 @@ div.dataTable.fwcs-findings:not(.isComparing) table.dataTable tr > th:nth-child(
     display: none;
 }
 
-.fwcs-allsites__visits-line {
+.fwcs-allsites__visits-line,
+.fwcs-allsites__change {
     display: none;
+}
+
+.fwcs-allsites.fwcs-allsites--narrow .fwcs-allsites__change {
+    display: block;
+    margin-top: 2px;
+    font-size: 12px;
+    color: var(--theme-color-text-lighter, #646464);
 }
 
 .fwcs-allsites.fwcs-allsites--narrow .fwcs-allsites__visits-line {
@@ -758,6 +771,35 @@ div.dataTable.fwcs-findings:not(.isComparing) table.dataTable tr > th:nth-child(
     margin-top: 2px;
     font-size: 12px;
     color: var(--theme-color-text-lighter, #646464);
+}
+
+/* the change is flush with the right edge: room beside it for the padding and the ring of its link, without a scrollbar */
+.fwcs-allsites.fwcs-allsites--narrow .fwcs-allsites__scroll {
+    margin-right: -4px;
+    padding-right: 4px;
+}
+
+/* beside the change it stays in the name's column */
+.fwcs-allsites.fwcs-allsites--narrow:not(.fwcs-allsites--tight) .fwcs-allsites__table--compared .fwcs-allsites__visits-line {
+    width: auto;
+    margin-right: 0;
+}
+
+/* less than 190px of room (four dashboard columns at 1024px; javascripts/findings.js): that column would break the
+   campaign visits into three lines. They keep the whole row, the findings stand below them and the change beside those */
+.fwcs-allsites.fwcs-allsites--tight .fwcs-allsites__table--compared .fwcs-allsites__visits-line {
+    flex-direction: column;
+}
+
+.fwcs-allsites.fwcs-allsites--tight .fwcs-allsites__table--compared td:nth-child(2) {
+    position: relative;
+}
+
+.fwcs-allsites.fwcs-allsites--tight .fwcs-allsites__table--compared .fwcs-allsites__change {
+    position: absolute;
+    right: 0;
+    /* the cell's padding: on the line of the findings */
+    bottom: 6px;
 }
 
 /* and tighter cells: the score flush with the right edge as the name is with the left (the score is the row's second
@@ -1130,6 +1172,33 @@ div.dataTable.fwcs-findings:not(.isComparing) table.dataTable tr > th:nth-child(
 
 .fwcs-filter__count {
     font-variant-numeric: tabular-nums;
+}
+
+/* what the findings of the pressed filter bring together */
+.fwcs-findings .fwcs-filter__sum {
+    margin: 8px 0 0;
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--theme-color-text, #212121);
+}
+
+/* what a finding cost before, below its points: where it stands, narrow tables have no empty space under the points */
+.fwcs-findings tr.fwcs-row--before {
+    --fwcs-under: 0px;
+}
+
+/* they end above the button: the lines below it have that space again */
+.fwcs-findings .fwcs-row--before .fwcs-actions + .fwcs-kindmore,
+.fwcs-findings .fwcs-row--before .fwcs-kindline:not(.fwcs-kindline--advice) > .fwcs-fix-inline:not(:empty) + .fwcs-kindmore {
+    flex-basis: calc(100% + 52px);
+    margin-right: -52px;
+}
+
+.fwcs-findings .fwcs-before {
+    display: block;
+    font-size: 12px;
+    white-space: nowrap;
+    color: var(--theme-color-text-lighter, #646464);
 }
 
 /* the points column: numbers in a row, the plus in the score's green */
@@ -1752,7 +1821,7 @@ body:has(.fwcs-card:not(.fwcs-card--widget) .fwcs-idpattern--accepted-card) .fwc
         flex-wrap: wrap;
         align-items: baseline;
         gap: 4px 14px;
-        margin-right: -52px;
+        margin-right: var(--fwcs-under, -52px);
     }
 
     /* "no longer arriving" and what the spellings brought in: each on a line of its own, below the problem and its button */
@@ -1862,7 +1931,7 @@ body:has(.fwcs-card:not(.fwcs-card--widget) .fwcs-idpattern--accepted-card) .fwc
     flex-wrap: wrap;
     align-items: baseline;
     gap: 4px 14px;
-    margin-right: -52px;
+    margin-right: var(--fwcs-under, -52px);
 }
 
 /* in the Suggestion column of a wide table it looks like a suggestion */
@@ -1924,6 +1993,13 @@ body:has(.fwcs-card:not(.fwcs-card--widget) .fwcs-idpattern--accepted-card) .fwc
     --fwcs-end: 8px;
 }
 
+/* narrower than 300px, too (javascripts/findings.js): the points from before on two lines, so they take no room from the value */
+.fwcs-findings.fwcs-findings--small .fwcs-before {
+    width: min-content;
+    margin-left: auto;
+    white-space: normal;
+}
+
 .fwcs-findings.fwcs-findings--tight table.dataTable td.label span.label,
 .fwcs-findings.fwcs-findings--tight .fwcs-context,
 .fwcs-findings.fwcs-findings--tight .fwcs-fix-inline {
@@ -1933,7 +2009,7 @@ body:has(.fwcs-card:not(.fwcs-card--widget) .fwcs-idpattern--accepted-card) .fwc
 /* the lines under the value: into the empty space under the points, which stand on the first line only */
 .fwcs-findings.fwcs-findings--tight .fwcs-context,
 .fwcs-findings.fwcs-findings--tight .fwcs-fix-inline {
-    margin-right: -52px;
+    margin-right: var(--fwcs-under, -52px);
 }
 
 /* the problem's line has that room itself */
@@ -2103,7 +2179,7 @@ body:has(.fwcs-card .fwcs-idpattern--card) .fwcs-findings .fwcs-row-single {
 }
 
 /* the lines above and below are closer there */
-.fwcs-card__new a:focus-visible {
+.fwcs-card__cause a:focus-visible {
     outline-offset: 0;
 }
 
@@ -2114,7 +2190,7 @@ body:has(.fwcs-card .fwcs-idpattern--card) .fwcs-findings .fwcs-row-single {
 
 /* and on the plugin's links, whose ring Matomo draws */
 [data-theme-mode="dark"] .fwcs-card__link:focus-visible,
-[data-theme-mode="dark"] .fwcs-card__new a:focus-visible,
+[data-theme-mode="dark"] .fwcs-card__cause a:focus-visible,
 [data-theme-mode="dark"] .fwcs-card__downloads a:focus-visible,
 [data-theme-mode="dark"] .fwcs-card__email a:focus-visible,
 [data-theme-mode="dark"] .fwcs-card__export-alt:focus-visible,
@@ -2128,7 +2204,7 @@ body:has(.fwcs-card .fwcs-idpattern--card) .fwcs-findings .fwcs-row-single {
 
 @media (prefers-color-scheme: dark) {
     [data-theme-mode="auto"] .fwcs-card__link:focus-visible,
-    [data-theme-mode="auto"] .fwcs-card__new a:focus-visible,
+    [data-theme-mode="auto"] .fwcs-card__cause a:focus-visible,
     [data-theme-mode="auto"] .fwcs-card__downloads a:focus-visible,
     [data-theme-mode="auto"] .fwcs-card__email a:focus-visible,
     [data-theme-mode="auto"] .fwcs-card__export-alt:focus-visible,

@@ -29,9 +29,9 @@
                 {# the change to the previous period and what was fixed since, read with the score: under the score row,
                    before the basis line, so no line hangs under the next step's button #}
                 {% if card.delta %}<div class="fwcs-card__delta fwcs-card__delta--{{ card.deltaDirection }}">{{ card.delta }}</div>{% endif %}
-                {# what the new findings have in this change, and the rest: "5 new findings -13 · the rest +2". The link shows only
-                   these findings (javascripts/findings.js); an embedded widget links nowhere #}
-                {% if newFindings|default %}<div class="fwcs-card__new fwcs-parts"><span>{% if newFindings.url %}<a class="fwcs-show-findings" href="{{ newFindings.url }}" data-fwcs-type="{{ newFindings.type }}" data-label="{{ 'FeinwerkCampaignScore_FindingsReport'|translate }}">{{ newFindings.text }}</a>{% else %}{{ newFindings.text }}{% endif %}&nbsp;{{ newFindings.points }} </span>{% if newFindings.rest %}<span>{{ newFindings.rest }}</span>{% endif %}</div>{% endif %}
+                {# what caused this change, and the rest: "5 new findings -13 · the rest +2". The link shows these findings
+                   (javascripts/findings.js); an embedded widget links nowhere #}
+                {% if cause|default %}<div class="fwcs-card__cause fwcs-parts"><span>{% if cause.url %}<a class="fwcs-show-findings" href="{{ cause.url }}" data-fwcs-type="{{ cause.type }}" data-label="{{ 'FeinwerkCampaignScore_FindingsReport'|translate }}">{{ cause.text }}</a>{% else %}{{ cause.text }}{% endif %} <span class="fwcs-card__delta--{{ cause.direction }}">{{ cause.points }}</span> </span>{% if cause.rest %}<span>{{ cause.rest.before }}<span class="fwcs-card__delta--{{ cause.rest.direction }}">{{ cause.rest.points }}</span>{{ cause.rest.after }}</span>{% endif %}</div>{% endif %}
                 {% if card.fixed %}<div class="fwcs-card__fixed"><span aria-hidden="true">&#10003;</span> {{ card.fixed }}</div>{% endif %}
                 <div class="fwcs-card__basis">{{ card.basis }}</div>
                 {# teams that name campaigns by ID, where numbers cause most of the missing points and a click raises the

@@ -178,7 +178,7 @@ class GetAllSites extends Widget
                 : ($asked ? Piwik::translate('FeinwerkCampaignScore_AllSitesNothingToCompare') : null);
         }
 
-        // the websites that need work first; those without campaign visits folded into one line
+        // the websites with the most campaign visits first; those without any folded into one line
         [$sites, $emptySites] = self::splitByVisits($sites);
 
         return $this->renderTemplate('_allSites', [
@@ -335,7 +335,7 @@ class GetAllSites extends Widget
             return null;
         }
 
-        return (float) $newFindingsPoints * 2 >= -$change ? Finding::FILTER_NEW : '';
+        return ScoreCard::isCausedByNew($change, (float) $newFindingsPoints) ? Finding::FILTER_NEW : '';
     }
 
     /** A change of the score in points: "+3", "-2" or "±0", rounded to whole points like the scores. */
@@ -346,7 +346,7 @@ class GetAllSites extends Widget
         return ($rounded > 0 ? '+' : ($rounded < 0 ? '-' : '±')) . $formatNumber(abs($rounded));
     }
 
-    /** The change in words, for the line under a website's name: "-11 points", "+1 point" or "unchanged". */
+    /** The change in words, for the name of its link and the title of an unchanged score: "-11 points", "+1 point" or "unchanged". */
     public static function changeText(int $points, callable $translate, callable $formatNumber): string
     {
         return $points === 0

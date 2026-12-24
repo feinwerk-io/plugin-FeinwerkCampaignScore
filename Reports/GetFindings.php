@@ -162,7 +162,8 @@ class GetFindings extends Report
         $types = self::requestedTypes();
         $idNames = [];
         $total = 0;
-        $counts = self::typeCounts($idNames, $total);
+        $open = null;
+        $counts = self::typeCounts($idNames, $total, $types, $open);
         if ($types === [Finding::FILTER_NEW] && ($counts[Finding::FILTER_NEW] ?? 0) === 0) {
             // the page's address keeps the filter when its period changes: where nothing is new, all findings
             $types = [];
@@ -178,6 +179,16 @@ class GetFindings extends Report
             [Piwik::class, 'translate'],
             static function ($number): string {
                 return (string) NumberFormatter::getInstance()->formatNumber($number);
+            }
+        ) . FindingTexts::filterSum(
+            // a search leaves fewer rows than the sum counts
+            $types !== [] && !$searched ? $open : null,
+            [Piwik::class, 'translate'],
+            static function ($number): string {
+                return (string) NumberFormatter::getInstance()->formatNumber($number);
+            },
+            static function ($number): string {
+                return (string) NumberFormatter::getInstance()->formatNumber($number, 1, 0);
             }
         );
         // for admins: the pattern for campaign names in force with the way to remove or change it, else for teams that
@@ -254,6 +265,9 @@ class GetFindings extends Report
             $formatNumber = static function ($number) use ($formatter): string {
                 return (string) $formatter->formatNumber($number);
             };
+            $formatOneDecimal = static function ($number) use ($formatter): string {
+                return (string) $formatter->formatNumber($number, 1, 0);
+            };
             $translate = [Piwik::class, 'translate'];
             ResultTables::restorePoints($table);
             foreach ($table->getRows() as $row) {
@@ -268,13 +282,19 @@ class GetFindings extends Report
                 // cell's prefix
                 $gain = (float) $row->getColumn('score_gain');
                 $stopped = Arrival::hasStopped((string) $row->getMetadata('arrival'));
-                if ($stopped) {
-                    // points of the past: quiet, so the column does not read as sorted wrongly
-                    $row->setMetadata('css_class', 'fwcs-row--stopped');
-                }
+                // points of the past: quiet, so the column does not read as sorted wrongly
+                $classes = $stopped ? ['fwcs-row--stopped'] : [];
                 if ($gain > 0) {
                     $row->setMetadata('html_column_score_gain_prefix', round($gain, 1) > 0 ? '+' : '&lt; ');
                     $row->setColumn('score_gain', max(FindingTexts::MIN_POINTS, round($gain, 1)));
+                    $before = FindingTexts::before($gain, $row->getMetadata('previous_score_gain'), $translate, $formatOneDecimal);
+                    if ($before !== '') {
+                        $row->setMetadata('html_column_score_gain_suffix', '<span class="fwcs-before"> ' . htmlspecialchars($before, ENT_QUOTES, 'UTF-8') . '</span>');
+                        $classes[] = 'fwcs-row--before';
+                    }
+                }
+                if ($classes !== []) {
+                    $row->setMetadata('css_class', implode(' ', $classes));
                 }
                 // no suggestion: for admins a button (an unusual medium goes into the usual mediums), else what to do.
                 $accept = $row->getMetadata('accept');
@@ -584,9 +604,11 @@ class GetFindings extends Report
      * @param list<string> $idNames set to the campaign names of digits only (IDs) of the "Number only" findings, for
      *                              "mark all" (2026-11 or 24/7 are no IDs: their rows keep their own buttons)
      * @param int $total set to the number of all findings: one with a possible typo in its row counts for two types
+     * @param list<string> $types the types filtered for, [] for all
+     * @param array{rows: int, open: int, points: float}|null $open with a filter set to what its findings bring together
      * @return array<string, int>
      */
-    private static function typeCounts(array &$idNames = [], int &$total = 0): array
+    private static function typeCounts(array &$idNames = [], int &$total = 0, array $types = [], ?array &$open = null): array
     {
         try {
             $period = Common::getRequestVar('period', '', 'string');
@@ -600,12 +622,14 @@ class GetFindings extends Report
                 'date' => $date,
                 'segment' => (string) (\Piwik\API\Request::getRawSegmentFromRequest() ?: ''),
                 'filter_limit' => -1,
-                'withArrival' => 0,
+                // only the filter's sum needs to know which findings no longer arrive (the table reads it next anyway)
+                'withArrival' => $types !== [] ? 1 : 0,
                 'format' => 'original',
             ], []);
             if (!$table instanceof DataTable) {
                 return [];
             }
+            $open = $types !== [] ? ResultTables::openPoints($table, $types) : null;
             $rows = [];
             foreach ($table->getRows() as $row) {
                 $rows[] = ['type' => (string) $row->getMetadata('type'), 'accept' => $row->getMetadata('accept')];

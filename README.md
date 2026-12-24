@@ -80,7 +80,8 @@ points compared to the previous period"), a small line with the score of the las
 Campaigns Reporting, a bar for campaign name, source and medium that shows where the points are lost. The card also
 counts the findings fixed since the previous period: those whose values have no visits any more while the clean
 spelling is in use. Where the score changed, a line shows how many points of the change come from new findings and how
-many from everything else ("5 new findings -13 · the rest +2"); its link shows only the new ones. Without the bars per field, the card names the next step: what fixing the top 3 findings brings,
+many from everything else ("5 new findings -13 · the rest +2"); its link shows only the new ones. Where the score fell because
+findings from before got worse, it counts those instead ("1 finding costs more now -3"). Without the bars per field, the card names the next step: what fixing the top 3 findings brings,
 with a button that leads to them. Where none of the values that cost points in the period shown has arrived in the
 last 7 days, for example in a past month, the card and the dashboard widget say so. The findings follow the score card; below them,
 **Campaign Score over time** shows the score as a graph. *Send me the
@@ -106,8 +107,10 @@ told apart). Several spellings of a value show as small labels with their visits
 value you see where it occurs (campaign name, source and medium; a row with one value leaves out its own field, and several spellings of a campaign
 name leave out the name where all of them share one source and medium; where only the spellings to change
 do, it says "Other spellings in"), and findings that were not there in the previous
-period are marked "new". The labels above the table filter the findings by type or show only the new ones; narrow tables show
-them only while not all findings are in view. A
+period are marked "new". The labels above the table filter the findings by type or show only the new ones, and a line below
+them says what fixing these findings brings together; narrow tables show the labels only while not all findings are in view. Where a
+finding costs at least half a point more or less than in the previous period, the points it cost then stand below its points ("+5.2",
+"was +1.7"). A
 suggestion is always a clean value; where the value is in use in a clean spelling already, it is that one. A spelling you
 marked as correct counts as clean: the other spellings get it as their suggestion, unless a clean one in use has as many
 visits or more (an unusual medium stays one: add it to the usual mediums). For keyword and content, which hold free text, it is a spelling that is in use. Rows without a suggestion say
@@ -292,7 +295,8 @@ switch the aliases off.
   that suggests the same spelling in a row of type `similar`; `nb_visits` and `nb_conversions` count them, `score_gain` does not; one that joins a row
   does not make it `new`), `conversions_together` (of all these values; for a
   typo hint also of the more visited one), `contexts` (where the values to change occur, at most three places), `one_place` (1 where
-  all spellings of a campaign name occur in one source and medium only), `one_place_to_change` (1 where those to change do), `new`, `arrival` and `last_seen` (for
+  all spellings of a campaign name occur in one source and medium only), `one_place_to_change` (1 where those to change do), `new`, `previous_score_gain`
+  (the points the same finding cost in the previous period, not there for a new one), `arrival` and `last_seen` (for
   name, source and medium: whether the value still arrives: `arriving`, `quiet` or `stopped`, and the last day with it,
   from Matomo's daily reports of the last 14 days; `withArrival=0` leaves them out; in a row of another type with `typos`
   they are about the values that cost points, `typos_arrival` and `typos_last_seen` are about the typos), `accept` (the values an admin can
