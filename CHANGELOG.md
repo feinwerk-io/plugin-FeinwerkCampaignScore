@@ -1,5 +1,13 @@
 # Changelog
 
+## 6.39.0
+
+- Findings, also in the score widget on the dashboard: the field is named only where it is not the campaign name and the problem does not say it already, and always for a missing value. In narrow columns most findings take one line less.
+- German: the problem "Format" is called the same as in the other languages, so it is no longer mistaken for "Schreibvarianten".
+- In narrow columns no dot is left at the end of a line, neither in the findings nor in the list of all websites.
+- The plugin's own links and text buttons, such as "Download correction list", are easier to click and tap.
+- The feedback row and the link below the findings start and end in line with the table, and the heading "Suggestion" stands in line with its column.
+
 ## 6.38.0
 
 - Narrow dashboard columns: the icon under the mouse no longer covers the end of a value, such as a campaign name made of digits.

@@ -231,7 +231,9 @@
 
 .fwcs-card__link {
     display: inline-block;
-    margin-top: 8px;
+    /* 24px to click or tap, the line stays where it was */
+    margin: 4px 0 -4px;
+    padding: 4px 0;
     font-size: 13px;
     color: var(--theme-color-link, #1976d2);
 }
@@ -280,6 +282,7 @@
     padding: 4px 10px;
     min-height: 24px;
     border: 1px solid var(--fwcs-outline, #858585);
+    margin-bottom: 0;
     border-radius: 4px;
     text-decoration: none;
     /* a long label that wraps stays centred under the centred sentence */
@@ -357,13 +360,14 @@
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 4px;
-    margin-top: 12px;
+    margin-top: 8px;
     font-size: 13px;
     text-align: left;
 }
 
+/* at least 24px to click or tap, one directly under the other, so no two overlap */
 .fwcs-card__downloads a {
+    padding: 4px 0;
     color: var(--theme-color-link, #1976d2);
 }
 
@@ -385,6 +389,32 @@
     margin-top: 2px;
     font-size: 12px;
     white-space: normal;
+    color: var(--theme-color-text-lighter, #646464);
+}
+
+/* parts of a small line with a dot between two of them: a part that does not fit moves to the next line as a whole, and there
+   the dot before it lies in the strip that is cut off at the left (2px less than the text's distance, so no letter is
+   touched): no line starts or ends with one */
+.fwcs-parts {
+    display: flex;
+    flex-wrap: wrap;
+    margin-left: -10px;
+    clip-path: inset(-4px -80px -4px 8px);
+}
+
+.fwcs-parts > span {
+    position: relative;
+    box-sizing: border-box;
+    min-width: 0;
+    max-width: 100%;
+    padding-left: 10px;
+}
+
+.fwcs-parts > span + span::before {
+    content: "\00b7";
+    position: absolute;
+    left: 3px;
+    /* grey, also before the green "no longer arriving" */
     color: var(--theme-color-text-lighter, #646464);
 }
 
@@ -450,6 +480,12 @@
 .fwcs-findings table.dataTable tr > th:nth-child(2) {
     text-align: left;
     white-space: nowrap;
+}
+
+/* the heading in line with its cells, which Matomo sets closer to the first column; on dashboards Matomo sets the
+   headings' distance with !important */
+div.dataTable.fwcs-findings:not(.isComparing) table.dataTable tr > th:nth-child(2) {
+    padding-left: 10px !important;
 }
 
 .fwcs-findings table.dataTable tr:not(.subDataTableContainer) td.column:not(.label):nth-child(2),
@@ -599,6 +635,12 @@
     text-align: right;
 }
 
+/* the last column ends with the lines and the link above */
+.fwcs-allsites__table th:last-child,
+.fwcs-allsites__table td:last-child {
+    padding-right: 0;
+}
+
 /* only the numbers stay on one line; long headers ("Kampagnenbesuche") wrap, and the box scrolls before the page does */
 .fwcs-allsites__table td.fwcs-allsites__num {
     white-space: nowrap;
@@ -657,7 +699,7 @@
 }
 
 .fwcs-allsites.fwcs-allsites--narrow .fwcs-allsites__visits-line {
-    display: block;
+    display: flex;
     margin-top: 2px;
     font-size: 12px;
     color: var(--theme-color-text-lighter, #646464);
@@ -734,6 +776,7 @@
     /* breaks only between words, never inside "akzeptieren" (the suggestion cell may break anywhere on phones) */
     overflow-wrap: normal;
     word-break: normal;
+    min-height: 24px;
     padding: 2px 6px;
     border: 1px solid var(--fwcs-outline, #858585);
     border-radius: 4px;
@@ -877,17 +920,17 @@
 }
 
 .fwcs-card__email {
-    margin-top: 8px;
     font-size: 13px;
 }
 
 .fwcs-card__email a,
 .fwcs-card .fwcs-card__email-btn {
+    display: inline-block;
+    padding: 4px 0;
     color: var(--theme-color-link, #1976d2);
 }
 
 .fwcs-card .fwcs-card__email-btn {
-    padding: 0;
     text-align: start;
     border: 0;
     background: none;
@@ -924,6 +967,34 @@
 .card-content .fwcs-findings .datatableHeaderMessage,
 .card-content.fwcs-findings .datatableHeaderMessage {
     padding: 0;
+}
+
+/* the support row and the link under it start and end in line with the table's text, too. --fwcs-end: the space right of the
+   last column, which Matomo makes larger for the visits in its report card; there the table is 20px wider on both sides */
+.fwcs-findings {
+    --fwcs-end: 12px;
+}
+
+.card-content .fwcs-findings,
+.card-content.fwcs-findings {
+    --fwcs-end: 20px;
+}
+
+.fwcs-findings .datatableFooterMessage {
+    margin-left: 0;
+    margin-right: 0;
+    padding: 0 var(--fwcs-end) 0 20px;
+}
+
+.card-content .fwcs-findings .datatableFooterMessage,
+.card-content.fwcs-findings .datatableFooterMessage {
+    margin-right: calc(var(--fwcs-end) - 20px);
+    padding: 0;
+}
+
+/* Matomo indents every paragraph of a dashboard widget */
+.fwcs-findings .fwcs-compare-note {
+    margin-left: 0;
 }
 
 .fwcs-filter {
@@ -1162,6 +1233,11 @@
     .fwcs-findings table.dataTable tr:not(.subDataTableContainer) td.column:nth-child(4) {
         display: none;
     }
+
+    .card-content .fwcs-findings,
+    .card-content.fwcs-findings {
+        --fwcs-end: 12px;
+    }
 }
 
 /* the trend per website on request (all websites), at the top right where Matomo puts a report's controls */
@@ -1181,7 +1257,9 @@
 /* the line that opens the websites without campaign visits: the last row of the table, a quiet text button like the
    compare link */
 .fwcs-allsites .fwcs-allsites__more {
-    padding: 0;
+    /* 24px to click or tap, the row keeps its height; 2px at the sides for the focus ring */
+    margin: -4px -2px;
+    padding: 4px 2px;
     text-align: start;
     border: 0;
     background: none;
@@ -1203,7 +1281,8 @@
 
 .fwcs-allsites .fwcs-allsites__more:focus-visible {
     outline: 2px solid var(--theme-color-focus-ring, var(--theme-color-link, #1976d2));
-    outline-offset: 2px;
+    /* its padding keeps the ring off the letters; further out the end of the table would cut it */
+    outline-offset: 0;
 }
 
 /* teams that name campaigns by ID: one line above the findings, the question and its button */
@@ -1494,7 +1573,9 @@ body:has(.fwcs-card:not(.fwcs-card--widget) .fwcs-idpattern--accepted-card) .fwc
 }
 
 .fwcs-allsites .fwcs-allsites__compare {
-    padding: 0;
+    /* 24px to click or tap, the line keeps its height */
+    margin: -4px 0;
+    padding: 4px 0;
     border: 0;
     background: none;
     color: var(--theme-color-link, #1976d2);
@@ -1522,14 +1603,7 @@ body:has(.fwcs-card:not(.fwcs-card--widget) .fwcs-idpattern--accepted-card) .fwc
     display: none;
 }
 
-/* a state or a number of conversions that does not fit behind the problem and field moves to the next line as a whole
-   (narrow tables: a line of its own, below) */
-.fwcs-findings .fwcs-together,
-.fwcs-findings .fwcs-arrival {
-    display: inline-block;
-}
-
-/* within the line it goes on in lower case */
+/* what the spellings brought in goes on in lower case, like the state beside it, also on a line of its own */
 .fwcs-findings .fwcs-together::first-letter {
     text-transform: lowercase;
 }
@@ -1555,23 +1629,14 @@ body:has(.fwcs-card:not(.fwcs-card--widget) .fwcs-idpattern--accepted-card) .fwc
         display: block;
     }
 
-    /* "no longer arriving" on a line of its own, so it does not break in the middle */
-    .fwcs-findings .fwcs-arrival--stopped {
-        display: block;
-    }
-
-    .fwcs-findings .fwcs-together__dot,
-    .fwcs-findings .fwcs-arrival__dot {
-        display: none;
+    /* "no longer arriving" and what the spellings brought in: each on a line of its own */
+    .fwcs-findings .fwcs-arrival--stopped,
+    .fwcs-findings .fwcs-together {
+        flex: 0 0 100%;
     }
 
     .fwcs-findings .fwcs-together {
-        display: block;
         margin-top: 2px;
-    }
-
-    .fwcs-findings .fwcs-together::first-letter {
-        text-transform: uppercase;
     }
 
     /* easier to hit with a finger, also over the 24px of the row's buttons and of "Show scores" on the report page */
@@ -1628,6 +1693,10 @@ body:has(.fwcs-card:not(.fwcs-card--widget) .fwcs-idpattern--accepted-card) .fwc
     display: none;
 }
 
+.fwcs-findings.fwcs-findings--narrow {
+    --fwcs-end: 12px;
+}
+
 .fwcs-findings.fwcs-findings--narrow .fwcs-fix-inline {
     display: block;
     margin: 2px 0;
@@ -1643,22 +1712,13 @@ body:has(.fwcs-card:not(.fwcs-card--widget) .fwcs-idpattern--accepted-card) .fwc
     display: block;
 }
 
-.fwcs-findings.fwcs-findings--narrow .fwcs-arrival--stopped {
-    display: block;
-}
-
-.fwcs-findings.fwcs-findings--narrow .fwcs-together__dot,
-.fwcs-findings.fwcs-findings--narrow .fwcs-arrival__dot {
-    display: none;
+.fwcs-findings.fwcs-findings--narrow .fwcs-arrival--stopped,
+.fwcs-findings.fwcs-findings--narrow .fwcs-together {
+    flex: 0 0 100%;
 }
 
 .fwcs-findings.fwcs-findings--narrow .fwcs-together {
-    display: block;
     margin-top: 2px;
-}
-
-.fwcs-findings.fwcs-findings--narrow .fwcs-together::first-letter {
-    text-transform: uppercase;
 }
 
 /* narrower than 240px (four dashboard columns at 1024px): the points stay in view beside the value. No fixed width for the
@@ -1672,6 +1732,10 @@ body:has(.fwcs-card:not(.fwcs-card--widget) .fwcs-idpattern--accepted-card) .fwc
 .fwcs-findings.fwcs-findings--tight table.dataTable tr:not(.subDataTableContainer) td.column:nth-child(3) {
     padding-left: 14px;
     padding-right: 8px;
+}
+
+.fwcs-findings.fwcs-findings--tight {
+    --fwcs-end: 8px;
 }
 
 .fwcs-findings.fwcs-findings--tight table.dataTable td.label span.label,
@@ -1793,8 +1857,10 @@ body:has(.fwcs-card .fwcs-idpattern--card) .fwcs-findings .fwcs-row-single {
     text-decoration: underline;
 }
 
-/* alone in its place, or below the row's link: its text in line with the suggestions above and below */
+/* alone in its place, below the row's link or below the offer: its text in line with what stands above and below; beside
+   the offer its text is 8px from the offer's edge */
 .fwcs-findings .fwcs-actions .fwcs-row-btn.fwcs-only-btn,
+.fwcs-findings .fwcs-row-offer .fwcs-row-btn.fwcs-only-btn,
 .fwcs-findings .fwcs-row-btn.fwcs-only-btn:first-child {
     margin-left: -3px;
 }
@@ -1827,6 +1893,7 @@ body:has(.fwcs-card .fwcs-idpattern--card) .fwcs-findings .fwcs-row-single {
 
 /* the plugin's links and the dialogs' Cancel: the ring that Matomo draws stands a little outside, or it covers the first
    and the last letter */
+.fwcs-footlink:focus-visible,
 .fwcs-card__link:focus-visible,
 .fwcs-card__downloads a:focus-visible,
 .fwcs-card__email a:focus-visible,

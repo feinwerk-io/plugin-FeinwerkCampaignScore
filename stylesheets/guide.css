@@ -141,6 +141,11 @@
     .fwcs-split {
         grid-template-columns: minmax(0, 1fr);
     }
+
+    /* no banner beside the card: it needs no room to be centred in */
+    .fwcs-split__main > .card-content > .fwcs-card {
+        padding-bottom: 0;
+    }
 }
 
 /* ---- the banner: guide and paid plugins -------------------------------------------------------------------------- */
@@ -564,8 +569,8 @@
     text-decoration: underline;
 }
 
-/* the card's sentence is shown whole on phones and in narrow columns, too: no limit of lines; the selector outranks
-   the card styles of other Feinwerk plugins on the page, which stop at three to five */
-div.fwpromo-card[data-fwpromo-id="campaigns-card"][data-fwpromo-ready] .fwpromo-card__body span {
+/* the card's sentence is shown whole on phones and in narrow columns, too: no limit of lines; the class three times, so the
+   selector outranks the shared card styles, which stop at two to five lines */
+div.fwpromo-card.fwpromo-card.fwpromo-card[data-fwpromo-id="campaigns-card"][data-fwpromo-ready] .fwpromo-card__body span {
     -webkit-line-clamp: none;
 }
