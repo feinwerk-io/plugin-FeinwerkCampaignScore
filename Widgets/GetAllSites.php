@@ -11,6 +11,8 @@ namespace Piwik\Plugins\FeinwerkCampaignScore\Widgets;
 
 use Piwik\Access;
 use Piwik\API\Request;
+use Piwik\ArchiveProcessor\Rules;
+use Piwik\Cache;
 use Piwik\Common;
 use Piwik\DataTable;
 use Piwik\Http\BadRequestException;
@@ -19,6 +21,7 @@ use Piwik\Piwik;
 use Piwik\Plugins\FeinwerkCampaignScore\API;
 use Piwik\Plugins\FeinwerkCampaignScore\Categories\CampaignScoreSubcategory;
 use Piwik\Plugins\FeinwerkCampaignScore\Data\AllSites;
+use Piwik\Plugins\FeinwerkCampaignScore\Data\CampaignReader;
 use Piwik\Plugins\FeinwerkCampaignScore\Data\PreviousPeriod;
 use Piwik\Plugins\FeinwerkCampaignScore\Ui\ScoreCard;
 use Piwik\Plugins\FeinwerkCampaignScore\Ui\ScoreWidget;
@@ -62,7 +65,8 @@ class GetAllSites extends Widget
             )]);
         }
 
-        $count = count(Access::getInstance()->getSitesIdWithAtLeastViewAccess());
+        $idSites = array_map('intval', Access::getInstance()->getSitesIdWithAtLeastViewAccess());
+        $count = count($idSites);
         // many websites: only on a click (not with every page view); an embedded widget has no session for the click
         if ($count > AllSites::LOAD_WITH_PAGE_UP_TO && Common::getRequestVar('fwcs_load', 0, 'int') !== 1 && Piwik::getModule() !== 'Widgetize') {
             $query = [
@@ -85,16 +89,30 @@ class GetAllSites extends Widget
         $sites = [];
         $error = null;
         $limited = null;
-        // the trend per website only on request: it reads every website twice (javascripts/allsites.js)
-        $compare = Common::getRequestVar('fwcs_compare', 0, 'int') === 1;
+        // the trend per website reads every website twice: at once where that is little, else on request (javascripts/allsites.js)
+        $asked = Common::getRequestVar('fwcs_compare', 0, 'int') === 1;
+        $compare = $asked;
         $hasScore = false;
         try {
-            $table = Request::processRequest('FeinwerkCampaignScore.getScoresForAllSites', [
-                'period' => $period,
-                'date' => $date,
-                'segment' => $segment,
-                'withPreviousPeriod' => $compare ? 1 : 0,
-            ], []);
+            $compare = $asked || (self::mayCompareAtOnce($count, $segment, Rules::isBrowserTriggerEnabled()) && AllSites::comparesAtOnce(self::namesBefore($idSites, $period, $date)));
+            $read = static function (bool $compare) use ($period, $date, $segment) {
+                return Request::processRequest('FeinwerkCampaignScore.getScoresForAllSites', [
+                    'period' => $period,
+                    'date' => $date,
+                    'segment' => $segment,
+                    'withPreviousPeriod' => $compare ? 1 : 0,
+                ], []);
+            };
+            try {
+                $table = $read($compare);
+            } catch (\Throwable $e) {
+                if ($asked || !$compare) {
+                    throw $e;
+                }
+                // nobody asked to compare: a previous period that cannot be read leaves the table with the link
+                $compare = false;
+                $table = $read(false);
+            }
             if ($table instanceof DataTable && $table->getMetadata('fwcs_sites_total') > $table->getMetadata('fwcs_sites_shown')) {
                 $limited = Piwik::translate(
                     $table->getMetadata('fwcs_sites_by_visits') ? 'FeinwerkCampaignScore_SitesLimited' : 'FeinwerkCampaignScore_SitesLimitedById',
@@ -144,8 +162,9 @@ class GetAllSites extends Widget
         $comparedNote = null;
         if ($compare && $hasScore && $error === null) {
             $compare = self::hasChange($sites);
+            // nobody asked: a comparison without a result goes without saying
             $comparedNote = $compare ? self::comparedWith($period, $date, [ScoreWidget::class, 'periodDate'], [Piwik::class, 'translate'])
-                : Piwik::translate('FeinwerkCampaignScore_AllSitesNothingToCompare');
+                : ($asked ? Piwik::translate('FeinwerkCampaignScore_AllSitesNothingToCompare') : null);
         }
 
         // the websites that need work first; those without campaign visits folded into one line
@@ -165,6 +184,43 @@ class GetAllSites extends Widget
             'compareUrl' => $compareUrl,
             'comparedNote' => $comparedNote,
         ]);
+    }
+
+    /**
+     * Whether the table may show the change to the previous period with every page view, without the click: with few websites,
+     * and only where the reports of that period are there already. Matomo would first have to create them for a segment, or
+     * where it archives reports when they are viewed.
+     */
+    public static function mayCompareAtOnce(int $websites, string $segment, bool $archivesOnView): bool
+    {
+        return $websites <= AllSites::LOAD_WITH_PAGE_UP_TO && $segment === '' && !$archivesOnView;
+    }
+
+    /**
+     * How many campaign names the websites had together in the previous period, from Matomo's small report without keywords;
+     * kept as long as the table. Null without such a period or where it cannot be read.
+     *
+     * @param list<int> $idSites
+     */
+    private static function namesBefore(array $idSites, string $period, string $date): ?int
+    {
+        try {
+            $previous = PreviousPeriod::of($period, $date, 'UTC');
+            if ($previous === null || $idSites === []) {
+                return null;
+            }
+            $cache = Cache::getLazyCache();
+            $key = AllSites::cacheKey(Piwik::getCurrentUserLogin(), $idSites, $previous['period'], $previous['date'], '', gmdate('Y-m-d'), 'names');
+            $names = $cache->fetch($key);
+            if (!is_int($names)) {
+                $names = array_sum(CampaignReader::create()->campaignNames($idSites, $previous['period'], $previous['date'], ''));
+                $cache->save($key, $names, AllSites::CACHE_SECONDS);
+            }
+
+            return $names;
+        } catch (\Throwable $e) {
+            return null;
+        }
     }
 
     /**

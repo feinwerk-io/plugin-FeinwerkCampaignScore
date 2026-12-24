@@ -151,21 +151,22 @@ final class ResultTables
     }
 
     /**
-     * Keeps the findings of these types only: a row with possible typos belongs to its own type and to "similar".
+     * Keeps the findings of these types only: a row with possible typos belongs to its own type and to "similar", one that
+     * was not there in the previous period also to "new".
      *
-     * @param list<string> $types Finding::TYPES; [] keeps all
+     * @param list<string> $types Finding::FILTERS; [] keeps all
      */
     public static function keepTypes(DataTable $table, array $types): void
     {
         foreach ($types === [] ? [] : $table->getRows() as $id => $row) {
-            if (array_intersect(Finding::rowTypes((string) $row->getMetadata('type'), $row->getMetadata('typos')), $types) === []) {
+            if (array_intersect(self::filtersOf($row), $types) === []) {
                 $table->deleteRow($id);
             }
         }
     }
 
     /**
-     * How many rows keepTypes() keeps for each type. One with possible typos counts for two of them, so the numbers can
+     * How many rows keepTypes() keeps for each type and for "new". One row can count for several of them, so the numbers can
      * add up to more than there are findings.
      *
      * @return array<string, int>
@@ -174,11 +175,19 @@ final class ResultTables
     {
         $counts = [];
         foreach ($table->getRows() as $row) {
-            foreach (Finding::rowTypes((string) $row->getMetadata('type'), $row->getMetadata('typos')) as $type) {
+            foreach (self::filtersOf($row) as $type) {
                 $counts[$type] = ($counts[$type] ?? 0) + 1;
             }
         }
         return $counts;
+    }
+
+    /** @return list<string> the values of findingType that find this row */
+    private static function filtersOf(Row $row): array
+    {
+        $types = Finding::rowTypes((string) $row->getMetadata('type'), $row->getMetadata('typos'));
+
+        return (int) $row->getMetadata('new') === 1 ? array_merge($types, [Finding::FILTER_NEW]) : $types;
     }
 
     /**

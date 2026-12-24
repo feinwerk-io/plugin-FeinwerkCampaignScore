@@ -10,6 +10,7 @@
 namespace Piwik\Plugins\FeinwerkCampaignScore\Ui;
 
 use Piwik\Plugins\FeinwerkCampaignScore\Check\Arrival;
+use Piwik\Plugins\FeinwerkCampaignScore\Check\Finding;
 
 /**
  * The variables of templates/_scoreCard.twig: the score with its basis, the fields checked, the visits that could not
@@ -204,6 +205,40 @@ final class ScoreCard
             // the checked field and what Marketing Campaigns Reporting adds, in one sentence
             'fieldsHint' => !$withSourceMedium && !$mcrActivated ? $translate('FeinwerkCampaignScore_ScoreFieldsHint') : null,
             'problems' => $problems,
+        ];
+    }
+
+    /**
+     * What is new where the score changed: "5 new findings cost 13.1 points", for the line under the change. Not that they are
+     * the reason: findings that were there before change, too. Null without a change or where the new ones cost no points.
+     *
+     * @param array<string, mixed> $card variables()
+     * @param list<array<string, mixed>> $findings all findings of the period (columns plus metadata)
+     * @param callable(string, mixed...): string $translate
+     * @param callable(int|float): string $formatNumber
+     * @param callable(int|float, int): string $formatPoints one decimal at most, and at least as many as the second argument
+     * @return array{text: string, type: string}|null type: the value of findingType that shows them, '' where all are new
+     */
+    public static function newFindings(array $card, array $findings, callable $translate, callable $formatNumber, callable $formatPoints): ?array
+    {
+        if (!in_array($card['deltaDirection'] ?? null, ['up', 'down'], true)) {
+            return null;
+        }
+        $new = array_filter($findings, static function (array $finding): bool {
+            return (int) ($finding['new'] ?? 0) === 1;
+        });
+        $points = round((float) array_sum(array_column($new, 'score_gain')), 1);
+        if ($points <= 0) {
+            return null;
+        }
+        // "1.0 points", not "1 points"
+        $shown = $formatPoints($points, $points === 1.0 ? 1 : 0);
+
+        return [
+            'text' => count($new) === 1
+                ? $translate('FeinwerkCampaignScore_CardNewFindingOne', $shown)
+                : $translate('FeinwerkCampaignScore_CardNewFindings', $formatNumber(count($new)), $shown),
+            'type' => count($new) < count($findings) ? Finding::FILTER_NEW : '',
         ];
     }
 

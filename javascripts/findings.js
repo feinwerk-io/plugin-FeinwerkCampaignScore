@@ -70,7 +70,7 @@
  * lines, with the campaign visits, the findings and the change under the website's name; up to 570 px the names get more
  * of the room in the compared table (fwcs-allsites--snug). Narrower than 240 px (four columns at 1024 px) the score widget
  * shows its largest finding only (fwcs-card--narrow) and the findings table saves room so the points stay in view
- * (fwcs-findings--tight). From 740 px on its suggestion column keeps room for longer names (fwcs-findings--wide). Container queries would do this in CSS, but Matomo 5's LESS compiler stops at them.
+ * (fwcs-findings--tight). Container queries would do this in CSS, but Matomo 5's LESS compiler stops at them.
  */
 (function () {
     'use strict';
@@ -79,7 +79,6 @@
     var NARROW_SITES = 500;
     var SNUG_SITES = 570;
     var TIGHT = 240;
-    var WIDE = 740;
     var observer = typeof window.ResizeObserver === 'function' ? new window.ResizeObserver(function (entries) {
         entries.forEach(function (entry) {
             apply(entry.target);
@@ -112,7 +111,6 @@
         }
         element.classList.toggle('fwcs-findings--narrow', width < NARROW);
         element.classList.toggle('fwcs-findings--tight', width < TIGHT);
-        element.classList.toggle('fwcs-findings--wide', width >= WIDE);
         // the filter goes where it has nothing to do, but once it is in use (after a click on "All") it stays until the table
         // loads again, so the rows do not jump up later
         if (usesFilter(element)) {
@@ -203,13 +201,18 @@
 
 /*
  * The card's next step (Ui/ScoreCard::nextStep): its button scrolls to the findings table of the page and puts the
- * keyboard focus there. Without a findings table on the page (an embedded card) nothing happens.
+ * keyboard focus there; while the report page still loads that table, it waits for it. Without a findings table on the
+ * page (an embedded card) nothing happens. Its line on what is new (Ui/ScoreCard::newFindings) is a link that does the same
+ * and shows only these findings (data-fwcs-type); on a dashboard it opens the report page and does it there, once.
  */
 (function () {
     'use strict';
 
     var FLASH_MS = 2400;
     var RELOAD_GUARD_MS = 30000;
+    var REPORT_PAGE = /[?&]subcategory=FeinwerkCampaignScore_CampaignScore(&|$)/;
+    var WAIT_MS = 200;
+    var WAIT_TRIES = 150;
 
     // the first rows of a findings table (subtable rows do not count), marked for FLASH_MS
     function mark(findings, count) {
@@ -228,16 +231,82 @@
         }, FLASH_MS);
     }
 
+    // the findings table once Matomo has set it up, as long as the button is on the page; opened: the button was a link to the
+    // report page, so as long as that is the page, and with its score card above the table, which would push it down again
+    function whenLoaded(button, tries, opened) {
+        var findings = document.querySelector('.fwcs-findings');
+        if (opened ? !isOpen(button) : !document.contains(button)) {
+            findings = null;
+            tries = 0;
+        }
+        if (findings && (!window.jQuery || window.jQuery(findings).data('uiControlObject'))
+            && (!opened || document.querySelector('.fwcs-card:not(.fwcs-card--widget)'))
+        ) {
+            button.removeAttribute('data-fwcs-waiting');
+            show(button, findings);
+        } else if (tries > 0) {
+            window.setTimeout(function () {
+                whenLoaded(button, tries - 1, opened);
+            }, WAIT_MS);
+        } else {
+            button.removeAttribute('data-fwcs-waiting');
+        }
+    }
+
+    // the pressed filter chip, where the chips show: Matomo gives its headings a place of their own in the tab order, so from
+    // the heading the next tab would leave the findings
+    function focusChip(findings) {
+        var chip = findings.querySelector('.fwcs-filter__chip[aria-pressed="true"]');
+        if (chip && chip.offsetParent !== null) {
+            chip.focus({ preventScroll: true });
+        }
+    }
+
     document.addEventListener('click', function (event) {
         var button = event.target && event.target.closest ? event.target.closest('.fwcs-show-findings') : null;
         if (!button) {
             return;
         }
-        var findings = document.querySelector('.fwcs-findings');
-        if (!findings) {
+        if (button.hasAttribute('href') && (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)) {
             return;
         }
-        event.preventDefault();
+        var findings = document.querySelector('.fwcs-findings');
+        if (findings) {
+            event.preventDefault();
+            show(button, findings);
+        } else if (REPORT_PAGE.test(window.location.hash)) {
+            // a link to the page it is on would change nothing
+            event.preventDefault();
+            if (!button.hasAttribute('data-fwcs-waiting')) {
+                button.setAttribute('data-fwcs-waiting', '1');
+                whenLoaded(button, WAIT_TRIES, false);
+            }
+        } else if (opensInPlace(button)) {
+            // as Matomo's own menu does: only the part after "#" changes, the page does not load anew
+            event.preventDefault();
+            window.location.hash = button.hash;
+            whenLoaded(button, WAIT_TRIES, true);
+        }
+    });
+
+    // whether the page still is the one the link opened: another choice there takes the filter out of the address
+    function isOpen(link) {
+        var type = link.getAttribute('data-fwcs-type') || '';
+        return REPORT_PAGE.test(window.location.hash) && (type === '' || window.location.hash.indexOf('findingType=' + type) >= 0);
+    }
+
+    // Matomo answers with and without index.php in its address
+    function folder(path) {
+        return path.replace(/index\.php$/, '');
+    }
+
+    // whether the link leads to the report page of the Matomo page it is on: a dashboard, no embedded widget
+    function opensInPlace(link) {
+        return !!link.hash && REPORT_PAGE.test(link.hash) && folder(link.pathname) === folder(window.location.pathname)
+            && /[?&]module=CoreHome(&|$)/.test(window.location.search) && /[?&]category=/.test(window.location.hash);
+    }
+
+    function show(button, findings) {
         var calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         // the report's card with its heading in view, the focus on the heading (it reads the report's name); without a
         // card or heading the table itself, named for screen readers
@@ -263,16 +332,19 @@
         // pressed the counted rows are not all there: nothing is marked rather than other rows
         var dataTable = window.jQuery ? window.jQuery(findings).data('uiControlObject') : null;
         var param = dataTable && dataTable.param ? dataTable.param : {};
-        // a filter chip or a search narrows the rows: the reload shows all findings again
-        var narrowed = param.findingType || param.filter_pattern || param.filter_pattern_recursive;
+        // a filter chip or a search narrows the rows: the reload shows all findings again, or those the link is about
+        var type = button.getAttribute('data-fwcs-type') || '';
+        var narrowed = (param.findingType || '') !== type || param.filter_pattern || param.filter_pattern_recursive;
         var count = parseInt(button.getAttribute('data-rows') || '0', 10);
+        var shows = count > 0 || button.hasAttribute('data-fwcs-type');
         var byPoints = !narrowed
             && (!param.filter_sort_column || param.filter_sort_column === 'score_gain')
             && (!param.filter_sort_order || param.filter_sort_order === 'desc')
             && !(parseInt(param.filter_offset || '0', 10) > 0);
-        if (count > 0 && byPoints) {
+        if (shows && byPoints) {
+            focusChip(findings);
             mark(findings, count);
-        } else if (count > 0 && dataTable && typeof dataTable.reloadAjaxDataTable === 'function'
+        } else if (shows && dataTable && typeof dataTable.reloadAjaxDataTable === 'function'
             && !findings.hasAttribute('data-fwcs-reloading')
         ) {
             // one reload at a time (a second click while it loads does nothing); the request takes the sort by points,
@@ -295,8 +367,8 @@
             dataTable.param.filter_sort_column = 'score_gain';
             dataTable.param.filter_sort_order = 'desc';
             dataTable.param.filter_offset = 0;
-            // Matomo leaves empty parameters out of the request: all findings, without a search
-            dataTable.param.findingType = '';
+            // Matomo leaves empty parameters out of the request: '' for all findings, without a search
+            dataTable.param.findingType = type;
             dataTable.param.filter_pattern = '';
             dataTable.param.filter_pattern_recursive = '';
             dataTable.reloadAjaxDataTable(true, function (response) {
@@ -304,6 +376,7 @@
                 dataTable.dataTableLoaded(response, dataTable.workingDivId, false);
                 var reloaded = holder ? holder.querySelector('.fwcs-findings') : null;
                 if (reloaded) {
+                    focusChip(reloaded);
                     mark(reloaded, count);
                 }
             });
@@ -315,6 +388,34 @@
                 }
             });
         }
+    }
+})();
+
+/*
+ * The link of the score card on a dashboard opens the report page with findingType in its address, and Matomo takes it from
+ * there again whenever the period changes. Another choice on the page (a filter chip, the card's link or button) ends that:
+ * the parameter leaves the address, without a new entry in the browser's history. Matomo's page compares website, period,
+ * segment and report, so it loads nothing again.
+ */
+(function () {
+    'use strict';
+
+    document.addEventListener('click', function (event) {
+        var choice = event.target && event.target.closest ? event.target.closest('.fwcs-filter__chip, .fwcs-show-findings') : null;
+        var before = window.location.href;
+        var at = before.indexOf('#');
+        var named = at < 0 ? null : before.slice(at).match(/[?&]findingType=([^&]*)/);
+        if (!choice || !named || !event.defaultPrevented || typeof window.HashChangeEvent !== 'function') {
+            return;
+        }
+        // the same choice again changes nothing
+        if (named[1] === (choice.getAttribute('data-fwcs-type') || '')) {
+            return;
+        }
+        var hash = before.slice(at).replace(/([?&])findingType=[^&]*&?/, '$1').replace(/&$/, '');
+        window.history.replaceState(window.history.state, '', before.slice(0, at) + hash);
+        // replaceState tells nobody; Matomo reads the new address from this event
+        window.dispatchEvent(new window.HashChangeEvent('hashchange', {oldURL: before, newURL: window.location.href}));
     });
 })();
 

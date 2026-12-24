@@ -51,19 +51,20 @@ final class FindingTexts
      * @param callable(int|float): string $formatNumber
      * @param mixed $typos the row's metadata typos
      * @param string $typoState typoState(), where no line of its own gives it
+     * @param string $space before the visits in brackets
      */
-    public static function value(string $type, string $label, array $values, callable $translate, callable $formatNumber, $typos = null, string $typoState = ''): string
+    public static function value(string $type, string $label, array $values, callable $translate, callable $formatNumber, $typos = null, string $typoState = '', string $space = ' '): string
     {
         if ($type === Finding::INCOMPLETE) {
             return $translate('FeinwerkCampaignScore_EmptyValue');
         }
         // several spellings of one value; a single value needs no count beside the visits column
-        return count($values) > 1 ? self::counted($type, $values, $translate, $formatNumber, $typos, $typoState) : $label;
+        return count($values) > 1 ? self::counted($type, $values, $translate, $formatNumber, $typos, $typoState, $space) : $label;
     }
 
     /**
      * The same for the score widget, where the suggestion follows with its visits: without the clean spelling where that is in
-     * use, "winter sale (18), winter_sale (12)" before "winter-sale (90)".
+     * use, "winter sale (18), winter_sale (12)" before "winter-sale (90)". A number stays on the line of its spelling.
      *
      * @param array<string|int, int> $values value => visits
      * @param callable(string, array=): string $translate
@@ -73,10 +74,10 @@ final class FindingTexts
     public static function valueToChange(string $type, string $label, array $values, string $suggestion, callable $translate, callable $formatNumber, $typos = null, string $typoState = ''): string
     {
         if (!self::showsClean($values, $suggestion)) {
-            return self::value($type, $label, $values, $translate, $formatNumber, $typos, $typoState);
+            return self::value($type, $label, $values, $translate, $formatNumber, $typos, $typoState, "\u{00A0}");
         }
         unset($values[$suggestion]);
-        return self::counted($type, $values, $translate, $formatNumber, $typos, $typoState);
+        return self::counted($type, $values, $translate, $formatNumber, $typos, $typoState, "\u{00A0}");
     }
 
     /**
@@ -85,12 +86,12 @@ final class FindingTexts
      * @param callable(int|float): string $formatNumber
      * @param mixed $typos the row's metadata typos
      */
-    private static function counted(string $type, array $values, callable $translate, callable $formatNumber, $typos, string $typoState): string
+    private static function counted(string $type, array $values, callable $translate, callable $formatNumber, $typos, string $typoState, string $space): string
     {
         $parts = [];
         foreach ($values as $value => $visits) {
             $count = $formatNumber($visits);
-            $parts[] = $value . ' (' . (self::isTypo($type, $typos, (string) $value) ? $translate('FeinwerkCampaignScore_TypeWithTypo', [$count])
+            $parts[] = $value . $space . '(' . (self::isTypo($type, $typos, (string) $value) ? $translate('FeinwerkCampaignScore_TypeWithTypo', [$count])
                 . ($typoState !== '' ? ', ' . $typoState : '') : $count) . ')';
         }
         return implode(', ', $parts);
@@ -278,6 +279,25 @@ final class FindingTexts
     }
 
     /**
+     * A campaign value as HTML with a place to break after each underscore: a long name then breaks between its words, as it
+     * does at hyphens, not within one. An element, not a hidden character, so a copied name stays as it is. Matomo stores
+     * tracked values HTML-encoded: decoded, then escaped once.
+     */
+    public static function breakable(string $value): string
+    {
+        return str_replace('_', '_<wbr>', htmlspecialchars(html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8'), ENT_QUOTES, 'UTF-8'));
+    }
+
+    /**
+     * One value without other spellings, where it has an underscore: Matomo prints a row's name itself, without a place to
+     * break. '' for any other value. aria-hidden: the name beside it says the same for screen readers.
+     */
+    public static function nameHtml(string $value): string
+    {
+        return strpos($value, '_') === false ? '' : '<span class="fwcs-name" aria-hidden="true">' . self::breakable($value) . '</span>';
+    }
+
+    /**
      * The spelling variants as chips with their visits, the suggested spelling marked with a tick, a possible typo with a
      * question mark and an outline: it costs no points. HTML, every value escaped once (Matomo stores tracked values
      * HTML-encoded: decoded first). aria-hidden: the label next to it says the same for screen readers.
@@ -292,16 +312,34 @@ final class FindingTexts
         $typos = is_array($typos) ? array_map('strval', $typos) : [];
         $html = '';
         foreach ($values as $value => $visits) {
-            $text = html_entity_decode((string) $value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
             $clean = self::isClean($value, $suggestion);
             $typo = !$clean && in_array((string) $value, $typos, true);
             $html .= '<span class="fwcs-chip' . ($clean ? ' fwcs-chip--clean' : '') . ($typo ? ' fwcs-chip--typo' : '') . '"'
                 . ($typo && $typoTitle !== '' ? ' title="' . htmlspecialchars($typoTitle, ENT_QUOTES, 'UTF-8') . '"' : '') . '>'
                 . ($clean ? '<span class="fwcs-chip__mark">&#10003;</span>' : ($typo ? '<span class="fwcs-chip__mark">?</span>' : ''))
-                . htmlspecialchars($text, ENT_QUOTES, 'UTF-8')
+                // in an element of its own: the chip is a flex box, which would put a gap at each place to break
+                . '<span>' . self::breakable((string) $value) . '</span>'
                 . '<span class="fwcs-chip__count">' . htmlspecialchars($formatNumber($visits), ENT_QUOTES, 'UTF-8') . '</span></span>';
         }
         return $html === '' ? '' : '<span class="fwcs-chips" aria-hidden="true">' . $html . '</span>';
+    }
+
+    /**
+     * The suggestion in its own column (wide tables): the clean spelling as the chip with its tick and its visits where it is
+     * in use, and the chips under the value leave it out there; else the text to change the value to. HTML.
+     *
+     * @param array<string|int, int> $values value => visits
+     * @param callable(int|float): string $formatNumber
+     */
+    public static function suggestionHtml(array $values, string $suggestion, callable $formatNumber): string
+    {
+        if (!self::showsClean($values, $suggestion)) {
+            return self::breakable($suggestion);
+        }
+        // for screen readers the value's name counts the visits of each spelling
+        return '<span class="fwcs-chip fwcs-chip--clean"><span class="fwcs-chip__mark" aria-hidden="true">&#10003;</span><span>'
+            . self::breakable($suggestion) . '</span><span class="fwcs-chip__count" aria-hidden="true">'
+            . htmlspecialchars($formatNumber($values[$suggestion]), ENT_QUOTES, 'UTF-8') . '</span></span>';
     }
 
     /** Whether the chips of a value show the suggestion already, as the clean spelling with its tick. */
@@ -433,10 +471,13 @@ final class FindingTexts
         return '<span class="fwcs-context fwcs-context--kind fwcs-parts">' . $parts . implode('', $more) . '</span>';
     }
 
-    /** arrival() as a part of kindHtml(): a tick where the value stopped arriving. */
+    /**
+     * arrival() as a part of kindHtml(), a tick where the value stopped arriving. '' for one that still arrives: almost every
+     * finding does, so the table names only the others.
+     */
     public static function arrivalHtml(string $type, string $state, string $lastSeen, callable $translate): string
     {
-        $text = self::arrival($type, $state, $lastSeen, $translate);
+        $text = $state === Arrival::ARRIVING ? '' : self::arrival($type, $state, $lastSeen, $translate);
         if ($text === '') {
             return '';
         }
@@ -525,10 +566,11 @@ final class FindingTexts
     }
 
     /**
-     * The filter above the findings table: "All" and one chip per type present, each with its count; the active one
-     * pressed (javascripts/findings.js reloads the table with the parameter findingType). '' with fewer than two types or findings.
+     * The filter above the findings table: "All", "New" for those that were not there in the previous period, and one chip
+     * per type present, each with its count; the active one pressed (javascripts/findings.js reloads the table with the
+     * parameter findingType). '' where no chip would show fewer findings than there are.
      *
-     * @param array<string, int> $counts finding type => findings; one with a possible typo in its row counts for both types
+     * @param array<string, int> $counts ResultTables::typeCounts(): a finding can count for several of them
      * @param int $total all findings
      * @param list<string> $active the types filtered for, [] for all
      * @param callable(string, array=): string $translate
@@ -542,7 +584,13 @@ final class FindingTexts
                 $present[$type] = (int) $counts[$type];
             }
         }
-        if (count($present) < 2 || $total < 2) {
+        // where all findings are new or none is, the chip changes nothing, unless it is the one pressed
+        $new = (int) ($counts[Finding::FILTER_NEW] ?? 0);
+        $withNew = ($new > 0 && $new < $total) || $active === [Finding::FILTER_NEW];
+        if (count($present) < 2) {
+            $present = [];
+        }
+        if (($present === [] && !$withNew) || $total < 2) {
             return '';
         }
         $chip = static function (string $type, string $label, int $count, bool $pressed) use ($formatNumber): string {
@@ -552,6 +600,9 @@ final class FindingTexts
                 . ' <span class="fwcs-filter__count">' . htmlspecialchars($formatNumber($count), ENT_QUOTES, 'UTF-8') . '</span></button>';
         };
         $html = $chip('', $translate('FeinwerkCampaignScore_FilterAll'), $total, $active === []);
+        if ($withNew) {
+            $html .= $chip(Finding::FILTER_NEW, $translate('FeinwerkCampaignScore_FilterNew'), $new, $active === [Finding::FILTER_NEW]);
+        }
         foreach ($present as $type => $count) {
             $html .= $chip($type, self::type($type, $translate), $count, $active === [$type]);
         }

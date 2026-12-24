@@ -157,7 +157,9 @@ class API extends \Piwik\Plugin\API
      * @param string|false $segment a Matomo segment definition (URL-encoded) to check only those visits; default false: all visits
      * @param string $findingType only findings of these types, separated by commas: variants, alias, format,
      *                            unusual_medium, separator, pattern, numeric, incomplete, similar (every row with
-     *                            typos, whatever its type); default '': all findings.
+     *                            typos, whatever its type), new (every row that was not there in the previous
+     *                            period, whatever its type; none where that period had no campaign visits that could
+     *                            be checked, and none for several periods); default '': all findings.
      *                            Another value answers with HTTP 400
      * @param bool $withArrival 1 or true (default): with arrival and last_seen; 0 or false: without them, which reads no
      *                          daily reports. Another value answers with HTTP 400
@@ -989,7 +991,7 @@ class API extends \Piwik\Plugin\API
     }
 
     /**
-     * The findingType parameter: finding types separated by commas (Finding::TYPES), '' for all; else HTTP 400 naming
+     * The findingType parameter: finding types separated by commas (Finding::FILTERS), '' for all; else HTTP 400 naming
      * findingType and the allowed values.
      *
      * @param mixed $findingType
@@ -1000,12 +1002,12 @@ class API extends \Piwik\Plugin\API
     {
         $translate = $translate ?? [Piwik::class, 'translate'];
         if (!is_scalar($findingType) && $findingType !== null) {
-            throw new BadRequestException(ApiErrors::badValue('findingType', '', implode(', ', Finding::TYPES), $translate));
+            throw new BadRequestException(ApiErrors::badValue('findingType', '', implode(', ', Finding::FILTERS), $translate));
         }
         $types = array_values(array_unique(array_filter(array_map('trim', explode(',', (string) $findingType)), [self::class, 'notEmpty'])));
         foreach ($types as $type) {
-            if (!in_array($type, Finding::TYPES, true)) {
-                throw new BadRequestException(ApiErrors::badValue('findingType', $type, implode(', ', Finding::TYPES), $translate));
+            if (!in_array($type, Finding::FILTERS, true)) {
+                throw new BadRequestException(ApiErrors::badValue('findingType', $type, implode(', ', Finding::FILTERS), $translate));
             }
         }
         return $types;

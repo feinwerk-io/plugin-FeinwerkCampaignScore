@@ -338,8 +338,28 @@
     font-size: 12px;
 }
 
-/* the basis line after the change and the fixed line above it */
+/* what is new, right under the change; its link 24px high to click without moving the lines apart */
+.fwcs-card__new {
+    font-size: 12px;
+    color: var(--theme-color-text-lighter, #646464);
+}
+
+.fwcs-card__new a {
+    display: inline-block;
+    padding: 3px 0;
+    line-height: 18px;
+    margin-bottom: -3px;
+    color: var(--theme-color-link, #1976d2);
+    text-decoration: underline;
+}
+
+.fwcs-card:not(.fwcs-card--widget) .fwcs-card__new {
+    font-size: 13px;
+}
+
+/* the basis line after the change, what is new and the fixed line above it */
 .fwcs-card__delta + .fwcs-card__basis,
+.fwcs-card__new + .fwcs-card__basis,
 .fwcs-card__fixed + .fwcs-card__basis {
     margin-top: 6px;
 }
@@ -497,14 +517,14 @@ div.dataTable.fwcs-findings:not(.isComparing) table.dataTable tr > th:nth-child(
 
 /* names of the usual length stay on one line, so a value to copy is not split at its hyphens */
 @media (min-width: 601px) {
-    .fwcs-findings:not(.fwcs-findings--narrow) table.dataTable th:nth-child(2) {
-        min-width: 12em;
+    /* the clean spelling stands in the column "Suggestion" there, with its tick and its visits */
+    .fwcs-findings:not(.fwcs-findings--narrow) td.label .fwcs-chip--clean {
+        display: none;
     }
-}
 
-/* longer ones, too, in a table that is wide itself (javascripts/findings.js), not in a dashboard column */
-.fwcs-findings.fwcs-findings--wide:not(.fwcs-findings--narrow) table.dataTable th:nth-child(2) {
-    min-width: 16em;
+    .fwcs-findings:not(.fwcs-findings--narrow) table.dataTable th:nth-child(2) {
+        min-width: 16em;
+    }
 }
 
 /* the row's links stand side by side where they fit; each of them on one line where the column has the room */
@@ -1152,9 +1172,12 @@ div.dataTable.fwcs-findings:not(.isComparing) table.dataTable tr > th:nth-child(
     }
 }
 
-/* with chips the plain label stays for screen readers, search and exports, but is not shown twice */
+/* with chips, or a name with places to break, the plain label stays for screen readers, search and exports, but is not shown
+   twice */
 .fwcs-findings td.label:has(.fwcs-chips) > .value,
-.fwcs-findings td.label:has(.fwcs-chips) span.label > .value {
+.fwcs-findings td.label:has(.fwcs-chips) span.label > .value,
+.fwcs-findings td.label:has(.fwcs-name) > .value,
+.fwcs-findings td.label:has(.fwcs-name) span.label > .value {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -1227,9 +1250,30 @@ div.dataTable.fwcs-findings:not(.isComparing) table.dataTable tr > th:nth-child(
     margin-right: 4px;
 }
 
+/* a selected name holds the name only: not "new", not Matomo's space beside it and not the plain label a second time */
+.fwcs-findings td.label .label-prefix,
+.fwcs-findings td.label:has(.fwcs-chips) .value,
+.fwcs-findings td.label:has(.fwcs-name) .value {
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+.fwcs-findings td.label .label-prefix .fwcs-chip,
+.fwcs-findings td.label .label-prefix .fwcs-name {
+    -webkit-user-select: text;
+    user-select: text;
+}
+
+/* a name with places to break, in place of Matomo's own */
+.fwcs-findings td.label .label-prefix .fwcs-name {
+    font-size: 13px;
+    line-height: 18px;
+}
+
 /* and a long first one breaks beside that room instead of starting below it; in the narrowest columns it would break within
    a word there, so it keeps the whole line below */
-.fwcs-findings:not(.fwcs-findings--tight) table.dataTable td.label .label-prefix:not(:has(.fwcs-new)) .fwcs-chip:first-child {
+.fwcs-findings:not(.fwcs-findings--tight) table.dataTable td.label .label-prefix:not(:has(.fwcs-new)) .fwcs-chip:first-child,
+.fwcs-findings:not(.fwcs-findings--tight):not(.fwcs-findings--narrow) table.dataTable td.label .label-prefix:not(:has(.fwcs-new)) .fwcs-chip--clean:first-child + .fwcs-chip {
     /* dashboards do not count the padding into the width */
     box-sizing: border-box;
     max-width: calc(100% - 34px);
@@ -2036,8 +2080,14 @@ body:has(.fwcs-card .fwcs-idpattern--card) .fwcs-findings .fwcs-row-single {
     outline-offset: 2px;
 }
 
+/* the lines above and below are closer there */
+.fwcs-card__new a:focus-visible {
+    outline-offset: 0;
+}
+
 /* and on the plugin's links, whose ring Matomo draws */
 [data-theme-mode="dark"] .fwcs-card__link:focus-visible,
+[data-theme-mode="dark"] .fwcs-card__new a:focus-visible,
 [data-theme-mode="dark"] .fwcs-card__downloads a:focus-visible,
 [data-theme-mode="dark"] .fwcs-card__email a:focus-visible,
 [data-theme-mode="dark"] .fwcs-card__export-alt:focus-visible,
@@ -2051,6 +2101,7 @@ body:has(.fwcs-card .fwcs-idpattern--card) .fwcs-findings .fwcs-row-single {
 
 @media (prefers-color-scheme: dark) {
     [data-theme-mode="auto"] .fwcs-card__link:focus-visible,
+    [data-theme-mode="auto"] .fwcs-card__new a:focus-visible,
     [data-theme-mode="auto"] .fwcs-card__downloads a:focus-visible,
     [data-theme-mode="auto"] .fwcs-card__email a:focus-visible,
     [data-theme-mode="auto"] .fwcs-card__export-alt:focus-visible,

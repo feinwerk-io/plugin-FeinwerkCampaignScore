@@ -107,7 +107,9 @@ class GetFindings extends Report
         // an empty table means "clean" only when there were campaign visits to check
         // on the report page the score card above says it and offers a longer period: the findings do not repeat it
         $besideTheCard = Common::getRequestVar('widget', 0, 'int') !== 1 && Piwik::getModule() !== 'Widgetize';
-        $view->config->no_data_message = Piwik::translate(self::emptyMessageKey(self::checkBasis(), $besideTheCard));
+        // and a search without a hit says nothing about the data
+        $searched = Common::getRequestVar('filter_pattern', '', 'string') . Common::getRequestVar('filter_pattern_recursive', '', 'string') !== '';
+        $view->config->no_data_message = Piwik::translate($searched ? 'FeinwerkCampaignScore_FindingsNoMatch' : self::emptyMessageKey(self::checkBasis(), $besideTheCard));
         $view->config->datatable_css_class = 'fwcs-findings';
         // what to fix first: the most points first (Matomo's view falls back to visits otherwise); a click on a column
         // header still sorts by that column
@@ -158,12 +160,17 @@ class GetFindings extends Report
 
         // the filter by type above the table; the table keeps it while paging and sorting
         $types = self::requestedTypes();
-        if ($types !== []) {
-            $view->config->custom_parameters['findingType'] = implode(',', $types);
-        }
         $idNames = [];
         $total = 0;
         $counts = self::typeCounts($idNames, $total);
+        if ($types === [Finding::FILTER_NEW] && ($counts[Finding::FILTER_NEW] ?? 0) === 0) {
+            // the page's address keeps the filter when its period changes: where nothing is new, all findings
+            $types = [];
+            $view->requestConfig->request_parameters_to_modify['findingType'] = '';
+        }
+        if ($types !== []) {
+            $view->config->custom_parameters['findingType'] = implode(',', $types);
+        }
         $view->config->show_header_message = FindingTexts::filter(
             $counts,
             $total,
@@ -240,7 +247,9 @@ class GetFindings extends Report
         }
 
         // readable texts only in the HTML table (as columns there); the API keeps the codes as metadata and the plain label
-        $view->config->filters[] = static function (DataTable $table) use ($canAccept, $suggestionLabel, $acceptLabel, $acceptTitle, $mediumLabel, $mediumTitle, $separator, $idOffer, $offerButton, $onlyLabel, $qualityUrl, $idSite) {
+        // with the filter "New" pressed every row is one: the mark would say it again in each of them
+        $markNew = $types !== [Finding::FILTER_NEW];
+        $view->config->filters[] = static function (DataTable $table) use ($markNew, $canAccept, $suggestionLabel, $acceptLabel, $acceptTitle, $mediumLabel, $mediumTitle, $separator, $idOffer, $offerButton, $onlyLabel, $qualityUrl, $idSite) {
             $formatter = NumberFormatter::getInstance();
             $formatNumber = static function ($number) use ($formatter): string {
                 return (string) $formatter->formatNumber($number);
@@ -255,7 +264,6 @@ class GetFindings extends Report
                 $typosToCheck = FindingTexts::typosToCheck($row->getMetadata(), $translate);
                 $row->setColumn('type', FindingTexts::type($type, $translate, $typosToCheck === '' ? $typos : null));
                 $row->setColumn('field', FindingTexts::field((string) $row->getMetadata('field'), $translate));
-                $row->setColumn('suggestion', (string) $row->getMetadata('suggestion'));
                 // one decimal here (the API has four); Matomo formats the metric after these filters: the sign as the
                 // cell's prefix
                 $gain = (float) $row->getColumn('score_gain');
@@ -269,18 +277,20 @@ class GetFindings extends Report
                     $row->setColumn('score_gain', max(FindingTexts::MIN_POINTS, round($gain, 1)));
                 }
                 // no suggestion: for admins a button (an unusual medium goes into the usual mediums), else what to do.
-                // Matomo shows a cell's HTML only next to a value
                 $accept = $row->getMetadata('accept');
                 // on phones and in narrow tables, which hide the column, what to do stands under the value (labelSuffix())
                 $inlineFix = '';
+                // Matomo shows a cell's HTML only next to a value: a plain space, which takes no line of its own below a suggestion as
+                // wide as the column and stays out of a suggestion someone copies
+                $row->setColumn('suggestion', ' ');
                 if ((string) $row->getMetadata('suggestion') !== '') {
-                    $inlineFix = $suggestionLabel . '<span aria-hidden="true">&rarr;</span>&nbsp;' . htmlspecialchars(
-                        html_entity_decode((string) $row->getMetadata('suggestion'), ENT_QUOTES, 'UTF-8'),
-                        ENT_QUOTES
-                    );
-                }
-                if ((string) $row->getMetadata('suggestion') === '') {
-                    $row->setColumn('suggestion', "\u{00A0}");
+                    $inlineFix = $suggestionLabel . '<span aria-hidden="true">&rarr;</span>&nbsp;' . FindingTexts::breakable((string) $row->getMetadata('suggestion'));
+                    $row->setMetadata('html_column_suggestion_prefix', FindingTexts::suggestionHtml(
+                        is_array($values) ? $values : [],
+                        (string) $row->getMetadata('suggestion'),
+                        $formatNumber
+                    ));
+                } else {
                     if ($canAccept && is_array($accept) && $accept !== []) {
                         // campaign values are stored HTML-encoded by Matomo: decoded here, escaped once by acceptButton
                         $shown = implode(', ', array_map(static function ($value): string {
@@ -334,7 +344,7 @@ class GetFindings extends Report
                     }
                 }
                 $prefix = '';
-                if ($row->getMetadata('new')) {
+                if ($markNew && $row->getMetadata('new')) {
                     $prefix .= '<span class="fwcs-new" title="'
                         . htmlspecialchars(Piwik::translate('FeinwerkCampaignScore_NewBadgeTitle'), ENT_QUOTES)
                         . '">' . htmlspecialchars(Piwik::translate('FeinwerkCampaignScore_NewBadge'), ENT_QUOTES) . '</span>';
@@ -343,6 +353,8 @@ class GetFindings extends Report
                 if (is_array($values) && count($values) > 1) {
                     $prefix .= FindingTexts::chips($values, (string) $row->getMetadata('suggestion'), $formatNumber, $typos,
                         Piwik::translate('FeinwerkCampaignScore_TypoChipTitle'));
+                } else {
+                    $prefix .= FindingTexts::nameHtml((string) $row->getColumn('label'));
                 }
                 if ($prefix !== '') {
                     $row->setMetadata('html_label_prefix', $prefix);
@@ -400,7 +412,7 @@ class GetFindings extends Report
                 $contexts = $row->getMetadata('contexts');
                 if (is_array($contexts) && $contexts !== []) {
                     $notes .= '<span class="fwcs-context">'
-                        . htmlspecialchars(FindingTexts::places(
+                        . str_replace('_', '_<wbr>', htmlspecialchars(FindingTexts::places(
                             $contexts,
                             (string) $row->getMetadata('field'),
                             is_array($values) ? count($values) : 1,
@@ -408,7 +420,7 @@ class GetFindings extends Report
                             (bool) $row->getMetadata('one_place'),
                             (bool) $row->getMetadata('one_place_to_change'),
                             $translate
-                        ), ENT_QUOTES)
+                        ), ENT_QUOTES))
                         . '</span>';
                 }
                 $suggestion = (string) $row->getMetadata('suggestion');
@@ -558,7 +570,7 @@ class GetFindings extends Report
             explode(',', (string) Common::getRequestVar('findingType', '', 'string'))
         ), [self::class, 'notEmpty'])));
         foreach ($types as $type) {
-            if (!in_array($type, Finding::TYPES, true)) {
+            if (!in_array($type, Finding::FILTERS, true)) {
                 return [];
             }
         }
@@ -566,7 +578,7 @@ class GetFindings extends Report
     }
 
     /**
-     * How many findings of each type the period has (for the filter); [] for several periods and on any error. The
+     * How many findings of each type the period has, and how many new ones (for the filter); [] for several periods and on any error. The
      * analysis is the one the table reads next (the API keeps it for the request).
      *
      * @param list<string> $idNames set to the campaign names of digits only (IDs) of the "Number only" findings, for
