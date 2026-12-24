@@ -9,6 +9,8 @@
 
 namespace Piwik\Plugins\FeinwerkCampaignScore\Data;
 
+use Piwik\Plugins\FeinwerkCampaignScore\Check\Finding;
+
 /**
  * Rules of the overview of all websites that keep it bounded on large instances: one period only (no date range, which
  * Matomo would compute for every website), at most a fixed number of websites (those with the most visits), read in
@@ -28,6 +30,12 @@ final class AllSites
     public const COMPARE_AT_ONCE_UP_TO = 1000;
     /** how long a computed table is kept (seconds) */
     public const CACHE_SECONDS = 900;
+
+    /** a row's own column for withPrevious(): the points by finding; it goes before the rows leave the API (columns()) */
+    public const POINTS = 'finding_points';
+
+    /** so many findings of a website, those with the most points, are kept with the cached rows */
+    public const KEEP_POINTS = 1000;
 
     /** null for one day, week, month or year; RANGE for a date range; SEVERAL for several periods */
     public static function periodProblem(string $period, string $date): ?string
@@ -118,12 +126,54 @@ final class AllSites
     }
 
     /**
-     * The score rows with the period before: previous_score and score_change (points, one decimal) where both periods
-     * have a score. Pure.
+     * The points by finding (a short hash of its key, so a cached row stays small). With $keep only the findings that cost
+     * points, at most so many, the most expensive ones; without all of them (for the period before, where any finding means
+     * "not new"). Pure.
      *
-     * @param array<int, array<string, int|float>> $rows
-     * @param array<int, array<string, int|float>> $previous
-     * @return array<int, array<string, int|float>>
+     * @param list<Finding> $findings
+     * @return array<int|string, float>
+     */
+    public static function points(array $findings, ?int $keep = null): array
+    {
+        $points = [];
+        foreach ($findings as $finding) {
+            foreach ($finding->keys() as $key) {
+                $points[hash('crc32b', $key)] ??= 0.0;
+            }
+            $points[hash('crc32b', $finding->key())] += round($finding->scoreGain, 4);
+        }
+        if ($keep === null) {
+            return $points;
+        }
+        $points = array_filter($points, static function (float $gain): bool {
+            return $gain > 0;
+        });
+        arsort($points);
+
+        return array_slice($points, 0, $keep, true);
+    }
+
+    /**
+     * A row as the API returns it, without the column it only needs for the comparison. Pure.
+     *
+     * @param array<string, mixed> $columns
+     * @return array<string, mixed>
+     */
+    public static function columns(array $columns): array
+    {
+        unset($columns[self::POINTS]);
+
+        return $columns;
+    }
+
+    /**
+     * The score rows with the period before: previous_score, and score_change (points, one decimal) and
+     * new_findings_points (what the findings cost that were not there before, one decimal) where both periods have a
+     * score. Pure.
+     *
+     * @param array<int, array<string, mixed>> $rows
+     * @param array<int, array<string, mixed>> $previous
+     * @return array<int, array<string, mixed>>
      */
     public static function withPrevious(array $rows, array $previous): array
     {
@@ -135,6 +185,9 @@ final class AllSites
             $rows[$idSite]['previous_score'] = $before;
             if (isset($columns['score'])) {
                 $rows[$idSite]['score_change'] = round((float) $columns['score'] - (float) $before, 1);
+                $rows[$idSite]['new_findings_points'] = round((float) array_sum(
+                    array_diff_key((array) ($columns[self::POINTS] ?? []), (array) ($previous[$idSite][self::POINTS] ?? []))
+                ), 1);
             }
         }
         return $rows;

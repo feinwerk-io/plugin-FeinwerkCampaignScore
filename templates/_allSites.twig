@@ -1,14 +1,25 @@
 {# The score of every website the user can view (Widgets/GetAllSites.php). Website names are escaped by Twig. #}
+{# the change; a lower score as a link to its cause, that website's new findings or all of them: on the page of this website
+   javascripts/findings.js shows them in place, else the report page opens with them #}
+{% macro change(site, text) %}
+    {%- if site.changeUrl|default -%}
+        {%- set onlyNew = site.changeType|default == 'new' -%}
+        <a class="fwcs-allsites__why{% if site.isCurrent|default %} fwcs-show-findings{% endif %}" href="{{ site.changeUrl }}" data-fwcs-type="{{ site.changeType|default }}" data-label="{{ 'FeinwerkCampaignScore_FindingsReport'|translate }}" aria-label="{{ (onlyNew ? 'FeinwerkCampaignScore_AllSitesChangeLink' : 'FeinwerkCampaignScore_AllSitesChangeLinkAll')|translate(site.name, site.changeText)|rawSafeDecoded }}" title="{{ (onlyNew ? 'FeinwerkCampaignScore_AllSitesChangeTitle' : 'FeinwerkCampaignScore_AllSitesChangeTitleAll')|translate }}">{{ text }}</a>
+    {%- else -%}
+        <span class="fwcs-card__delta--{{ site.changeDirection }}">{{ text }}</span>
+    {%- endif -%}
+{% endmacro %}
 {% macro siteRow(site, compare) %}
+    {% import _self as fwcsParts %}
     {# compared with the previous period: the change in a column of its own, so the scores stay in line ("-" where the website
        had no score then), and with little room in the quiet line under the name, in words #}
     {% set changed = compare and site.change is not same as('') %}
     <tr>
         {# little room (javascripts/findings.js): a list of two lines, the campaign visits and the findings as a quiet line
            under the name instead of their columns #}
-        <td><a href="{{ site.url }}">{{ site.name|rawSafeDecoded }}</a>{% if site.campaignVisits|default(0) > 0 %}<span class="fwcs-allsites__visits-line fwcs-parts"><span>{{ (site.campaignVisits == 1 ? 'FeinwerkCampaignScore_AllSitesVisitsLineOne' : 'FeinwerkCampaignScore_AllSitesVisitsLine')|translate(site.visits) }} </span><span>{{ (site.findingsCount|default(0) == 1 ? 'FeinwerkCampaignScore_AllSitesFindingsLineOne' : 'FeinwerkCampaignScore_AllSitesFindingsLine')|translate(site.findings) }}{{ compare and site.score ? ' ' }}</span>{% if compare and site.score %}<span class="fwcs-allsites__change">{% if changed %}<span class="fwcs-card__delta--{{ site.changeDirection }}">{{ site.changeText }}</span>{% else %}{{ 'FeinwerkCampaignScore_AllSitesNoEarlierScore'|translate }}{% endif %}</span>{% endif %}</span>{% endif %}</td>
+        <td>{% if site.url %}<a href="{{ site.url }}">{{ site.name|rawSafeDecoded }}</a>{% else %}<span>{{ site.name|rawSafeDecoded }}</span>{% endif %}{% if site.campaignVisits|default(0) > 0 %}<span class="fwcs-allsites__visits-line fwcs-parts"><span>{{ (site.campaignVisits == 1 ? 'FeinwerkCampaignScore_AllSitesVisitsLineOne' : 'FeinwerkCampaignScore_AllSitesVisitsLine')|translate(site.visits) }} </span><span>{{ (site.findingsCount|default(0) == 1 ? 'FeinwerkCampaignScore_AllSitesFindingsLineOne' : 'FeinwerkCampaignScore_AllSitesFindingsLine')|translate(site.findings) }}{{ compare and site.score ? ' ' }}</span>{% if compare and site.score %}<span class="fwcs-allsites__change">{% if changed %}{{ fwcsParts.change(site, site.changeText) }}{% else %}{{ 'FeinwerkCampaignScore_AllSitesNoEarlierScore'|translate }}{% endif %}</span>{% endif %}</span>{% endif %}</td>
         <td class="fwcs-allsites__num">{% if site.score %}<span class="fwcs-card__score--{{ site.level }}">{{ site.score }}</span>{% endif %}</td>
-        {% if compare %}<td class="fwcs-allsites__num fwcs-allsites__delta">{% if changed %}<span class="fwcs-card__delta--{{ site.changeDirection }}">{{ site.change }}</span>{% elseif site.score %}-{% endif %}</td>{% endif %}
+        {% if compare %}<td class="fwcs-allsites__num fwcs-allsites__delta">{% if changed %}{{ fwcsParts.change(site, site.change) }}{% elseif site.score %}-{% endif %}</td>{% endif %}
 
         <td class="fwcs-allsites__num fwcs-allsites__visits">{{ site.visits }}</td>
         <td class="fwcs-allsites__num fwcs-allsites__findings">{{ site.findings }}</td>

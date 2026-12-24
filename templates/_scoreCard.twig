@@ -29,9 +29,9 @@
                 {# the change to the previous period and what was fixed since, read with the score: under the score row,
                    before the basis line, so no line hangs under the next step's button #}
                 {% if card.delta %}<div class="fwcs-card__delta fwcs-card__delta--{{ card.deltaDirection }}">{{ card.delta }}</div>{% endif %}
-                {# what is new where the score changed, as a link that shows only these findings (javascripts/findings.js); an embedded
-                   widget links nowhere #}
-                {% if newFindings|default %}<div class="fwcs-card__new">{% if newFindings.url %}<a class="fwcs-show-findings" href="{{ newFindings.url }}" data-fwcs-type="{{ newFindings.type }}" data-label="{{ 'FeinwerkCampaignScore_FindingsReport'|translate }}">{{ newFindings.text }}</a>{% else %}{{ newFindings.text }}{% endif %}</div>{% endif %}
+                {# what the new findings have in this change, and the rest: "5 new findings -13 · the rest +2". The link shows only
+                   these findings (javascripts/findings.js); an embedded widget links nowhere #}
+                {% if newFindings|default %}<div class="fwcs-card__new fwcs-parts"><span>{% if newFindings.url %}<a class="fwcs-show-findings" href="{{ newFindings.url }}" data-fwcs-type="{{ newFindings.type }}" data-label="{{ 'FeinwerkCampaignScore_FindingsReport'|translate }}">{{ newFindings.text }}</a>{% else %}{{ newFindings.text }}{% endif %}&nbsp;{{ newFindings.points }} </span>{% if newFindings.rest %}<span>{{ newFindings.rest }}</span>{% endif %}</div>{% endif %}
                 {% if card.fixed %}<div class="fwcs-card__fixed"><span aria-hidden="true">&#10003;</span> {{ card.fixed }}</div>{% endif %}
                 <div class="fwcs-card__basis">{{ card.basis }}</div>
                 {# teams that name campaigns by ID, where numbers cause most of the missing points and a click raises the
@@ -134,7 +134,7 @@
                 {% for problem in card.problems %}
                     <li{% if shortens and not loop.first %} class="fwcs-card__if-wide"{% endif %}>
                         {# rawSafeDecoded escapes the value: then a place to break after each underscore #}
-                        <span class="fwcs-card__value">{{ problem.value|rawSafeDecoded|replace({'_': '_<wbr>'})|raw }}</span>
+                        <span class="fwcs-card__value">{% if problem.new|default %}<span class="fwcs-card__mark"><span class="fwcs-new" title="{{ 'FeinwerkCampaignScore_NewBadgeTitle'|translate }}">{{ 'FeinwerkCampaignScore_NewBadge'|translate }}</span> </span>{% endif %}{{ problem.value|rawSafeDecoded|replace({'_': '_<wbr>'})|raw }}</span>
                         <span class="fwcs-card__visits fwcs-card__points{% if pointsOne and loop.first %} fwcs-card__if-wide{% endif %}" title="{{ 'FeinwerkCampaignScore_ColumnScoreGain'|translate }}">{{ problem.points ?: '-' }}</span>
                         <span class="fwcs-card__problem">{{ problem.problem }}{% if problem.field %} ({{ problem.field }}){% endif %}{% if problem.suggestion %} <span aria-hidden="true">&rarr;</span>&nbsp;<span class="fwcs-card__suggestion">{{ problem.suggestion|rawSafeDecoded|replace({'_': '_<wbr>'})|raw }}{% if problem.suggestionVisits|default %}&nbsp;({{ problem.suggestionVisits }}){% endif %}</span>{% elseif problem.hint %} <span aria-hidden="true">&rarr;</span>&nbsp;<span class="fwcs-card__hint">{{ problem.hint }}</span>{% endif %}{% if problem.stopped|default %} <span class="fwcs-arrival fwcs-arrival--stopped"><span aria-hidden="true">&#10003;</span>&nbsp;{{ problem.stopped }}</span>{% endif %}</span>
                     </li>

@@ -97,6 +97,7 @@ final class ScoreCard
             $typoState = FindingTexts::typoState($finding, $withList);
             $typosToCheck = $typoState === '' ? FindingTexts::typosToCheck($finding, $withList) : '';
             $problems[] = [
+                'new' => (int) ($finding['new'] ?? 0) === 1,
                 // the widget shows the points it is sorted by; none shows "-", as in Matomo's tables
                 'points' => FindingTexts::points($gain, $formatOneDecimal),
                 // a possible typo in the row is named beside its value
@@ -123,13 +124,15 @@ final class ScoreCard
         }
 
         $delta = null;
+        $deltaPoints = null;
         $deltaDirection = null;
         if ($hasData && isset($score['previous_score'])) {
             $points = (int) round($value) - (int) round((float) $score['previous_score']);
+            $deltaPoints = $points;
             $deltaDirection = $points > 0 ? 'up' : ($points < 0 ? 'down' : 'same');
             $delta = $points === 0
                 ? $translate('FeinwerkCampaignScore_DeltaSame')
-                : $translate('FeinwerkCampaignScore_DeltaChange', ($points > 0 ? '+' : '-') . abs($points));
+                : $translate(abs($points) === 1 ? 'FeinwerkCampaignScore_DeltaChangeOne' : 'FeinwerkCampaignScore_DeltaChange', ($points > 0 ? '+' : '-') . abs($points));
         }
 
         $level = self::level($value);
@@ -188,6 +191,7 @@ final class ScoreCard
                 ? ($fixed === 1 ? $translate('FeinwerkCampaignScore_FixedOne') : $translate('FeinwerkCampaignScore_FixedMany', $formatNumber($fixed)))
                 : null,
             'delta' => $delta,
+            'deltaPoints' => $deltaPoints,
             'deltaDirection' => $deltaDirection,
             'noData' => $translate($campaignVisits > 0 ? 'FeinwerkCampaignScore_ScoreNoneChecked' : 'FeinwerkCampaignScore_ScoreNoData'),
             'noDataHint' => $campaignVisits > 0
@@ -209,35 +213,39 @@ final class ScoreCard
     }
 
     /**
-     * What is new where the score changed: "5 new findings cost 13.1 points", for the line under the change. Not that they are
-     * the reason: findings that were there before change, too. Null without a change or where the new ones cost no points.
+     * What the new findings have in the change of the score: "5 new findings -13 · the rest +2" under "-11 points". The rest is
+     * the change without them (findings from before, fixed ones), in the same whole points, so the line adds up. Null without a
+     * change or where the new ones cost no points.
      *
      * @param array<string, mixed> $card variables()
      * @param list<array<string, mixed>> $findings all findings of the period (columns plus metadata)
      * @param callable(string, mixed...): string $translate
      * @param callable(int|float): string $formatNumber
-     * @param callable(int|float, int): string $formatPoints one decimal at most, and at least as many as the second argument
-     * @return array{text: string, type: string}|null type: the value of findingType that shows them, '' where all are new
+     * @return array{text: string, points: string, rest: string, type: string}|null rest: '' where nothing is left; type: the
+     *         value of findingType that shows the new ones, '' where all are new
      */
-    public static function newFindings(array $card, array $findings, callable $translate, callable $formatNumber, callable $formatPoints): ?array
+    public static function newFindings(array $card, array $findings, callable $translate, callable $formatNumber): ?array
     {
-        if (!in_array($card['deltaDirection'] ?? null, ['up', 'down'], true)) {
-            return null;
-        }
+        $change = (int) ($card['deltaPoints'] ?? 0);
         $new = array_filter($findings, static function (array $finding): bool {
             return (int) ($finding['new'] ?? 0) === 1;
         });
-        $points = round((float) array_sum(array_column($new, 'score_gain')), 1);
-        if ($points <= 0) {
+        $cost = (float) array_sum(array_column($new, 'score_gain'));
+        if ($change === 0 || round($cost, 1) <= 0) {
             return null;
         }
-        // "1.0 points", not "1 points"
-        $shown = $formatPoints($points, $points === 1.0 ? 1 : 0);
+        $points = (int) round($cost);
+        $rest = $change + $points;
 
         return [
             'text' => count($new) === 1
-                ? $translate('FeinwerkCampaignScore_CardNewFindingOne', $shown)
-                : $translate('FeinwerkCampaignScore_CardNewFindings', $formatNumber(count($new)), $shown),
+                ? $translate('FeinwerkCampaignScore_CardNewFindingOne')
+                : $translate('FeinwerkCampaignScore_CardNewFindings', $formatNumber(count($new))),
+            // too little for a whole point: said in words, "-0" would be none
+            'points' => $points === 0 ? $translate('FeinwerkCampaignScore_CardNewLittle') : '-' . $formatNumber($points),
+            'rest' => $points === 0 || $rest === 0
+                ? ''
+                : $translate('FeinwerkCampaignScore_CardAllElse', ($rest > 0 ? '+' : '-') . $formatNumber(abs($rest))),
             'type' => count($new) < count($findings) ? Finding::FILTER_NEW : '',
         ];
     }

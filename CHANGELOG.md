@@ -1,5 +1,14 @@
 # Changelog
 
+## 5.49.0
+
+- Score card and score widget: the line under the change adds up with it: "5 new findings -13 · the rest +2". So you see whether the score fell because of new values or whether the old ones changed.
+- All websites compared with the previous period: a lower score is a link to its cause, the new findings of that website, or all of them where the findings from before got worse.
+- Score widget: in the list "Top findings" the new ones carry the mark "new".
+- A change of one point reads "+1 point" on the score card, too.
+- All websites embedded in another page (Widgetize) no longer links into Matomo, as the score widget does not.
+- API `getScoresForAllSites` with `withPreviousPeriod=1`: `new_findings_points` says how many points the findings cost that were not there in the previous period.
+
 ## 5.48.0
 
 - Score card and score widget: where the score changed, a line says what is new, for example "5 new findings cost 13.2 points". The link leads straight to these findings, also from a dashboard, and a new filter "New" stands above the table.

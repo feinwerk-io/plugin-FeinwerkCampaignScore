@@ -79,8 +79,8 @@ Next to the score you see a verdict (good, needs work, poor), how it changed com
 points compared to the previous period"), a small line with the score of the last eight periods and, with Marketing
 Campaigns Reporting, a bar for campaign name, source and medium that shows where the points are lost. The card also
 counts the findings fixed since the previous period: those whose values have no visits any more while the clean
-spelling is in use. Where the score changed, a link says how many findings are new and what they cost ("5 new findings
-cost 13.2 points") and shows only these. Without the bars per field, the card names the next step: what fixing the top 3 findings brings,
+spelling is in use. Where the score changed, a line shows how many points of the change come from new findings and how
+many from everything else ("5 new findings -13 · the rest +2"); its link shows only the new ones. Without the bars per field, the card names the next step: what fixing the top 3 findings brings,
 with a button that leads to them. Where none of the values that cost points in the period shown has arrived in the
 last 7 days, for example in a past month, the card and the dashboard widget say so. The findings follow the score card; below them,
 **Campaign Score over time** shows the score as a graph. *Send me the
@@ -173,7 +173,7 @@ dashboard widget. With more than ten websites it loads on a click, with more tha
 the most visits. Websites without campaign visits in the period are folded into one line at the end of the table that
 opens them. With up to ten websites, and up to 1,000 campaign names in the previous period together, the table shows the
 change to that period at once. Otherwise, and with a segment or where Matomo archives reports when they are viewed,
-*Compare with the previous period* sits above the table.
+*Compare with the previous period* sits above the table. A lower score is a link to its cause: the new findings of that website, or, where the findings from before got worse, all of them, the largest first.
 
 **Alerts and email reports:** *Campaign Score over time* is a regular Matomo report, so you can add it to scheduled
 email reports, and, where the plugin Custom Alerts is installed, create an alert when the Campaign Score falls below a
@@ -307,7 +307,8 @@ switch the aliases off.
   `feinwerk-campaign-convention`, version 1).
 - `FeinwerkCampaignScore.getScoresForAllSites`: score, campaign visits and findings of every website you can view (at
   most 100, those with the most visits), for one day, week, month or year (`period`, `date`, `segment`); with
-  `withPreviousPeriod=1` also `previous_score` and `score_change`.
+  `withPreviousPeriod=1` also `previous_score`, `score_change` and `new_findings_points` (what the findings cost that were
+  not there in the previous period).
 - `FeinwerkCampaignScore.getRules`: the rules a website is checked by (`idSite` only): `separator`, `name_pattern` and
   `mediums`, each with its `value` and its `source` (`website`, `all_websites` or `default`; for the mediums also `kinds`:
   whether kinds such as `paid_social` count, too), the `additional_mediums` and `accepted_values` of the website, and whether `source_aliases`, `typo_hints` and `numeric_names` (campaign names
