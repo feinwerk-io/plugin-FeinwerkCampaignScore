@@ -147,6 +147,8 @@ class GetFindings extends Report
             CountedTogether::PAGE,
             CountedTogether::PAGE_CATEGORY
         ) : '';
+        // the arrow before a suggestion says nothing to a screen reader
+        $suggestionLabel = '<span class="fwcs-unseen">' . htmlspecialchars(Piwik::translate('FeinwerkCampaignScore_ColumnSuggestion'), ENT_QUOTES) . ' </span>';
         $acceptLabel = Piwik::translate('FeinwerkCampaignScore_AcceptRowAction');
         $acceptTitle = Piwik::translate('FeinwerkCampaignScore_AcceptRowActionTooltip');
         // an unusual medium goes into the list in the clean spelling the check compares (API addUsualMediums)
@@ -238,7 +240,7 @@ class GetFindings extends Report
         }
 
         // readable texts only in the HTML table (as columns there); the API keeps the codes as metadata and the plain label
-        $view->config->filters[] = static function (DataTable $table) use ($canAccept, $acceptLabel, $acceptTitle, $mediumLabel, $mediumTitle, $separator, $idOffer, $offerButton, $onlyLabel, $qualityUrl, $idSite) {
+        $view->config->filters[] = static function (DataTable $table) use ($canAccept, $suggestionLabel, $acceptLabel, $acceptTitle, $mediumLabel, $mediumTitle, $separator, $idOffer, $offerButton, $onlyLabel, $qualityUrl, $idSite) {
             $formatter = NumberFormatter::getInstance();
             $formatNumber = static function ($number) use ($formatter): string {
                 return (string) $formatter->formatNumber($number);
@@ -269,10 +271,10 @@ class GetFindings extends Report
                 // no suggestion: for admins a button (an unusual medium goes into the usual mediums), else what to do.
                 // Matomo shows a cell's HTML only next to a value
                 $accept = $row->getMetadata('accept');
-                // on phones the fix is the second line of the value (stylesheets hide the column)
+                // on phones and in narrow tables, which hide the column, what to do stands under the value (labelSuffix())
                 $inlineFix = '';
                 if ((string) $row->getMetadata('suggestion') !== '') {
-                    $inlineFix = '<span aria-hidden="true">&rarr;</span>&nbsp;' . htmlspecialchars(
+                    $inlineFix = $suggestionLabel . '<span aria-hidden="true">&rarr;</span>&nbsp;' . htmlspecialchars(
                         html_entity_decode((string) $row->getMetadata('suggestion'), ENT_QUOTES, 'UTF-8'),
                         ENT_QUOTES
                     );
@@ -342,27 +344,31 @@ class GetFindings extends Report
                 if ($prefix !== '') {
                     $row->setMetadata('html_label_prefix', $prefix);
                 }
-                $suffix = FindingTexts::kindHtml(
-                    $type,
-                    (string) $row->getColumn('type'),
-                    (string) $row->getMetadata('field'),
-                    (string) $row->getColumn('field'),
-                    FindingTexts::arrivalHtml($type, (string) $row->getMetadata('arrival'), (string) $row->getMetadata('last_seen'), $translate),
-                    FindingTexts::togetherHtml($typosToCheck),
+                $arrival = FindingTexts::arrivalHtml($type, (string) $row->getMetadata('arrival'), (string) $row->getMetadata('last_seen'), $translate);
+                $together = FindingTexts::togetherHtml($typosToCheck)
                     // several spellings: what the campaign brought in all of them, which Matomo's report shows split
-                    FindingTexts::togetherHtml(FindingTexts::together(
+                    . FindingTexts::togetherHtml(FindingTexts::together(
                         is_array($values) ? $values : [],
                         (int) $row->getMetadata('conversions_together'),
                         $translate,
                         $formatNumber
-                    ))
+                    ));
+                $kind = FindingTexts::kindHtml(
+                    $type,
+                    (string) $row->getColumn('type'),
+                    (string) $row->getMetadata('field'),
+                    (string) $row->getColumn('field'),
+                    $arrival,
+                    $together
                 );
+                // on narrow tables these stand on lines of their own, below the problem and its button
+                $more = ($stopped ? $arrival : '') . $together;
                 // and whether Campaign Manager counts them as one already
                 $campaign = (string) $row->getMetadata('counted_together');
                 $open = (bool) $row->getMetadata('can_count_together');
                 $groupUrl = $qualityUrl !== '' && is_array($values) && ($open || $campaign !== '')
                     ? CountedTogether::forSite($idSite)->groupUrl($qualityUrl, $values, (string) $row->getMetadata('suggestion'), $campaign) : '';
-                $suffix .= FindingTexts::spellingsHtml($campaign, $translate, $groupUrl);
+                $notes = FindingTexts::spellingsHtml($campaign, $translate, $groupUrl);
                 // what to do in one place: under the suggestion, on narrow tables (no such column) under the value
                 $actions = [$open ? FindingTexts::countTogetherLink($groupUrl, $translate) : ''];
                 if ($canAccept && is_array($accept) && $accept !== [] && (string) $row->getMetadata('suggestion') !== '') {
@@ -383,7 +389,6 @@ class GetFindings extends Report
                 $actions = implode(' ', array_filter($actions));
                 if ($actions !== '') {
                     $row->setMetadata('html_column_suggestion_suffix', '<span class="fwcs-context fwcs-actions">' . $actions . '</span>');
-                    $suffix .= '<span class="fwcs-context fwcs-context--narrow fwcs-actions">' . $actions . '</span>';
                 }
                 if ($canAccept && is_array($accept) && count($accept) > 1) {
                     // the dialog says why the values are there
@@ -391,7 +396,7 @@ class GetFindings extends Report
                 }
                 $contexts = $row->getMetadata('contexts');
                 if (is_array($contexts) && $contexts !== []) {
-                    $suffix .= '<span class="fwcs-context">'
+                    $notes .= '<span class="fwcs-context">'
                         . htmlspecialchars(Piwik::translate('FeinwerkCampaignScore_ContextLabel', [FindingTexts::contexts(
                             $contexts,
                             $translate,
@@ -400,7 +405,9 @@ class GetFindings extends Report
                         )]), ENT_QUOTES)
                         . '</span>';
                 }
-                $row->setMetadata('html_label_suffix', self::labelSuffix($inlineFix, $suffix, (string) $row->getMetadata('suggestion') !== ''));
+                $suggestion = (string) $row->getMetadata('suggestion');
+                $row->setMetadata('html_label_suffix', self::labelSuffix($kind, $inlineFix, $actions, $more, $notes, $suggestion !== '',
+                    FindingTexts::showsClean(is_array($values) ? $values : [], $suggestion)));
             }
         };
 
@@ -463,14 +470,33 @@ class GetFindings extends Report
     }
 
     /**
-     * What stands under a value on narrow tables: a suggestion right under the value, buttons and hints after the reason
-     * (problem and field, where the value occurs). HTML from escaped parts. Pure.
+     * What stands under a value: its problem and the notes, and on narrow tables, which have no suggestion column, what to
+     * do. There the suggestion comes right under the value (only for screen readers where the clean spelling above shows
+     * it), the buttons beside the problem where both fit, and a hint with its button last. HTML from escaped parts. Pure.
+     *
+     * @param string $kind the problem's line (FindingTexts::kindHtml())
+     * @param string $fix the suggestion, or without one the row's buttons or the hint what to do
+     * @param string $actions the buttons and links of a row with a suggestion
+     * @param string $more the parts of the problem's line that stand below it on narrow tables
+     * @param string $notes the lines below: how the spellings are counted, where the value occurs
      */
-    public static function labelSuffix(string $inlineFix, string $reason, bool $hasSuggestion): string
-    {
-        $fix = '<span class="fwcs-fix-inline">' . $inlineFix . '</span>';
+    public static function labelSuffix(
+        string $kind,
+        string $fix,
+        string $actions,
+        string $more,
+        string $notes,
+        bool $hasSuggestion,
+        bool $shown = false
+    ): string {
+        $fix = '<span class="fwcs-fix-inline' . ($shown ? ' fwcs-fix-inline--shown' : '') . '">' . $fix . '</span>';
+        $actions = $actions === '' ? '' : '<span class="fwcs-context fwcs-context--narrow fwcs-actions">' . $actions . '</span>';
+        $more = $more === '' ? '' : '<span class="fwcs-context fwcs-context--narrow fwcs-kindmore">' . $more . '</span>';
+        // campaign values in the buttons are escaped: only a hint of the plugin starts like this
+        $hint = !$hasSuggestion && strpos($fix, '<span class="fwcs-hint') !== false;
+        $line = '<span class="fwcs-kindline">' . $kind . ($hasSuggestion || $hint ? '' : $fix) . $actions . $more . '</span>';
 
-        return $hasSuggestion ? $fix . $reason : $reason . $fix;
+        return ($hasSuggestion ? $fix : '') . $line . $notes . ($hint ? $fix : '');
     }
 
     /** The edit form of the website in Matomo's website management; '' without a website. Pure. */

@@ -10,8 +10,8 @@
 namespace Piwik\Plugins\FeinwerkCampaignScore\Ui;
 
 /**
- * The note on the free plugin Marketing Campaigns Reporting while it is not active (a line in the score card and in
- * the dashboard widget): where to install it, or to activate it when it is already there. Nothing when it is active.
+ * The note on the free plugin Marketing Campaigns Reporting while it is not active (in the sentence on the checked field of
+ * the score card, a line in the dashboard widget): where to install it, or to activate it when it is already there. Nothing when it is active.
  * Pure.
  */
 final class McrHint
@@ -69,7 +69,7 @@ final class McrHint
      * The note as HTML: the sentence escaped, the plugin's name in it as the link of link() (an external page in a new
      * tab). The plain sentence without a link, or where the sentence does not name the plugin.
      *
-     * @param string $sentence the translated note (FeinwerkCampaignScore_HintSourceMedium), not escaped
+     * @param string $sentence the translated note (HintSourceMedium, on the report page ScoreFieldsHint), not escaped
      * @param array{url: string, external: bool}|null $link link(), null for none
      */
     public static function noteHtml(string $sentence, ?array $link): string

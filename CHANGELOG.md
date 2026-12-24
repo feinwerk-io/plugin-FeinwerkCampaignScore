@@ -1,5 +1,13 @@
 # Changelog
 
+## 6.40.0
+
+- Findings in narrow columns and on phones are mostly about a quarter shorter: the suggestion under a value goes where the clean spelling with its tick shows it already, and the button stands beside the problem where both fit. Screen readers still read the suggestion.
+- All websites in narrow columns: the small line with the campaign visits and the findings uses the whole width.
+- All websites compared with the previous period: an unchanged score reads "±0" instead of a "0" without a sign.
+- Score widget: "Show all 7 findings" stands directly under the list and names their number.
+- Score card in the report: one sentence instead of two says what is checked and what Marketing Campaigns Reporting adds.
+
 ## 6.39.0
 
 - Findings, also in the score widget on the dashboard: the field is named only where it is not the campaign name and the problem does not say it already, and always for a missing value. In narrow columns most findings take one line less.

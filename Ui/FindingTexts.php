@@ -247,7 +247,7 @@ final class FindingTexts
         $html = '';
         foreach ($values as $value => $visits) {
             $text = html_entity_decode((string) $value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
-            $clean = $suggestion !== '' && (string) $value === $suggestion;
+            $clean = self::isClean($value, $suggestion);
             $typo = !$clean && in_array((string) $value, $typos, true);
             $html .= '<span class="fwcs-chip' . ($clean ? ' fwcs-chip--clean' : '') . ($typo ? ' fwcs-chip--typo' : '') . '"'
                 . ($typo && $typoTitle !== '' ? ' title="' . htmlspecialchars($typoTitle, ENT_QUOTES, 'UTF-8') . '"' : '') . '>'
@@ -256,6 +256,24 @@ final class FindingTexts
                 . '<span class="fwcs-chip__count">' . htmlspecialchars($formatNumber($visits), ENT_QUOTES, 'UTF-8') . '</span></span>';
         }
         return $html === '' ? '' : '<span class="fwcs-chips" aria-hidden="true">' . $html . '</span>';
+    }
+
+    /** Whether the chips of a value show the suggestion already, as the clean spelling with its tick. */
+    public static function showsClean(array $values, string $suggestion): bool
+    {
+        foreach (count($values) > 1 ? array_keys($values) : [] as $value) {
+            if (self::isClean($value, $suggestion)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** @param int|string $value a key of the values, which PHP makes a number for digits only */
+    private static function isClean($value, string $suggestion): bool
+    {
+        return $suggestion !== '' && (string) $value === $suggestion;
     }
 
     /**
