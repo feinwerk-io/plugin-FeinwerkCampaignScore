@@ -154,6 +154,22 @@ final class AllSites
     }
 
     /**
+     * The websites in the order of the work they need: the most visits with unclean values first, among equals the most
+     * campaign visits. Pure.
+     *
+     * @param array<int, array<string, mixed>> $rows by website, with unclean_visits and campaign_visits
+     * @return array<int, array<string, mixed>>
+     */
+    public static function mostToFixFirst(array $rows): array
+    {
+        uasort($rows, static function (array $a, array $b): int {
+            return [(int) ($b['unclean_visits'] ?? 0), (int) ($b['campaign_visits'] ?? 0)] <=> [(int) ($a['unclean_visits'] ?? 0), (int) ($a['campaign_visits'] ?? 0)];
+        });
+
+        return $rows;
+    }
+
+    /**
      * A row as the API returns it, without the column it only needs for the comparison. Pure.
      *
      * @param array<string, mixed> $columns

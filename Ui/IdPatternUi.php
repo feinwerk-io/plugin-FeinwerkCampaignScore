@@ -240,6 +240,20 @@ final class IdPatternUi
         return 'pattern';
     }
 
+    /**
+     * Whether the button of the offer names the score it brings: known, and higher than now. Pure.
+     *
+     * @param string $offer idOffer()
+     * @param array{acceptScores?: array|null, scores?: array|null} $s as for headerLine()
+     */
+    public static function offerNamesScore(string $offer, array $s): bool
+    {
+        if ($offer === 'markAll') {
+            return self::rises($s['acceptScores']['score'] ?? null, $s['acceptScores']['score_after'] ?? null);
+        }
+
+        return $offer === 'pattern' && self::previewRises($s['scores'] ?? null) && (int) ($s['scores']['id_names'] ?? 0) > 0;
+    }
 
     /**
      * The page's offer for IDs as the button of a row it covers: the same
@@ -251,25 +265,23 @@ final class IdPatternUi
      * @param callable(string, array=): string $translate
      * @param callable(float): string $formatPercent
      * @param array{period?: string, date?: string, segment?: string} $pageQuery
-     * @param bool $withValues false for a row: its "mark all" takes the names of the line above the findings
-     *     (javascripts/accept.js), so a page of rows does not carry the list in every row and its metadata
+     * @param bool $withValues false for a row: its "mark all" takes the names of the line above the findings or of the
+     *     score card (javascripts/accept.js), so a page of rows does not carry the list in every row and its metadata
      */
     public static function offerButton(string $offer, array $s, callable $translate, callable $formatPercent, array $pageQuery = [], bool $withValues = true): string
     {
         if ($offer === 'markAll') {
             $names = array_values((array) ($s['idNames'] ?? []));
-            $accept = $s['acceptScores'] ?? null;
-            $label = self::rises($accept['score'] ?? null, $accept['score_after'] ?? null)
-                ? $translate('FeinwerkCampaignScore_AcceptAllCardButton', [count($names), $formatPercent((float) $accept['score_after'])])
+            $label = self::offerNamesScore($offer, $s)
+                ? $translate('FeinwerkCampaignScore_AcceptAllCardButton', [count($names), $formatPercent((float) $s['acceptScores']['score_after'])])
                 : $translate('FeinwerkCampaignScore_AcceptAllButton', [count($names)]);
 
             return '<button type="button" class="fwcs-accept-all-btn fwcs-row-btn"' . ($withValues ? self::valuesAttribute($names) : '')
                 . self::dataAttributes($pageQuery) . '>' . htmlspecialchars($label, ENT_QUOTES) . '</button>';
         }
         if ($offer === 'pattern') {
-            $scores = $s['scores'] ?? null;
-            $label = self::previewRises($scores) && (int) ($scores['id_names'] ?? 0) > 0
-                ? $translate('FeinwerkCampaignScore_IdPatternCardButton', [$formatPercent((float) $scores['score_with_id_pattern'])])
+            $label = self::offerNamesScore($offer, $s)
+                ? $translate('FeinwerkCampaignScore_IdPatternCardButton', [$formatPercent((float) $s['scores']['score_with_id_pattern'])])
                 : $translate('FeinwerkCampaignScore_IdPatternButton');
 
             return '<button type="button" class="fwcs-idpattern-btn fwcs-row-btn"' . self::dataAttributes($pageQuery) . '>'
@@ -361,7 +373,8 @@ final class IdPatternUi
      *
      * @param array{canAccept: bool, rule: array|null, numbers: int, idNames: list<string>, acceptRoom: int|null,
      *     scores: array|null, accepted: int, hasForm: bool} $s as headerKinds(), plus acceptedValues (list<string>) and
-     *     acceptScores (score and score_after of marking idNames as correct, null: unknown)
+     *     acceptScores (score and score_after of marking idNames as correct, null: unknown) and withoutOffer (true: only
+     *     the pattern in force and the values marked as correct, where the rows the offer is about are not in view)
      * @param callable(string, array=): string $translate
      * @param callable(float): string $formatPercent a whole percent, as the score card shows it
      * @param array{period?: string, date?: string, segment?: string} $pageQuery the period the dialogs' previews read
@@ -372,6 +385,9 @@ final class IdPatternUi
         $html = '';
         $scores = $s['scores'] ?? null;
         foreach (self::headerKinds($s) as $kind) {
+            if (!empty($s['withoutOffer']) && self::idOffer([$kind]) !== '') {
+                continue;
+            }
             switch ($kind) {
                 case 'status':
                     $rule = (array) $s['rule'];

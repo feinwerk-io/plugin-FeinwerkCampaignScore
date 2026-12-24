@@ -172,31 +172,15 @@ class GetFindings extends Report
         if ($types !== []) {
             $view->config->custom_parameters['findingType'] = implode(',', $types);
         }
-        $view->config->show_header_message = FindingTexts::filter(
-            $counts,
-            $total,
-            $types,
-            [Piwik::class, 'translate'],
-            static function ($number): string {
-                return (string) NumberFormatter::getInstance()->formatNumber($number);
-            }
-        ) . FindingTexts::filterSum(
-            // a search leaves fewer rows than the sum counts
-            $types !== [] && !$searched ? $open : null,
-            [Piwik::class, 'translate'],
-            static function ($number): string {
-                return (string) NumberFormatter::getInstance()->formatNumber($number);
-            },
-            static function ($number): string {
-                return (string) NumberFormatter::getInstance()->formatNumber($number, 1, 0);
-            }
-        );
         // for admins: the pattern for campaign names in force with the way to remove or change it, else for teams that
         // name campaigns by ID the question once above the table, on a mixed website, where the ID pattern would lower
         // the score, one button for all names without letters. The pattern in force decides: the website's, else the
         // one for all websites. Not in embedded widgets (Widgetize, disableLink=1): they link nowhere into Matomo.
         // The offer for IDs above the findings, as the button of the "Number only" rows it covers
         $idOffer = '';
+        $idLine = '';
+        $withoutOffer = false;
+        $offerNamesScore = false;
         $offerButton = '';
         $onlyLabel = Piwik::translate('FeinwerkCampaignScore_AcceptOnlyThis');
         if ($canAccept) {
@@ -248,8 +232,11 @@ class GetFindings extends Report
             $pageQuery = ['period' => $period, 'date' => $date, 'segment' => $segment];
             // the rows the offer covers carry its button
             $offerButton = IdPatternUi::offerButton($idOffer, $state, [Piwik::class, 'translate'], $formatPercent, $pageQuery, false);
-            $view->config->show_header_message .= $rule === false ? '' : IdPatternUi::headerLine(
-                $state,
+            $offerNamesScore = IdPatternUi::offerNamesScore($idOffer, $state);
+            // the offer only with all findings or "Number only"; the way back stays
+            $withoutOffer = $types !== [] && !in_array(Finding::NUMERIC, $types, true);
+            $idLine = $rule === false ? '' : IdPatternUi::headerLine(
+                $state + ['withoutOffer' => $withoutOffer],
                 self::settingsUrl($idSite, $period, $date),
                 [Piwik::class, 'translate'],
                 $formatPercent,
@@ -257,10 +244,27 @@ class GetFindings extends Report
             );
         }
 
+        $formatNumber = static function ($number): string {
+            return (string) NumberFormatter::getInstance()->formatNumber($number);
+        };
+        $view->config->show_header_message = FindingTexts::filter($counts, $total, $types, [Piwik::class, 'translate'], $formatNumber)
+            . FindingTexts::filterSum(
+                // a search leaves fewer rows than the sum counts
+                $types !== [] && !$searched ? $open : null,
+                [Piwik::class, 'translate'],
+                $formatNumber,
+                static function ($number): string {
+                    return (string) NumberFormatter::getInstance()->formatNumber($number, 1, 0);
+                },
+                // "Number only" with the offer for all these rows below, which names the score: one of the two is enough
+                $offerNamesScore && $types === [Finding::NUMERIC] && count($idNames) >= ($open['rows'] ?? 0)
+            )
+            . $idLine;
+
         // readable texts only in the HTML table (as columns there); the API keeps the codes as metadata and the plain label
         // with the filter "New" pressed every row is one: the mark would say it again in each of them
         $markNew = $types !== [Finding::FILTER_NEW];
-        $view->config->filters[] = static function (DataTable $table) use ($markNew, $canAccept, $suggestionLabel, $acceptLabel, $acceptTitle, $mediumLabel, $mediumTitle, $separator, $idOffer, $offerButton, $onlyLabel, $qualityUrl, $idSite) {
+        $view->config->filters[] = static function (DataTable $table) use ($markNew, $canAccept, $suggestionLabel, $acceptLabel, $acceptTitle, $mediumLabel, $mediumTitle, $separator, $idOffer, $offerButton, $withoutOffer, $onlyLabel, $qualityUrl, $idSite) {
             $formatter = NumberFormatter::getInstance();
             $formatNumber = static function ($number) use ($formatter): string {
                 return (string) $formatter->formatNumber($number);
@@ -347,7 +351,8 @@ class GetFindings extends Report
                             );
                             // where the line above the table carries the offer (a dashboard's findings widget): no advice
                             // to rename what that line calls IDs, and "Mark as correct" quiet beside it
-                            $quiet = self::acceptButton($acceptLabel, $acceptTitle,
+                            // (under a filter without that line the row's own button)
+                            $quiet = $withoutOffer ? $plain : self::acceptButton($acceptLabel, $acceptTitle,
                                 Piwik::translate('FeinwerkCampaignScore_AcceptRowActionFor', [$shown]), 'fwcs-accept-btn fwcs-only-btn');
                             $inlineFix = '<span class="fwcs-row-offer">' . $offerButton . ' ' . $single . '</span>'
                                 . '<span class="fwcs-row-single">' . $quiet . '</span>';
@@ -605,7 +610,7 @@ class GetFindings extends Report
      *                              "mark all" (2026-11 or 24/7 are no IDs: their rows keep their own buttons)
      * @param int $total set to the number of all findings: one with a possible typo in its row counts for two types
      * @param list<string> $types the types filtered for, [] for all
-     * @param array{rows: int, open: int, points: float}|null $open with a filter set to what its findings bring together
+     * @param array{rows: int, open: int, points: float, stopped: int}|null $open with a filter set to what its findings bring together
      * @return array<string, int>
      */
     private static function typeCounts(array &$idNames = [], int &$total = 0, array $types = [], ?array &$open = null): array

@@ -69,9 +69,10 @@ class API extends \Piwik\Plugin\API
      * score_name, score_source and score_medium (the share of each field's visits with a clean value, percent 0 to 100;
      * source and medium only with Marketing Campaigns Reporting; missing without visits), findings (the number of
      * findings; for several periods not computed), fixed_findings (findings of the previous period that are fixed now:
-     * none of their values has visits any more and the clean spelling is in use, or a missing value is filled) and
-     * new_findings (findings that were not there in the previous period); both for a single period with a previous period
-     * only. For a single period also point_findings (findings that cost points) and open_findings (those of them that are
+     * none of their values has visits any more and the clean spelling is in use, or a missing value is filled),
+     * fixed_findings_points (the score points these cost in the previous period, up to four decimals) and new_findings
+     * (findings that were not there in the previous period); all three for a single period with a previous period only.
+     * For a single period also point_findings (findings that cost points) and open_findings (those of them that are
      * still to be fixed: all but the ones whose value stopped arriving, arrival "stopped" in getFindings; 0 with
      * point_findings above 0 means that none of these findings arrives any more, while visits with values that Matomo's
      * reports do not name can still cost points); both are missing where nothing is known about
@@ -286,8 +287,9 @@ class API extends \Piwik\Plugin\API
      *                                            takes about twice as long); 0 or false: not; default 0. Any other value
      *                                            answers with HTTP 400. (Not "compare": Matomo uses that name for its own
      *                                            comparisons.)
-     * @return DataTable one row per website: label (website name), score (percent, missing without checkable campaign
-     *                   visits), campaign_visits, checked_visits, findings; with withPreviousPeriod also previous_score (percent),
+     * @return DataTable one row per website, the one with the most unclean_visits first: label (website name), score
+     *                   (percent, missing without checkable campaign visits), campaign_visits, checked_visits, unclean_visits
+     *                   (those of them with a value to correct), findings; with withPreviousPeriod also previous_score (percent),
      *                   score_change (points, one decimal) and new_findings_points (the points, one decimal, that the
      *                   findings cost that were not there in the previous period, the 1,000 most expensive findings of a
      *                   website counted: close to a lower score_change, they are its cause; 0: the findings from before
@@ -378,11 +380,10 @@ class API extends \Piwik\Plugin\API
         }
 
         $table = new DataTable();
-        foreach ($rows as $idSite => $columns) {
+        foreach (AllSites::mostToFixFirst($rows) as $idSite => $columns) {
             $columns = ['label' => $names[$idSite] ?? (string) $idSite] + AllSites::columns($columns);
             $table->addRow(new Row([Row::COLUMNS => $columns, Row::METADATA => ['idsite' => (int) $idSite]]));
         }
-        $table->filter('Sort', ['campaign_visits', 'desc']);
         $table->setMetadata('fwcs_sites_total', count($names));
         $table->setMetadata('fwcs_sites_shown', count($idSites));
         $table->setMetadata('fwcs_sites_by_visits', $byVisits);
@@ -422,6 +423,7 @@ class API extends \Piwik\Plugin\API
                 $rows[$idSite] = $columns + [
                     'campaign_visits' => $result->campaignVisits,
                     'checked_visits' => $result->checkedVisits,
+                    'unclean_visits' => $result->checkedVisits - $result->cleanVisits,
                     'findings' => count($result->findings),
                     AllSites::POINTS => AllSites::points($result->findings, $keepPoints),
                 ];

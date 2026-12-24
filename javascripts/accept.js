@@ -514,7 +514,7 @@
     }
 
     // a row's copy of "mark all" (Reports/GetFindings) carries no list: the names of the line above the findings, which
-    // stays in the page where the stylesheet hides it
+    // stays in the page where the stylesheet hides it, or under a filter without that line those of the score card
     function offerValues(button) {
         var values = valuesOf(button);
         if (values.length) {

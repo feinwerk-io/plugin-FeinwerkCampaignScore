@@ -1,5 +1,14 @@
 # Changelog
 
+## 6.46.0
+
+- Score card and score widget: where the score rose, the line under the change says why: "1 finding fixed +7 · 1 costs less +11". Where it fell in spite of fixed findings, the line counts these too.
+- Score card and score widget: where the change comes from a single finding from before, the line names it: "black friday 2026 costs more now".
+- Findings: with a filter pressed whose findings no longer arrive, a line says so: what costs points here has not arrived in the last 7 days.
+- Findings: the line about campaign names that are only digits shows with "All" and "Number only", no longer under filters for other findings.
+- All websites: the website with the most visits with unclean values stands first, no longer the one with the most campaign visits.
+- API `getScore`: `fixed_findings_points`, the points the fixed findings cost in the previous period. API `getScoresForAllSites`: `unclean_visits`, and the rows in that order.
+
 ## 6.45.0
 
 - Findings: below the points of a finding stands what it cost in the previous period ("+5.2", "was +1.7"), where that changed by at least half a point.

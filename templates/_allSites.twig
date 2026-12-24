@@ -53,8 +53,8 @@
                         data-loading="{{ 'General_LoadingData'|translate }}" data-error="{{ 'FeinwerkCampaignScore_ErrorLoading'|translate }}">{{ 'FeinwerkCampaignScore_AllSitesCompare'|translate }}</button>
             </div>
         {% endif %}
-        {# in the place of the link: compared with what #}
-        {% if comparedNote|default %}<div class="fwcs-card__meta fwcs-allsites__compared">{{ comparedNote }}</div>{% endif %}
+        {# in the place of the link: compared with what; and what the order of the websites follows #}
+        {% if comparedNote|default or sortedNote|default %}<div class="fwcs-card__meta fwcs-allsites__notes fwcs-parts">{% if comparedNote|default %}<span class="fwcs-allsites__compared">{{ comparedNote }} </span>{% endif %}{% if sortedNote|default %}<span>{{ sortedNote }}</span>{% endif %}</div>{% endif %}
         <div class="fwcs-allsites__scroll">
         <table class="fwcs-allsites__table{% if sites|default is empty %} fwcs-allsites__table--none{% endif %}{% if compare|default %} fwcs-allsites__table--compared{% endif %}">
             <thead>

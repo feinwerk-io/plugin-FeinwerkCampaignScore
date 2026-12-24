@@ -164,15 +164,16 @@ final class ScoreWidget
         $view->sparklineHeight = ScoreCard::SPARK_HEIGHT;
         // an embedded widget (Widgetize, disableLink=1) links nowhere into Matomo
         $view->reportUrl = $embedded ? '' : self::reportUrl($idSite, $period, $date, $params['segment']);
-        // what caused the change of the score, as a link to these findings: on this page (javascripts/findings.js), else on the
+        // what caused the change of the score, with links to these findings: on this page (javascripts/findings.js), else on the
         // report page, whose address carries the filter to the findings table
         $cause = ScoreCard::changeCause($card, $all, static function (string $key, ...$args): string {
             return Piwik::translate($key, $args);
         }, static function ($number) use ($formatter): string {
             return (string) $formatter->formatNumber($number);
         });
-        if ($cause !== null) {
-            $cause['url'] = $view->reportUrl === '' ? '' : $view->reportUrl . ($cause['type'] !== '' ? '&findingType=' . $cause['type'] : '');
+        foreach ($cause['parts'] ?? [] as $i => $part) {
+            $cause['parts'][$i]['url'] = $view->reportUrl === '' || $part['type'] === null ? ''
+                : $view->reportUrl . ($part['type'] !== '' ? '&findingType=' . $part['type'] : '');
         }
         $view->cause = $cause;
         // teams that name campaigns by ID and the values marked as correct: computed before the guide

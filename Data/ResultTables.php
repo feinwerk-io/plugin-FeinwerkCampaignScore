@@ -67,6 +67,7 @@ final class ResultTables
             $columns['findings'] = count($result->findings);
             if ($result->fixedFindings !== null) {
                 $columns['fixed_findings'] = $result->fixedFindings;
+                $columns['fixed_findings_points'] = round((float) $result->fixedPoints, 4);
                 // the email report's findings table is shortened, this row is not (Ui/ScoreAlert)
                 $columns['new_findings'] = count(array_filter($result->findings, static function (Finding $finding): bool {
                     return $finding->isNew;
@@ -186,21 +187,23 @@ final class ResultTables
 
     /**
      * What the findings of these types bring together, for the sentence under the filter: how many rows there are, how many
-     * of them still arrive and bring points, and the sum of these points as shown.
+     * of them still arrive and bring points, the sum of these points as shown, and how many cost points and stopped arriving.
      *
      * @param list<string> $types as for keepTypes()
-     * @return array{rows: int, open: int, points: float}
+     * @return array{rows: int, open: int, points: float, stopped: int}
      */
     public static function openPoints(DataTable $table, array $types): array
     {
-        $sum = ['rows' => 0, 'open' => 0, 'points' => 0.0];
+        $sum = ['rows' => 0, 'open' => 0, 'points' => 0.0, 'stopped' => 0];
         foreach ($table->getRows() as $row) {
             if (array_intersect(self::filtersOf($row), $types) === []) {
                 continue;
             }
             $points = (float) $row->getColumn('score_gain');
             $sum['rows']++;
-            if (Arrival::place($points, (string) $row->getMetadata('arrival')) === 0) {
+            $place = Arrival::place($points, (string) $row->getMetadata('arrival'));
+            $sum['stopped'] += $place === 1 ? 1 : 0;
+            if ($place === 0) {
                 $sum['open']++;
                 // as the rows show them, with one decimal: the sentence is the sum someone gets by adding them up
                 $sum['points'] += round($points, 1) > 0 ? round($points, 1) : $points;

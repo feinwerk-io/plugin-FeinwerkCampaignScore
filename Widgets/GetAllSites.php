@@ -142,6 +142,7 @@ class GetAllSites extends Widget
                     'level' => $score === false ? '' : ScoreCard::level((float) $score),
                     'visits' => $formatter->formatNumber((int) $row->getColumn('campaign_visits')),
                     'campaignVisits' => (int) $row->getColumn('campaign_visits'),
+                    'uncleanVisits' => (int) $row->getColumn('unclean_visits'),
                     'findings' => $formatter->formatNumber((int) $row->getColumn('findings')),
                     'findingsCount' => (int) $row->getColumn('findings'),
                     'change' => $change === null ? '' : self::change((float) $change, [$formatter, 'formatNumber']),
@@ -178,7 +179,7 @@ class GetAllSites extends Widget
                 : ($asked ? Piwik::translate('FeinwerkCampaignScore_AllSitesNothingToCompare') : null);
         }
 
-        // the websites with the most campaign visits first; those without any folded into one line
+        // the websites that need work first, as the API sorts them; those without campaign visits folded into one line
         [$sites, $emptySites] = self::splitByVisits($sites);
 
         return $this->renderTemplate('_allSites', [
@@ -194,6 +195,8 @@ class GetAllSites extends Widget
             'compare' => $compare,
             'compareUrl' => $compareUrl,
             'comparedNote' => $comparedNote,
+            // no column shows what the order follows
+            'sortedNote' => self::isSorted($sites) ? Piwik::translate('FeinwerkCampaignScore_AllSitesSorted') : null,
         ]);
     }
 
@@ -281,6 +284,16 @@ class GetAllSites extends Widget
             }
         }
         return [$with, $without];
+    }
+
+    /**
+     * Whether the order needs a word: several websites, one of them with visits to correct. Pure.
+     *
+     * @param list<array<string, mixed>> $sites with uncleanVisits
+     */
+    public static function isSorted(array $sites): bool
+    {
+        return count($sites) > 1 && array_sum(array_column($sites, 'uncleanVisits')) > 0;
     }
 
     /**

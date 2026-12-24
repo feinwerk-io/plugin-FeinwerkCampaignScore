@@ -348,6 +348,8 @@
 
 .fwcs-card__cause a {
     display: inline-block;
+    /* it can name a campaign value */
+    overflow-wrap: anywhere;
     padding: 3px 0;
     line-height: 18px;
     margin-bottom: -3px;
@@ -451,6 +453,15 @@
 /* the ring of the link in the card's line reaches 5px below it */
 .fwcs-card__cause.fwcs-parts {
     clip-path: inset(-6px -80px -6px 8px);
+}
+
+/* on the line of the text: the link there makes its part taller, so the top of the part is too high for the dot; at the same
+   place, 3px into the part's distance */
+.fwcs-card__cause.fwcs-parts > span + span::before {
+    position: static;
+    display: inline-block;
+    width: 7px;
+    margin-left: -7px;
 }
 
 /* links in these lines: underlined; one in a note, where nothing is left to do, keeps the note's colour */
@@ -1182,6 +1193,16 @@ div.dataTable.fwcs-findings:not(.isComparing) table.dataTable tr > th:nth-child(
     color: var(--theme-color-text, #212121);
 }
 
+/* "Number only" with the line for IDs below, which names the score for the same rows: one of the two is enough. Where the
+   score card carries that offer and the line is hidden, the sum shows */
+.fwcs-findings .fwcs-filter__sum--offer {
+    display: none;
+}
+
+body:has(.fwcs-card .fwcs-idpattern--card) .fwcs-findings .fwcs-filter__sum--offer {
+    display: block;
+}
+
 /* what a finding cost before, below its points: where it stands, narrow tables have no empty space under the points */
 .fwcs-findings tr.fwcs-row--before {
     --fwcs-under: 0px;
@@ -1409,9 +1430,9 @@ div.dataTable.fwcs-findings:not(.isComparing) table.dataTable tr > th:nth-child(
     margin-left: 0;
 }
 
-/* with what was compared, above the table where the link was */
-.fwcs-allsites .fwcs-allsites__compared {
-    margin: 0 0 4px;
+/* with what was compared, where the link was, and what the order follows, above the table; -10px for .fwcs-parts */
+.fwcs-allsites .fwcs-allsites__notes {
+    margin: 0 0 4px -10px;
 }
 
 /* the line that opens the websites without campaign visits: the last row of the table, a quiet text button like the

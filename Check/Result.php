@@ -22,6 +22,7 @@ final class Result
      *        clean value (0 to 1), null without visits; only the scored fields
      * @param int|null $fixedFindings findings of the previous period that are fixed now (the clean spelling is in use,
      *        or a missing value is filled); null without a previous period to compare with
+     * @param float|null $fixedPoints the score points (not rounded) these cost in the previous period; null as above
      */
     public function __construct(
         public readonly ?float $score,
@@ -33,7 +34,8 @@ final class Result
         public readonly array $findings,
         public readonly ?float $previousScore = null,
         public readonly array $fieldShares = [],
-        public readonly ?int $fixedFindings = null
+        public readonly ?int $fixedFindings = null,
+        public readonly ?float $fixedPoints = null
     ) {
     }
 }

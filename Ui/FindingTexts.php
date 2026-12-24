@@ -172,24 +172,33 @@ final class FindingTexts
 
     /**
      * What fixing the findings of the pressed filter brings, below the filter: "Fixing these 5 brings up to +13.1 points."
-     * Those without points and those that no longer arrive need no fix: then it says how many of the rows it counts. ''
-     * without a filter and where fewer than two bring points (that row says it).
+     * Those without points and those that no longer arrive need no fix: then it says how many of the rows it counts, and
+     * where none is left to fix, that what costs points here stopped arriving. '' without a filter, where only one finding
+     * brings points or stopped arriving (its row says it) and where none ever did.
      *
-     * @param array{rows: int, open: int, points: float}|null $open ResultTables::openPoints(), null without a filter
+     * @param array{rows: int, open: int, points: float, stopped: int}|null $open ResultTables::openPoints(), null without a filter
      * @param callable(string, array=): string $translate
      * @param callable(int|float): string $formatNumber
      * @param callable(int|float): string $formatOneDecimal
+     * @param bool $besideOffer the line for IDs below it is about the same rows and names the score they bring: the sum goes
+     *     where that line shows (stylesheets/campaignscore.css)
      */
-    public static function filterSum(?array $open, callable $translate, callable $formatNumber, callable $formatOneDecimal): string
+    public static function filterSum(?array $open, callable $translate, callable $formatNumber, callable $formatOneDecimal, bool $besideOffer = false): string
     {
-        if ($open === null || $open['open'] < 2 || round($open['points'], 1) <= 0) {
-            return '';
+        $text = '';
+        $class = 'fwcs-filter__sum';
+        if ($open !== null && $open['open'] === 0 && $open['stopped'] > 1) {
+            $text = $translate('FeinwerkCampaignScore_CardStopped', [$formatNumber(Arrival::STOPPED_AFTER)]);
+        } elseif ($open !== null && $open['open'] > 1 && round($open['points'], 1) > 0) {
+            $text = $translate(
+                $open['open'] === $open['rows'] ? 'FeinwerkCampaignScore_TopFindingsPoints' : 'FeinwerkCampaignScore_FilterPointsSome',
+                [$formatNumber($open['open']), self::points($open['points'], $formatOneDecimal, '')]
+            );
+            $class .= $besideOffer ? ' fwcs-filter__sum--offer' : '';
         }
 
-        return '<div class="fwcs-filter__sum">' . htmlspecialchars($translate(
-            $open['open'] === $open['rows'] ? 'FeinwerkCampaignScore_TopFindingsPoints' : 'FeinwerkCampaignScore_FilterPointsSome',
-            [$formatNumber($open['open']), self::points($open['points'], $formatOneDecimal, '')]
-        ), ENT_QUOTES, 'UTF-8') . '</div>';
+        return $text === '' ? '' : '<div class="' . $class . '">'
+            . htmlspecialchars($text, ENT_QUOTES, 'UTF-8') . '</div>';
     }
 
     /**
