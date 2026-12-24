@@ -97,7 +97,7 @@ final class Analyzer
             Finding::sort(self::inOneRow($decorated, $data)),
             $previous !== null ? $previous->score : null,
             self::fieldShares($data, $isClean),
-            $previous !== null && $checked > 0 ? self::fixedFindings($previous, $currentKeys, $data) : null
+            ...($previous !== null && $checked > 0 ? self::fixedFindings($previous, $currentKeys, $data) : [])
         );
     }
 
@@ -362,26 +362,27 @@ final class Analyzer
      * somebody changed the link or the campaign ended cannot be told).
      *
      * @param array<string, true> $currentKeys
+     * @return array{0: int, 1: float} how many, and the points they cost in the previous period
      */
-    private static function fixedFindings(Result $previous, array $currentKeys, CampaignData $data): int
+    private static function fixedFindings(Result $previous, array $currentKeys, CampaignData $data): array
     {
         $fixed = 0;
+        $points = 0.0;
         foreach ($previous->findings as $finding) {
             if (isset($currentKeys[$finding->key()])) {
                 continue;
             }
-            if ($finding->type === Finding::INCOMPLETE) {
-                $fixed += $data->withSourceMedium ? 1 : 0;
-                continue;
-            }
             $now = $data->fields[$finding->field] ?? [];
-            if ($finding->suggestion !== null && isset($now[$finding->suggestion])
-                && array_intersect_key(array_fill_keys($finding->valuesToFix(), true), $now) === []
-            ) {
+            $isFixed = $finding->type === Finding::INCOMPLETE
+                ? $data->withSourceMedium
+                : $finding->suggestion !== null && isset($now[$finding->suggestion])
+                    && array_intersect_key(array_fill_keys($finding->valuesToFix(), true), $now) === [];
+            if ($isFixed) {
                 $fixed++;
+                $points += $finding->scoreGain;
             }
         }
-        return $fixed;
+        return [$fixed, $points];
     }
 
     /**

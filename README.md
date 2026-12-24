@@ -79,10 +79,12 @@ Next to the score you see a verdict (good, needs work, poor), how it changed com
 points compared to the previous period"), a small line with the score of the last eight periods and, with Marketing
 Campaigns Reporting, a bar for campaign name, source and medium that shows where the points are lost. The card also
 counts the findings fixed since the previous period: those whose values have no visits any more while the clean
-spelling is in use. Where the score changed, a line shows how many points of the change come from new findings and how
-many from everything else ("5 new findings -13 · the rest +2"); its link shows only the new ones. Where the score fell because
-findings from before got worse, it counts those instead ("1 finding costs more now -3"). Without the bars per field, the card names the next step: what fixing the top 3 findings brings,
-with a button that leads to them. Where none of the values that cost points in the period shown has arrived in the
+spelling is in use. Where the score changed, a line says what the change comes from and what is left for everything else.
+A lower score: the new findings ("5 new findings -13 · the rest +2"), with a link that shows only these, or, where findings
+from before got worse, those ("2 findings cost more now -7"). A higher score: what was fixed and what costs less now ("1
+finding fixed +7 · 1 costs less +11"). Where it comes from a single finding from before, the line names it: "black friday 2026
+costs more now". Without the bars per field, the card names the next step: what fixing the top 3 findings brings, with a
+button that leads to them. Where none of the values that cost points in the period shown has arrived in the
 last 7 days, for example in a past month, the card and the dashboard widget say so. The findings follow the score card; below them,
 **Campaign Score over time** shows the score as a graph. *Send me the
 Campaign Score every week by email* creates a Matomo email report with the score and the findings; when the score fell
@@ -108,7 +110,7 @@ value you see where it occurs (campaign name, source and medium; a row with one 
 name leave out the name where all of them share one source and medium; where only the spellings to change
 do, it says "Other spellings in"), and findings that were not there in the previous
 period are marked "new". The labels above the table filter the findings by type or show only the new ones, and a line below
-them says what fixing these findings brings together; narrow tables show the labels only while not all findings are in view. Where a
+them says what fixing these findings brings together, or that none of them has arrived in the last 7 days; narrow tables show the labels only while not all findings are in view. Where a
 finding costs at least half a point more or less than in the previous period, the points it cost then stand below its points ("+5.2",
 "was +1.7"). A
 suggestion is always a clean value; where the value is in use in a clean spelling already, it is that one. A spelling you
@@ -173,8 +175,8 @@ arrives any more, and a link to the full report) and *Campaign Score over time*.
 with access to more than one website also get **Campaign Score of all websites**, a table with the score, campaign
 visits and findings of every website for the selected day, week, month or year, at the end of the report page and as a
 dashboard widget. With more than ten websites it loads on a click, with more than 100 it shows the 100 websites with
-the most visits. Websites without campaign visits in the period are folded into one line at the end of the table that
-opens them. With up to ten websites, and up to 1,000 campaign names in the previous period together, the table shows the
+the most visits. The website with the most visits with unclean values stands first. Websites without campaign visits in the
+period are folded into one line at the end of the table that opens them. With up to ten websites, and up to 1,000 campaign names in the previous period together, the table shows the
 change to that period at once. Otherwise, and with a segment or where Matomo archives reports when they are viewed,
 *Compare with the previous period* sits above the table. A lower score is a link to its cause: the new findings of that website, or, where the findings from before got worse, all of them, the largest first.
 
@@ -210,7 +212,8 @@ Campaign Score of the same period and segment and a link to the findings, for ev
   names of digits only (IDs) as correct instead, in the score card where numbers cause most of the missing points and
   in the dashboard widget, else above the findings, each with the score the click reaches. Spellings that share a
   finding with another spelling (202611 beside 2026-11) are left out: that finding keeps its own button. These
-  confirmations show the score of the period before and after. Where the website's own ID pattern is in force, the
+  confirmations show the score of the period before and after. Above the findings the offer stands with the labels "All"
+  and "Number only", not while another label is chosen. Where the website's own ID pattern is in force, the
   score card shows it with Remove; where no pattern is in force and two or more values are marked as correct, all of
   them IDs, the score card shows them with Take back; the dashboard widget shows the same under its top findings after
   its own click, with or without the findings widget beside it. Otherwise the line above the findings offers these
@@ -280,8 +283,8 @@ switch the aliases off.
   finds it), the score in percent (`score`), the score of the previous period
   (`previous_score`, for a single period) and the basis (`clean_visits`, `checked_visits`, `campaign_visits`,
   `unchecked_visits`), `with_source_medium`, the clean share of each field (`score_name`, `score_source`,
-  `score_medium`), the number of `findings` and the findings fixed since the previous period (`fixed_findings`) and the
-  new ones (`new_findings`); for a single period also the findings that cost points (`point_findings`) and those of them
+  `score_medium`), the number of `findings`, the findings fixed since the previous period (`fixed_findings`), the score points these cost
+  in that period (`fixed_findings_points`, up to four decimals) and the new ones (`new_findings`); for a single period also the findings that cost points (`point_findings`) and those of them
   that are still to be fixed (`open_findings`: all but the ones whose value stopped arriving); where findings cost
   points, both are missing on a website without campaign visits in the last 7 days, and always with `withArrival=0`. For several periods (as in the score over
   time) each period has the score and its basis, without `findings`: they are read for the score only, a few periods at
@@ -310,7 +313,8 @@ switch the aliases off.
 - `FeinwerkCampaignScore.getConvention`: the clean values as a starting convention (format
   `feinwerk-campaign-convention`, version 1).
 - `FeinwerkCampaignScore.getScoresForAllSites`: score, campaign visits and findings of every website you can view (at
-  most 100, those with the most visits), for one day, week, month or year (`period`, `date`, `segment`); with
+  most 100, those with the most visits), for one day, week, month or year (`period`, `date`, `segment`); the website with
+  the most `unclean_visits` (campaign visits with a value to correct) stands first; with
   `withPreviousPeriod=1` also `previous_score`, `score_change` and `new_findings_points` (what the findings cost that were
   not there in the previous period).
 - `FeinwerkCampaignScore.getRules`: the rules a website is checked by (`idSite` only): `separator`, `name_pattern` and

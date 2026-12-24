@@ -29,10 +29,11 @@
                 {# the change to the previous period and what was fixed since, read with the score: under the score row,
                    before the basis line, so no line hangs under the next step's button #}
                 {% if card.delta %}<div class="fwcs-card__delta fwcs-card__delta--{{ card.deltaDirection }}">{{ card.delta }}</div>{% endif %}
-                {# what caused this change, and the rest: "5 new findings -13 · the rest +2". The link shows these findings
-                   (javascripts/findings.js); an embedded widget links nowhere #}
-                {% if cause|default %}<div class="fwcs-card__cause fwcs-parts"><span>{% if cause.url %}<a class="fwcs-show-findings" href="{{ cause.url }}" data-fwcs-type="{{ cause.type }}" data-label="{{ 'FeinwerkCampaignScore_FindingsReport'|translate }}">{{ cause.text }}</a>{% else %}{{ cause.text }}{% endif %} <span class="fwcs-card__delta--{{ cause.direction }}">{{ cause.points }}</span> </span>{% if cause.rest %}<span>{{ cause.rest.before }}<span class="fwcs-card__delta--{{ cause.rest.direction }}">{{ cause.rest.points }}</span>{{ cause.rest.after }}</span>{% endif %}</div>{% endif %}
-                {% if card.fixed %}<div class="fwcs-card__fixed"><span aria-hidden="true">&#10003;</span> {{ card.fixed }}</div>{% endif %}
+                {# what caused this change, and the rest: "5 new findings -13 · 2 fixed +3 · the rest +1". A link shows these
+                   findings (javascripts/findings.js); an embedded widget links nowhere, and the fixed ones are in no table #}
+                {% if cause|default %}<div class="fwcs-card__cause fwcs-parts">{% for part in cause.parts %}<span>{% if part.url|default %}<a class="fwcs-show-findings" href="{{ part.url }}" data-fwcs-type="{{ part.type }}" data-label="{{ 'FeinwerkCampaignScore_FindingsReport'|translate }}">{{ part.text|rawSafeDecoded }}</a>{% else %}{{ part.text|rawSafeDecoded }}{% endif %}{% if part.points %} <span class="fwcs-card__delta--{{ part.direction }}">{{ part.points }}</span>{% endif %} </span>{% endfor %}{% if cause.rest %}<span>{{ cause.rest.before }}<span class="fwcs-card__delta--{{ cause.rest.direction }}">{{ cause.rest.points }}</span>{{ cause.rest.after }}</span>{% endif %}</div>{% endif %}
+                {# without points in that line on a line of its own #}
+                {% if card.fixed and not cause.fixed|default %}<div class="fwcs-card__fixed"><span aria-hidden="true">&#10003;</span> {{ card.fixed }}</div>{% endif %}
                 <div class="fwcs-card__basis">{{ card.basis }}</div>
                 {# teams that name campaigns by ID, where numbers cause most of the missing points and a click raises the
                    score: the answer, or the names to mark as correct; after the click the website's ID pattern with Remove,
