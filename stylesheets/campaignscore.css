@@ -686,9 +686,10 @@ div.dataTable.fwcs-findings:not(.isComparing) table.dataTable tr > th:nth-child(
     min-height: 36px;
 }
 
-/* little room (a three or four column dashboard, a phone; javascripts/findings.js sets the class below 360px of room): a
-   list of two lines, the website's name with its score on the right and a quiet line with the campaign visits and the
-   findings under the name; no column headers, so every row has two lines in every language and nothing is cut off */
+/* little room (a three or four column dashboard, a phone; javascripts/findings.js sets the class below 360px of room, 460px
+   with the column of the change): a list of two lines, the website's name with its score on the right and a quiet line with
+   the campaign visits, the findings and the change under the name; no column headers, so every row has two lines in every language and nothing is cut off */
+.fwcs-allsites.fwcs-allsites--narrow .fwcs-allsites__table .fwcs-allsites__delta,
 .fwcs-allsites.fwcs-allsites--narrow .fwcs-allsites__table .fwcs-allsites__visits,
 .fwcs-allsites.fwcs-allsites--narrow .fwcs-allsites__table .fwcs-allsites__findings,
 .fwcs-allsites.fwcs-allsites--narrow .fwcs-allsites__table thead {
@@ -1720,12 +1721,6 @@ body:has(.fwcs-card:not(.fwcs-card--widget) .fwcs-idpattern--accepted-card) .fwc
     margin-bottom: 4px;
 }
 
-/* the change inside the score cell, so it needs no column of its own */
-.fwcs-allsites__change {
-    margin-left: 4px;
-    font-size: 12px;
-}
-
 /* a findings table narrower than 600 px on a wide screen, as a dashboard widget: the phone layout, switched by
    javascripts/findings.js from the table's own width; the rules of the three
    @media (max-width: 600px) blocks above */
@@ -1790,6 +1785,18 @@ body:has(.fwcs-card:not(.fwcs-card--widget) .fwcs-idpattern--accepted-card) .fwc
     align-items: baseline;
     gap: 4px 14px;
     margin-right: -52px;
+}
+
+/* what to do where a row has no button: right after the problem and in its size, so both fit in one line, in the text colour
+   of a suggestion */
+.fwcs-findings .fwcs-kindline--advice .fwcs-fix-inline,
+.fwcs-findings .fwcs-kindline--advice .fwcs-hint {
+    font-size: 12px;
+    color: var(--theme-color-text, #212121);
+}
+
+.fwcs-findings.fwcs-findings--narrow .fwcs-kindline--advice {
+    column-gap: 6px;
 }
 
 /* a text button in that line keeps its size to click (24px), but takes the height of the text only, so the problem stays right

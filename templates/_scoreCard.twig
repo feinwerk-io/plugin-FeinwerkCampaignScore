@@ -59,10 +59,16 @@
                         </dl>
                     </div>
                 {% endif %}
-                {# on the report page one sentence says what is checked and what Marketing Campaigns Reporting adds (escaped
-                   HTML with the plugin's name as its link, Ui/McrHint::noteHtml) #}
-                {% set fieldsHint = asDashboardWidget ? null : card.fieldsHint|default %}
-                <div class="fwcs-card__meta{% if fieldsHint %} fwcs-card__mcr{% endif %}">{% if fieldsHint %}{{ fieldsHint|raw }}{% else %}{{ card.fields }}{% endif %}{% if card.unchecked %} {{ card.unchecked }}{% endif %}</div>
+                {# one sentence says what is checked and what Marketing Campaigns Reporting adds (escaped HTML with the plugin's
+                   name as its link, Ui/McrHint::noteHtml): here on the report page, in the dashboard widget after the
+                   findings; a widget too narrow for it names the checked field here #}
+                {% set fieldsHint = card.fieldsHint|default %}
+                {% if fieldsHint and asDashboardWidget %}
+                    <div class="fwcs-card__meta fwcs-card__if-narrow">{{ card.fields }}</div>
+                    {% if card.unchecked %}<div class="fwcs-card__meta">{{ card.unchecked }}</div>{% endif %}
+                {% else %}
+                    <div class="fwcs-card__meta{% if fieldsHint %} fwcs-card__mcr{% endif %}">{% if fieldsHint %}{{ fieldsHint|raw }}{% else %}{{ card.fields }}{% endif %}{% if card.unchecked %} {{ card.unchecked }}{% endif %}</div>
+                {% endif %}
                 {% if downloads is not empty %}
                     {# the downloads under this text, then the email report, the same order with and without the guide;
                        the convention export is a step of the guide and shows here only while the guide is not there
@@ -140,7 +146,7 @@
         {% if idHint|default %}<div class="fwcs-card__idhint">{{ idHint|raw }}</div>{% endif %}
         {# the note on Marketing Campaigns Reporting after the findings and the action, not in a widget narrower than 240px;
            escaped HTML with the plugin's name as its link (Ui/McrHint::noteHtml) #}
-        {% if card.hint %}<div class="fwcs-card__meta fwcs-card__mcr fwcs-card__if-wide">{{ card.hint|raw }}</div>{% endif %}
+        {% if card.fieldsHint|default %}<div class="fwcs-card__meta fwcs-card__mcr fwcs-card__if-wide">{{ card.fieldsHint|raw }}</div>{% endif %}
     {% endif %}
 
     {% if promoCard|default %}{% include '@FeinwerkCampaignScore/_promoCard.twig' %}{% endif %}

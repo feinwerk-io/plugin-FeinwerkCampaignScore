@@ -1,5 +1,12 @@
 # Changelog
 
+## 5.46.0
+
+- Findings with several spellings of a campaign name: "Found in" names source and medium once where all of them share it, instead of repeating the long names. API `getFindings`: `one_place` is 1 for these rows.
+- All websites compared with the previous period: the change has its own column, and in narrow columns it stands under the website's name ("-11 points"), so all scores are in line.
+- Findings in narrow columns and on phones: where a finding has no button, for example for users with view access, the advice stands right after the problem: "Number only → Use a readable campaign name".
+- Score widget: one sentence after the findings says what is checked and what the free plugin Marketing Campaigns Reporting adds, instead of two texts in two places.
+
 ## 5.45.0
 
 - Findings in narrow columns and on phones are mostly about a quarter shorter: the suggestion under a value goes where the clean spelling with its tick shows it already, and the button stands beside the problem where both fit. Screen readers still read the suggestion.

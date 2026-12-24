@@ -119,10 +119,8 @@ final class ScoreWidget
         // the note on Marketing Campaigns Reporting (one sentence with the checked field in the card on the report page,
         // after the findings in the dashboard widget) as escaped HTML: the plugin's name leads to where the current user
         // can get it; an embedded widget has no one who could act on it
-        foreach (['hint', 'fieldsHint'] as $note) {
-            if ($card[$note] !== null) {
-                $card[$note] = $embedded ? null : McrHint::noteHtml($card[$note], self::mcrLink());
-            }
+        if ($card['fieldsHint'] !== null) {
+            $card['fieldsHint'] = $embedded ? null : McrHint::noteHtml($card['fieldsHint'], self::mcrLink());
         }
         // nothing to download without campaign visits
         $downloads = $asDashboardWidget || empty($card['hasData'])

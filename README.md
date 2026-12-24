@@ -101,8 +101,9 @@ row per day.
 with two problems counts half for each. Together the points make up what the score misses, apart from rounding and from
 the visits whose values Matomo's reports do not name (rows grouped as "Others", or a source or medium that cannot be
 told apart). Several spellings of a value show as small labels with their visits, the clean spelling marked. Under each
-value you see where it occurs (campaign name, source and medium; for a single value only the other two), and findings
-that were not there in the previous period are marked "new". The labels above the table filter the findings by type. A
+value you see where it occurs (campaign name, source and medium; a row with one value leaves out its own field, and several spellings of a campaign
+name leave out the name where all of them share one source and medium), and findings that were not there in the previous
+period are marked "new". The labels above the table filter the findings by type. A
 suggestion is always a clean value; where the value is in use in a clean spelling already, it is that one. A spelling you
 marked as correct counts as clean: the other spellings get it as their suggestion, unless a clean one in use has as many
 visits or more (an unusual medium stays one: add it to the usual mediums). For keyword and content, which hold free text, it is a spelling that is in use. Rows without a suggestion say
@@ -284,7 +285,8 @@ switch the aliases off.
   others: they stand in the row of the finding on the value they are close to, whatever its type, and only without one
   that suggests the same spelling in a row of type `similar`; `nb_visits` and `nb_conversions` count them, `score_gain` does not; one that joins a row
   does not make it `new`), `conversions_together` (of all these values; for a
-  typo hint also of the more visited one), `contexts` (where the values occur), `new`, `arrival` and `last_seen` (for
+  typo hint also of the more visited one), `contexts` (where the values to change occur, at most three places), `one_place` (1 where
+  all spellings of a campaign name occur in one source and medium only), `new`, `arrival` and `last_seen` (for
   name, source and medium: whether the value still arrives: `arriving`, `quiet` or `stopped`, and the last day with it,
   from Matomo's daily reports of the last 14 days; `withArrival=0` leaves them out; in a row of another type with `typos`
   they are about the values that cost points, `typos_arrival` and `typos_last_seen` are about the typos), `accept` (the values an admin can

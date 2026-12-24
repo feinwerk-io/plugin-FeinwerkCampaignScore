@@ -78,7 +78,8 @@ final class Analyzer
                 $previous !== null && !isset($previousKeys[$finding->key()]),
                 self::scoreGain($finding, $uncleanShares, $checked, $data->withSourceMedium),
                 $conversions,
-                $together
+                $together,
+                $data->withSourceMedium && self::onePlace($finding, $data->units)
             );
         }
 
@@ -121,7 +122,8 @@ final class Analyzer
                 return $finding;
             }
             $row = $finding->withTypoHints($hints);
-            return $row->with($data->withSourceMedium ? self::contexts($row, $data->units) : [], $row->isNew, $row->scoreGain, $row->conversions, $row->conversionsTogether);
+            return $row->with($data->withSourceMedium ? self::contexts($row, $data->units) : [], $row->isNew, $row->scoreGain, $row->conversions, $row->conversionsTogether,
+                $data->withSourceMedium && self::onePlace($row, $data->units));
         };
         $rows = [];
         foreach ($findings as $finding) {
@@ -436,5 +438,33 @@ final class Analyzer
             return [$b['visits'], (string) $a['name'], (string) $a['source']] <=> [$a['visits'], (string) $b['name'], (string) $b['source']];
         });
         return array_slice($matches, 0, self::CONTEXTS);
+    }
+
+    /**
+     * Whether all spellings of a campaign name, the clean one among them, occur in one and the same source and medium only:
+     * then the places need no names to tell the spellings apart. Looks at every visit, not at the few places contexts() names;
+     * visits without a known place (links with a campaign name only, "Others") are another place.
+     *
+     * @param list<array{name: ?string, source: ?string, medium: ?string, visits: int}> $units
+     */
+    private static function onePlace(Finding $finding, array $units): bool
+    {
+        if ($finding->field !== 'name' || count($finding->values) < 2) {
+            return false;
+        }
+        $place = null;
+        $missing = $finding->values;
+        foreach ($units as $unit) {
+            if ($unit['name'] === null || !isset($missing[$unit['name']])) {
+                continue;
+            }
+            $here = [$unit['source'], $unit['medium']];
+            if ($place !== null && $place !== $here) {
+                return false;
+            }
+            $place = $here;
+            $missing[$unit['name']] -= $unit['visits'];
+        }
+        return max($missing) <= 0;
     }
 }

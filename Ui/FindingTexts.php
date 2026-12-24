@@ -141,6 +141,16 @@ final class FindingTexts
     }
 
     /**
+     * The field a row's contexts leave out, because the row names it already: its own field for a row of one value; for several
+     * spellings none, to tell them apart, except the campaign name where all of them share one source and medium
+     * (Finding::$onePlace).
+     */
+    public static function ownField(string $field, bool $several, bool $onePlace): ?string
+    {
+        return !$several || ($onePlace && $field === 'name') ? $field : null;
+    }
+
+    /**
      * Where the values occur, as plain text (Matomo's HTML encoding undone; escape it for HTML):
      * "winter-sale (facebook, Facebook Ads), spring-sale (google, cpc)". With $ownField the row's own field is left out,
      * because the row shows its value already: under a name

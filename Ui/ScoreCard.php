@@ -197,8 +197,7 @@ final class ScoreCard
             ),
             'fields' => $translate($withSourceMedium ? 'FeinwerkCampaignScore_ScoreFieldsAll' : 'FeinwerkCampaignScore_ScoreFieldsName'),
             'unchecked' => $unchecked > 0 ? $translate('FeinwerkCampaignScore_ScoreUnchecked', $formatNumber($unchecked)) : null,
-            'hint' => !$withSourceMedium && !$mcrActivated ? $translate('FeinwerkCampaignScore_HintSourceMedium') : null,
-            // both in one sentence, for the report page
+            // the checked field and what Marketing Campaigns Reporting adds, in one sentence
             'fieldsHint' => !$withSourceMedium && !$mcrActivated ? $translate('FeinwerkCampaignScore_ScoreFieldsHint') : null,
             'problems' => $problems,
         ];

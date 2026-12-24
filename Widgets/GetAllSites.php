@@ -114,7 +114,8 @@ class GetAllSites extends Widget
                     'campaignVisits' => (int) $row->getColumn('campaign_visits'),
                     'findings' => $formatter->formatNumber((int) $row->getColumn('findings')),
                     'findingsCount' => (int) $row->getColumn('findings'),
-                    'change' => $change === null ? '' : self::change((float) $change, $formatter),
+                    'change' => $change === null ? '' : self::change((float) $change, [$formatter, 'formatNumber']),
+                    'changeText' => $change === null ? '' : self::changeText($change, [Piwik::class, 'translate'], [$formatter, 'formatNumber']),
                     'changeDirection' => $change === null ? '' : ($change > 0 ? 'up' : ($change < 0 ? 'down' : 'same')),
                 ];
             }
@@ -219,10 +220,18 @@ class GetAllSites extends Widget
     }
 
     /** A change of the score in points: "+3", "-2" or "±0", rounded to whole points like the scores. */
-    public static function change(float $points, NumberFormatter $formatter): string
+    public static function change(float $points, callable $formatNumber): string
     {
         $rounded = (int) round($points);
 
-        return ($rounded > 0 ? '+' : ($rounded < 0 ? '-' : '±')) . $formatter->formatNumber(abs($rounded));
+        return ($rounded > 0 ? '+' : ($rounded < 0 ? '-' : '±')) . $formatNumber(abs($rounded));
+    }
+
+    /** The change in words, for the line under a website's name: "-11 points", "+1 point" or "unchanged". */
+    public static function changeText(int $points, callable $translate, callable $formatNumber): string
+    {
+        return $points === 0
+            ? $translate('FeinwerkCampaignScore_AllSitesUnchanged')
+            : $translate(abs($points) === 1 ? 'FeinwerkCampaignScore_AllSitesChangeLineOne' : 'FeinwerkCampaignScore_AllSitesChangeLine', [self::change((float) $points, $formatNumber)]);
     }
 }
