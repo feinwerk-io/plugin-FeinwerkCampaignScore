@@ -79,22 +79,57 @@
     font-size: 12.5px;
 }
 
-/* one sentence: at most two lines, the rest in the title */
-.fwpromo-card__body span {
+/* one sentence: at most three lines, the rest in the title; the selector outranks older kit copies (two lines) */
+.fwpromo-card[data-fwpromo-ready] .fwpromo-card__body span {
     display: -webkit-box;
     overflow: hidden;
     color: var(--theme-color-text-light, #444);
     -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
+    -webkit-line-clamp: 3;
+}
+
+/* a free trial this Matomo can start: a line of its own across the card, never cut, the price small beside it and
+   whole on the next line where there is no room */
+.fwpromo-card.fwpromo-card--trial[data-fwpromo-ready] {
+    flex-wrap: wrap;
+    row-gap: 4px;
+}
+
+.fwpromo-card--trial .fwpromo-card__body {
+    flex: 1 1 0;
+}
+
+.fwpromo-card__trial {
+    flex: 1 1 100%;
+    min-width: 0;
+}
+
+.fwpromo-card__trial b {
+    margin-right: 4px;
+    font-weight: 600;
+}
+
+.fwpromo-card__trial small {
+    display: inline-block;
+    /* not the lighter text colour: 4.4:1 on the tint in dark mode */
+    color: var(--theme-color-text-light, #444);
+    font-size: 11.5px;
 }
 
 .fwpromo-card a.fwpromo-card__link,
 .fwpromo-card a.fwpromo-card__link:visited {
     flex: none;
-    margin-left: auto;
+    /* 24 px high for a finger; the negative margin keeps the card as it is */
+    margin: -4px 0 -4px auto;
+    padding: 4px 0;
     color: var(--fwpromo-card-accent);
     font-weight: 600;
     white-space: nowrap;
+}
+
+.fwpromo-card a.fwpromo-card__link:focus-visible {
+    outline: 2px solid var(--fw-focus-ring, var(--theme-color-focus-ring, #0969da));
+    outline-offset: 1px;
 }
 
 .fwpromo-card .fwpromo-card__close {
@@ -126,7 +161,7 @@
 }
 
 /* narrow (javascripts/promocard.js, below 300 px, e.g. a dashboard column at 768 px): no logo, the link under the
-   text, the sentence on up to three lines; selectors above the older kit copies' rules */
+   text; selectors above the older kit copies' rules */
 .fwpromo-card.fwpromo-card--narrow[data-fwpromo-ready] {
     flex-wrap: wrap;
     row-gap: 4px;
@@ -140,10 +175,34 @@
     flex: 1 1 100%;
 }
 
-.fwpromo-card.fwpromo-card--narrow[data-fwpromo-ready] .fwpromo-card__body span {
-    -webkit-line-clamp: 3;
-}
-
 .fwpromo-card.fwpromo-card--narrow[data-fwpromo-ready] a.fwpromo-card__link {
     margin-left: 0;
+}
+
+/* very narrow (below 200 px, e.g. four dashboard columns): a word longer than the line breaks, where the browser knows
+   the language long words get a hyphen (never the plugin's name), and the sentence has up to five lines */
+.fwpromo-card.fwpromo-card--tiny[data-fwpromo-ready] {
+    overflow-wrap: anywhere;
+    -webkit-hyphens: auto;
+    hyphens: auto;
+    hyphenate-limit-chars: 12;
+}
+
+.fwpromo-card.fwpromo-card--tiny[data-fwpromo-ready] .fwpromo-card__body strong {
+    -webkit-hyphens: manual;
+    hyphens: manual;
+}
+
+/* the line of the trial stands under the ×, so it needs no room for it */
+.fwpromo-card.fwpromo-card--tiny[data-fwpromo-ready] .fwpromo-card__trial {
+    margin-right: -22px;
+}
+
+.fwpromo-card.fwpromo-card--tiny[data-fwpromo-ready] .fwpromo-card__body span {
+    -webkit-line-clamp: 5;
+}
+
+/* narrow with a trial: the link stays last */
+.fwpromo-card.fwpromo-card--trial.fwpromo-card--narrow[data-fwpromo-ready] a.fwpromo-card__link {
+    order: 1;
 }

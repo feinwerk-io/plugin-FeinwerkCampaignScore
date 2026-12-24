@@ -1,5 +1,16 @@
 # Changelog
 
+## 5.43.0
+
+- Requires Matomo 5.12 or later. On an older Matomo 5, version 5.42.0 keeps working; update Matomo to get newer versions.
+- Narrow dashboard columns: the icon under the mouse no longer covers the end of a value, such as a campaign name made of digits.
+- Documentation: a warning for changing website settings with `SitesManager.updateSite`. Matomo empties six of the website's own settings, such as the excluded IP addresses, when they are missing from the call; the README shows how to keep them, and the API description of `getRules` names them.
+- The grey text in the Feinwerk logo is easier to read in dark mode.
+- The recommendations of paid Feinwerk plugins include the new plugin AI & SEO Insights.
+- Feedback row and recommendations: the thumbs and links are easier to tap, the links show a clear focus ring for the keyboard, and Matomo's tooltip closes after a vote.
+- On phones and in narrow dashboard columns the text of the recommendation is no longer cut.
+- Findings in narrow columns: a value that moves to the line below the mark "new" starts in line with it.
+
 ## 5.42.0
 
 - "Not a typo" opens the same list as "Mark as correct", with the possible typo ticked, so the other spellings of the row can be marked there, too, also with the keyboard. The icon for it under the mouse is gone.

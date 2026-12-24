@@ -3,7 +3,7 @@
  * by a hairline: question (ends with an ellipsis when it does not fit), borderless thumbs, and at the end a quiet grey
  * support link with a help icon. The row never wraps, also in narrow dashboard widgets. After a vote the thanks takes the
  * place of question and thumbs. Colours are Matomo's CSS custom properties with light fallbacks (no Matomo LESS
- * variables: the 5.x line allows Matomo 5.0).
+ * variables: this is plain CSS).
  */
 
 /* Matomo's focus colour has about 3:1 on dark surfaces, this one more than 6:1 */
@@ -61,7 +61,7 @@
     clip: rect(0 0 0 0);
 }
 
-/* the icon alone is 14 px: 24 px for a finger, laid over the row, so it takes no room from the text beside it */
+/* the icon alone is 14 px wide: 24 px for a finger, laid over the row, so it takes no room from the text beside it */
 .fwcs-feedback.is-narrow .fwcs-feedback__support {
     position: relative;
 }
@@ -69,9 +69,9 @@
 .fwcs-feedback.is-narrow .fwcs-feedback__support::after {
     content: '';
     position: absolute;
-    top: -5px;
+    top: -1px;
     right: 0;
-    bottom: -5px;
+    bottom: -1px;
     left: -10px;
 }
 
@@ -81,12 +81,13 @@
     z-index: 1;
 }
 
+/* thumbs and links are 24 px high for a finger; the negative margin keeps the row as low as its text */
 .fwcs-feedback__thumb {
     flex: none;
     display: inline-flex;
     align-items: center;
-    margin: 0;
-    padding: 1px 2px;
+    margin: -3px -2px;
+    padding: 4px;
     border: 1px solid transparent;
     border-radius: 3px;
     background: transparent;
@@ -104,12 +105,12 @@
     stroke-linecap: round;
 }
 
-.fwcs-feedback__thumb:hover,
-.fwcs-feedback__thumb:focus-visible {
+.fwcs-feedback__thumb:hover {
     color: var(--theme-color-brand, #43a047);
 }
 
-/* not Matomo's turquoise button:focus after a click (2.5:1 with the grey icon) */
+/* not Matomo's turquoise button:focus (2.5:1 with the grey icon); the keyboard has the ring, and the icon keeps the row's
+   colour: Matomo's brand colour has only 2.5:1 on white */
 .fwcs-feedback .fwcs-feedback__thumb:focus {
     background: transparent;
 }
@@ -152,7 +153,8 @@
     display: inline-flex;
     align-items: center;
     gap: 3px;
-    margin-left: auto;
+    margin: -4px 0 -4px auto;
+    padding: 4px 0;
     color: var(--theme-color-text-lighter, #646464);
     text-decoration: none;
     white-space: nowrap;
@@ -174,6 +176,9 @@
 }
 
 .fwcs-feedback .fwcs-feedback__write {
+    display: inline-block;
+    margin: -4px 0;
+    padding: 4px 0;
     color: var(--theme-color-link, #1976d2);
     text-decoration: underline;
 }
@@ -183,17 +188,11 @@
     outline-offset: 1px;
 }
 
-/* too narrow for both: the link alone, the words before it for screen readers; 24 px high for a finger */
+/* too narrow for both: the link alone, the words before it for screen readers */
 .fwcs-feedback.has-write-link.is-narrow .fwcs-feedback__lead {
     position: absolute;
     width: 1px;
     height: 1px;
     overflow: hidden;
     clip: rect(0 0 0 0);
-}
-
-.fwcs-feedback.has-write-link.is-narrow .fwcs-feedback__write {
-    display: inline-block;
-    margin: -4px 0;
-    padding: 4px 0;
 }

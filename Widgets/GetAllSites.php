@@ -14,7 +14,6 @@ use Piwik\API\Request;
 use Piwik\Common;
 use Piwik\DataTable;
 use Piwik\Http\BadRequestException;
-use Piwik\Plugins\FeinwerkCampaignScore\Http\InvalidInputException;
 use Piwik\NumberFormatter;
 use Piwik\Piwik;
 use Piwik\Plugins\FeinwerkCampaignScore\API;
@@ -119,7 +118,7 @@ class GetAllSites extends Widget
                     'changeDirection' => $change === null ? '' : ($change > 0 ? 'up' : ($change < 0 ? 'down' : 'same')),
                 ];
             }
-        } catch (InvalidInputException | BadRequestException | \InvalidArgumentException $e) {
+        } catch (BadRequestException | \InvalidArgumentException $e) {
             $error = Piwik::translate('FeinwerkCampaignScore_ErrorSinglePeriod');
         } catch (\Exception $e) {
             $error = Piwik::translate('FeinwerkCampaignScore_ErrorLoading');

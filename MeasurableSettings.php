@@ -9,12 +9,12 @@
 
 namespace Piwik\Plugins\FeinwerkCampaignScore;
 
+use Piwik\Http\BadRequestException;
 use Piwik\Piwik;
 use Piwik\Plugins\FeinwerkCampaignScore\Check\Convention;
 use Piwik\Plugins\FeinwerkCampaignScore\Check\MediumList;
 use Piwik\Plugins\FeinwerkCampaignScore\Check\ValueRules;
 use Piwik\Plugins\FeinwerkCampaignScore\Data\ConventionFactory;
-use Piwik\Plugins\FeinwerkCampaignScore\Http\InvalidInputException;
 use Piwik\Settings\FieldConfig;
 use Piwik\Settings\Setting;
 
@@ -339,12 +339,12 @@ class MeasurableSettings extends \Piwik\Settings\Measurable\MeasurableSettings
      * @param string $key the translation key of the message, with the limit and the count as its two placeholders
      * @param callable(string, array=): string|null $translate Piwik::translate by default
      * @param int|null $stored the number of values stored now, null when unknown
-     * @throws InvalidInputException beyond $max, unless the list gets no longer than it is
+     * @throws BadRequestException beyond $max, unless the list gets no longer than it is
      */
     public static function checkLimit(int $count, int $max, string $key, ?callable $translate = null, ?int $stored = null): void
     {
         if ($count > $max && ($stored === null || $count > $stored)) {
-            throw new InvalidInputException(($translate ?? [Piwik::class, 'translate'])($key, [$max, $count]));
+            throw new BadRequestException(($translate ?? [Piwik::class, 'translate'])($key, [$max, $count]));
         }
     }
 

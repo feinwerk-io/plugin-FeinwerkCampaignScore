@@ -193,6 +193,8 @@
         "PaidPluginSearchReportText": "Search Report importa Google Search Console e Bing Webmaster Tools in report nativi di Matomo: ogni giorno, automaticamente, con uno storico illimitato oltre il limite di 16 mesi di Google.",
         "PaidPluginSentinelProName": "Sentinel Pro",
         "PaidPluginSentinelProText": "Sentinel Pro aggiunge al Sentinel gratuito previsioni delle visite, giorni festivi e allarmi per canale e tasso di conversione, oltre a un watchdog che avvisa quando Sentinel stesso si ferma.",
+        "PaidPluginSeoInsightsName": "AI & SEO Insights",
+        "PaidPluginSeoInsightsText": "ChatGPT, Gemini e Google citano il Suo sito web o i Suoi concorrenti? AI & SEO Insights misura la Sua visibilità nelle risposte dell'IA e le Sue posizioni su Google, le collega alle conversioni nel Suo Matomo e mostra il prossimo passo che conviene fare.",
         "PaidPluginTrackingRouterName": "Tracking Router",
         "PaidPluginTrackingRouterText": "Mantenga ogni sito web nel proprio profilo e aggiunga un profilo condiviso con sessioni continue: una sola richiesta di tracciamento, copiata sul server nei siti che autorizza.",
         "PaidPluginTrackingSpamScoreName": "Tracking Spam Score",

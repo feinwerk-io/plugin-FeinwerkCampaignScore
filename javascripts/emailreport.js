@@ -7,7 +7,7 @@
 /*
  * "Send weekly by email" in the score card of Campaign Score (templates/_scoreCard.twig): creates the user's Campaign
  * Score email report through the API method addEmailReport, then links to Matomo's page of email reports. One request
- * at a time; the result is read out by the status region. Plain script without a build, for Matomo 5.0 to 6.x.
+ * at a time; the result is read out by the status region. Plain script without a build, for Matomo 5.12 to 6.x.
  */
 (function () {
     'use strict';

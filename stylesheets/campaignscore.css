@@ -1,6 +1,6 @@
 /*
  * The Campaign Score card (templates/_scoreCard.twig) and the findings table. Plain CSS with Matomo's CSS custom
- * properties and light fallbacks, no Matomo LESS variables (the 5.x line allows Matomo 5.0). The status colours have a
+ * properties and light fallbacks, no Matomo LESS variables. The status colours have a
  * dark variant: [data-theme-mode="dark"], and "auto" with a dark system setting.
  */
 .fwcs-card,
@@ -1118,6 +1118,24 @@
     height: 22px;
 }
 
+/* the same room beside a value without other spellings, as high as its first line */
+.fwcs-findings table.dataTable td.label:not(:has(.fwcs-chips))::before {
+    content: "";
+    float: right;
+    width: 28px;
+    height: 18px;
+}
+
+/* there Matomo's space after "new" would stand before the value when it moves to the next line */
+.fwcs-findings td.label .label-prefix:not(:has(.fwcs-chips)) {
+    font-size: 0;
+    line-height: 0;
+}
+
+.fwcs-findings td.label .label-prefix:not(:has(.fwcs-chips)) .fwcs-new {
+    margin-right: 4px;
+}
+
 /* and a long first one breaks beside that room instead of starting below it; in the narrowest columns it would break within
    a word there, so it keeps the whole line below */
 .fwcs-findings:not(.fwcs-findings--tight) table.dataTable td.label .label-prefix:not(:has(.fwcs-new)) .fwcs-chip:first-child {
@@ -1482,6 +1500,7 @@ body:has(.fwcs-card:not(.fwcs-card--widget) .fwcs-idpattern--accepted-card) .fwc
     color: var(--theme-color-link, #1976d2);
     font: inherit;
     font-size: 13px;
+    text-align: left;
     text-decoration: underline;
     cursor: pointer;
 }

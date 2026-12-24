@@ -11,7 +11,7 @@
  * report draws the buttons (Reports/GetFindings.php), the values come with the row (row metadata "accept").
  * The button above the table sets the ID pattern for teams that name campaigns by ID (API useIdPattern), after a
  * confirmation with the score before and after.
- * Plain script without a build, for Matomo 5.0 to 6.x.
+ * Plain script without a build, for Matomo 5.12 to 6.x.
  */
 (function () {
     'use strict';
@@ -232,7 +232,7 @@
         });
         var options = {onCloseEnd: restoreFocus};
         if (choices) {
-            // the first check box has the focus (Matomo 5.0 has no such option: Cancel, as in the other dialogs)
+            // the first check box has the focus
             options.focusSelector = '.modal.open .fwcs-choices input:first';
         }
         window.piwikHelper.modalConfirm(box, callbacks, options);
@@ -398,7 +398,7 @@
     }
 
     // whole percent in Matomo's own number format, as the score card shows the score (so "now" is the number on the
-    // card): window.NumberFormatter of Matomo 5.0 to 6.x (the language of the page, which <html lang> is not on
+    // card): window.NumberFormatter of Matomo 5.12 to 6.x (the language of the page, which <html lang> is not on
     // Matomo 5); the browser's format only where it is missing
     function percent(score) {
         var whole = Math.round(score);
@@ -417,7 +417,7 @@
         }
     }
 
-    // a number in Matomo's own format (window.NumberFormatter of Matomo 5.0 to 6.x), the browser's where it is missing
+    // a number in Matomo's own format (window.NumberFormatter of Matomo 5.12 to 6.x), the browser's where it is missing
     function number(value) {
         var matomo = window.NumberFormatter;
         if (matomo && typeof matomo.formatNumber === 'function') {

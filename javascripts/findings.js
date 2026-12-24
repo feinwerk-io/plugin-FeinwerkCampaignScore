@@ -7,7 +7,7 @@
 /*
  * The filter above the findings table of Campaign Score (Ui/FindingTexts::filter): a chip reloads the table with the
  * API parameter findingType (empty: all findings), from the first page. The table keeps the parameter while paging and
- * sorting; the reloaded table shows the pressed chip. Plain script without a build, for Matomo 5.0 to 6.x.
+ * sorting; the reloaded table shows the pressed chip. Plain script without a build, for Matomo 5.12 to 6.x.
  */
 (function () {
     'use strict';
@@ -307,7 +307,7 @@
  * dashboard's period as Matomo's period selector does, and its link to all visits (data-fwcs-segment, empty) leaves the
  * segment as Matomo's segment selector does (the page loads anew), so the user stays on the dashboard. A click with a modifier key
  * or the middle button, a widget outside a dashboard and a Matomo without its URL helper follow the link's address to
- * the report page. Plain script without a build, for Matomo 5.0 to 6.x.
+ * the report page. Plain script without a build, for Matomo 5.12 to 6.x.
  */
 (function () {
     'use strict';

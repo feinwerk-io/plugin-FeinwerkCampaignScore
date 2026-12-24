@@ -14,14 +14,12 @@ namespace Piwik\Plugins\FeinwerkCampaignScore\Promo;
  * (missing, older than its paidPluginRecommendations() helper, or not connected to the store), so the recommendations
  * also reach instances without a store connection.
  *
- * The list is what the store sells today, in its order; never parked plugins
- * (FeinwerkAdCostImport). Like the connector, it recommends only what this Matomo can install: per plugin the lowest
- * Matomo version of its stable build on the 5 and the 6 line ('' = no stable build on that line yet) and the lowest PHP
- * version of those builds (plugin.json require.php). Names and one-liners live in lang/*.json (keys
- * PaidPlugin<Stem>Name / PaidPlugin<Stem>Text),
- * the store URLs only here (no URL in a translation file). No prices (they change), no pictures, nothing
- * requested from outside. Refresh the list and the texts from the store with each release; when the connector is
- * connected its live list wins.
+ * The list is what the store sells today, in its order. Like the connector, it recommends only what this Matomo can
+ * install: per plugin the lowest Matomo version of its stable build on the 5 and the 6 line ('' = no stable build on
+ * that line yet) and the lowest PHP version of those builds (plugin.json require.php). Names and one-liners live in
+ * lang/*.json (keys PaidPlugin<Stem>Name / PaidPlugin<Stem>Text), the store URLs only here (no URL in a translation
+ * file). No prices (they change), no pictures, nothing requested from outside. Refresh the list and the texts from the
+ * store with each release; when the connector is connected its live list wins.
  */
 final class PaidPluginCatalog
 {
@@ -34,6 +32,7 @@ final class PaidPluginCatalog
         'FeinwerkChannelGrouping' => ['ChannelGrouping', '5.3.0', '6.0.0-b1', '8.1.0'],
         'FeinwerkSearchReport' => ['SearchReport', '5.0.0', '6.0.0-b1', '8.1.0'],
         'FeinwerkConversionsApi' => ['ConversionsApi', '5.0.0', '6.0.0-b1', '8.1.0'],
+        'FeinwerkSeoInsights' => ['SeoInsights', '5.12.0', '6.0.0-b1', '8.1.0'],
         'FeinwerkTrackingSpamScore' => ['TrackingSpamScore', '5.0.0', '6.0.0-b1', '8.1.0'],
         'FeinwerkTrackingRouter' => ['TrackingRouter', '5.0.0', '6.0.0-b1', '7.4.0'],
         'FeinwerkSentinelPro' => ['SentinelPro', '5.0.0', '6.0.0-b1', '8.1.0'],
