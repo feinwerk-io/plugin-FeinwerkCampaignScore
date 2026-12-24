@@ -104,9 +104,13 @@ final class ScoreCard
                 'field' => FindingTexts::saysField($type, (string) ($finding['field'] ?? ''))
                     ? FindingTexts::field((string) ($finding['field'] ?? ''), $translate)
                     : '',
-                'value' => FindingTexts::value($type, (string) ($finding['label'] ?? ''), (array) ($finding['values'] ?? []), $withList, $formatNumber, $finding['typos'] ?? null, $typoState),
+                'value' => FindingTexts::valueToChange($type, (string) ($finding['label'] ?? ''), (array) ($finding['values'] ?? []), (string) ($finding['suggestion'] ?? ''), $withList, $formatNumber, $finding['typos'] ?? null, $typoState),
                 // the fix right in the widget; '' where none can be given
                 'suggestion' => (string) ($finding['suggestion'] ?? ''),
+                // with its visits where it is one of the spellings in use, which the value then leaves out
+                'suggestionVisits' => FindingTexts::showsClean((array) ($finding['values'] ?? []), (string) ($finding['suggestion'] ?? ''))
+                    ? $formatNumber($finding['values'][(string) $finding['suggestion']])
+                    : '',
                 'stopped' => $stopped
                     ? FindingTexts::arrival($type, Arrival::STOPPED, (string) ($finding['last_seen'] ?? ''), $withList) . ($typosToCheck !== '' ? ' · ' . $typosToCheck : '')
                     : '',

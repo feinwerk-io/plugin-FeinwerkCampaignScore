@@ -79,7 +79,7 @@ final class Analyzer
                 self::scoreGain($finding, $uncleanShares, $checked, $data->withSourceMedium),
                 $conversions,
                 $together,
-                $data->withSourceMedium && self::onePlace($finding, $data->units)
+                ...($data->withSourceMedium ? self::onePlace($finding, $data->units) : [])
             );
         }
 
@@ -123,7 +123,7 @@ final class Analyzer
             }
             $row = $finding->withTypoHints($hints);
             return $row->with($data->withSourceMedium ? self::contexts($row, $data->units) : [], $row->isNew, $row->scoreGain, $row->conversions, $row->conversionsTogether,
-                $data->withSourceMedium && self::onePlace($row, $data->units));
+                ...($data->withSourceMedium ? self::onePlace($row, $data->units) : []));
         };
         $rows = [];
         foreach ($findings as $finding) {
@@ -442,29 +442,42 @@ final class Analyzer
 
     /**
      * Whether all spellings of a campaign name, the clean one among them, occur in one and the same source and medium only:
-     * then the places need no names to tell the spellings apart. Looks at every visit, not at the few places contexts() names;
-     * visits without a known place (links with a campaign name only, "Others") are another place.
+     * then the places need no names to tell the spellings apart; and whether those to change do. Looks at every visit, not at
+     * the few places contexts() names; visits without a known place (links with a campaign name only, "Others") are another
+     * place.
      *
      * @param list<array{name: ?string, source: ?string, medium: ?string, visits: int}> $units
+     * @return array{0: bool, 1: bool} all of them, those to change (Finding::$onePlace, Finding::$onePlaceToChange)
      */
-    private static function onePlace(Finding $finding, array $units): bool
+    private static function onePlace(Finding $finding, array $units): array
     {
         if ($finding->field !== 'name' || count($finding->values) < 2) {
-            return false;
+            return [false, false];
         }
-        $place = null;
+        // spelling => its only place, false with a second one
+        $places = [];
         $missing = $finding->values;
         foreach ($units as $unit) {
-            if ($unit['name'] === null || !isset($missing[$unit['name']])) {
+            $name = $unit['name'];
+            if ($name === null || !isset($missing[$name])) {
                 continue;
             }
             $here = [$unit['source'], $unit['medium']];
-            if ($place !== null && $place !== $here) {
-                return false;
-            }
-            $place = $here;
-            $missing[$unit['name']] -= $unit['visits'];
+            $places[$name] = !isset($places[$name]) || $places[$name] === $here ? $here : false;
+            $missing[$name] -= $unit['visits'];
         }
-        return max($missing) <= 0;
+        $shared = static function (array $names) use ($places, $missing): bool {
+            $place = null;
+            foreach ($names as $name) {
+                $here = $missing[$name] <= 0 ? ($places[$name] ?? false) : false;
+                if ($here === false || ($place !== null && $place !== $here)) {
+                    return false;
+                }
+                $place = $here;
+            }
+            return $place !== null;
+        };
+
+        return [$shared(array_keys($finding->values)), $shared($finding->valuesToChange())];
     }
 }

@@ -89,7 +89,8 @@ final class ResultTables
      * missing value), nb_visits, nb_conversions (behind these visits; none for a missing value) and score_gain
      * (the score points the finding costs, four decimals); metadata type, field,
      * suggestion, values (value => visits), typos (those of them that may be typos, where there are any), contexts (where the
-     * values occur), one_place (1: all spellings of a campaign name in one source and medium only), new (1: not in the previous period), segment (the visits concerned), conversions_together (of all its
+     * values occur), one_place (1: all spellings of a campaign name in one source and medium only), one_place_to_change (1:
+     * those to change), new (1: not in the previous period), segment (the visits concerned), conversions_together (of all its
      * values: for a typo hint also of the more visited one) and, where known, arrival and last_seen (Check/Arrival), with
      * typos_arrival and typos_last_seen for the possible typos in the row of another finding.
      *
@@ -127,6 +128,7 @@ final class ResultTables
                     'values' => $finding->values,
                     'contexts' => $finding->contexts,
                     'one_place' => $finding->onePlace ? 1 : null,
+                    'one_place_to_change' => $finding->onePlaceToChange ? 1 : null,
                     'new' => (int) $finding->isNew,
                     // the values the row's button marks as correct (none for a missing value)
                     'accept' => $finding->type === Finding::INCOMPLETE ? [] : $finding->valuesToChange(),

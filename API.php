@@ -120,7 +120,8 @@ class API extends \Piwik\Plugin\API
      * a row of type variants or format can have typos, too, and only a value without another finding of the same suggestion
      * gives a row of type similar; nb_visits and nb_conversions count them, score_gain does not), contexts (campaign name, source and medium where
      * the values to change occur, at most three, the most visited first), one_place (1: all values of a campaign name with several spellings
-     * occur in one and the same source and medium only; not there otherwise), new (1: not in the previous period; a typo that joins a row that was there before does not make
+     * occur in one and the same source and medium only; not there otherwise), one_place_to_change (1: the same for its values to change, wherever
+     * the clean spelling occurs), new (1: not in the previous period; a typo that joins a row that was there before does not make
      * it new), accept (the values an admin can accept with acceptValues, the typos among them: send the typos alone to keep
      * the finding on the other values), segment (a segment for these visits, for the Visits Log; it names at most 20 values, and the one
      * for a missing value also matches visits Marketing Campaigns Reporting has no values for), conversions_together (the

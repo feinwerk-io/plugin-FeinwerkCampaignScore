@@ -636,6 +636,12 @@ div.dataTable.fwcs-findings:not(.isComparing) table.dataTable tr > th:nth-child(
     text-align: right;
 }
 
+/* five columns (with the change) just above the width of the list (500 to 570px, javascripts/findings.js): the names get the
+   room that would stand empty between the numbers */
+.fwcs-allsites.fwcs-allsites--snug .fwcs-allsites__table th:first-child:nth-last-child(5) {
+    width: 36%;
+}
+
 /* the last column ends with the lines and the link above */
 .fwcs-allsites__table th:last-child,
 .fwcs-allsites__table td:last-child {
@@ -686,9 +692,10 @@ div.dataTable.fwcs-findings:not(.isComparing) table.dataTable tr > th:nth-child(
     min-height: 36px;
 }
 
-/* little room (a three or four column dashboard, a phone; javascripts/findings.js sets the class below 360px of room, 460px
-   with the column of the change): a list of two lines, the website's name with its score on the right and a quiet line with
-   the campaign visits, the findings and the change under the name; no column headers, so every row has two lines in every language and nothing is cut off */
+/* little room (narrow dashboard columns, a phone; javascripts/findings.js sets the class below 500px of
+   room): a list of two lines, the website's name with its score on the right and a quiet line with the campaign visits, the
+   findings and the change under the name; no column headers, so every row has two lines in every language and nothing is
+   cut off */
 .fwcs-allsites.fwcs-allsites--narrow .fwcs-allsites__table .fwcs-allsites__delta,
 .fwcs-allsites.fwcs-allsites--narrow .fwcs-allsites__table .fwcs-allsites__visits,
 .fwcs-allsites.fwcs-allsites--narrow .fwcs-allsites__table .fwcs-allsites__findings,
@@ -1267,6 +1274,11 @@ div.dataTable.fwcs-findings:not(.isComparing) table.dataTable tr > th:nth-child(
     margin-left: 0;
 }
 
+/* with what was compared, above the table where the link was */
+.fwcs-allsites .fwcs-allsites__compared {
+    margin: 0 0 4px;
+}
+
 /* the line that opens the websites without campaign visits: the last row of the table, a quiet text button like the
    compare link */
 .fwcs-allsites .fwcs-allsites__more {
@@ -1787,6 +1799,12 @@ body:has(.fwcs-card:not(.fwcs-card--widget) .fwcs-idpattern--accepted-card) .fwc
     margin-right: -52px;
 }
 
+/* in the Suggestion column of a wide table it looks like a suggestion */
+.fwcs-findings table.dataTable td.column:nth-child(2) .fwcs-hint {
+    font-size: 13px;
+    color: var(--theme-color-text, #212121);
+}
+
 /* what to do where a row has no button: right after the problem and in its size, so both fit in one line, in the text colour
    of a suggestion */
 .fwcs-findings .fwcs-kindline--advice .fwcs-fix-inline,
@@ -1870,8 +1888,8 @@ body:has(.fwcs-card:not(.fwcs-card--widget) .fwcs-idpattern--accepted-card) .fwc
     overflow-wrap: anywhere;
 }
 
-/* no filter chips where all findings stand below them anyway: the first one moves up */
-.fwcs-findings.fwcs-findings--tight.fwcs-findings--complete .fwcs-filter {
+/* little room: no filter chips where all findings stand below them anyway, the first one moves up */
+.fwcs-findings.fwcs-findings--narrow.fwcs-findings--complete .fwcs-filter {
     display: none;
 }
 

@@ -66,19 +66,18 @@
 /*
  * A findings table narrower than 600 px on a wide screen (a dashboard widget) gets the phone layout too: the class
  * fwcs-findings--narrow from the table's own width (stylesheets/campaignscore.css). The same for All websites: with less
- * than 360 px of room for its table (460 px with the column of the change; a dashboard column, a phone) the class
- * fwcs-allsites--narrow makes it a list of two lines, with the campaign visits, the findings and the change under the
- * website's name. Narrower than 240 px (four columns at
- * 1024 px) the score widget shows its largest finding only (fwcs-card--narrow) and the findings table saves room so the
- * points stay in view (fwcs-findings--tight). From 740 px on its suggestion column keeps room for longer names
- * (fwcs-findings--wide). Container queries would do this in CSS, but Matomo 5's LESS compiler stops at them.
+ * than 500 px of room for its table (a dashboard column, a phone) the class fwcs-allsites--narrow makes it a list of two
+ * lines, with the campaign visits, the findings and the change under the website's name; up to 570 px the names get more
+ * of the room in the compared table (fwcs-allsites--snug). Narrower than 240 px (four columns at 1024 px) the score widget
+ * shows its largest finding only (fwcs-card--narrow) and the findings table saves room so the points stay in view
+ * (fwcs-findings--tight). From 740 px on its suggestion column keeps room for longer names (fwcs-findings--wide). Container queries would do this in CSS, but Matomo 5's LESS compiler stops at them.
  */
 (function () {
     'use strict';
 
     var NARROW = 600;
-    var NARROW_SITES = 360;
-    var NARROW_SITES_COMPARED = 460;
+    var NARROW_SITES = 500;
+    var SNUG_SITES = 570;
     var TIGHT = 240;
     var WIDE = 740;
     var observer = typeof window.ResizeObserver === 'function' ? new window.ResizeObserver(function (entries) {
@@ -93,8 +92,9 @@
             var style = window.getComputedStyle(element);
             var room = element.clientWidth - parseFloat(style.paddingLeft || '0') - parseFloat(style.paddingRight || '0');
             if (room > 0) {
-                // compared with the previous period the table has a column more
-                element.classList.toggle('fwcs-allsites--narrow', room < (element.querySelector('.fwcs-allsites__delta') ? NARROW_SITES_COMPARED : NARROW_SITES));
+                // the same with and without the column of the change, so the click that compares does not change the layout
+                element.classList.toggle('fwcs-allsites--narrow', room < NARROW_SITES);
+                element.classList.toggle('fwcs-allsites--snug', room >= NARROW_SITES && room < SNUG_SITES);
                 // the small line under a website's name takes the whole width of the table; 1px less, because clientWidth is a
                 // rounded number and the line must not reach past the table
                 element.style.setProperty('--fwcs-room', (Math.floor(room) - 1) + 'px');
@@ -113,7 +113,12 @@
         element.classList.toggle('fwcs-findings--narrow', width < NARROW);
         element.classList.toggle('fwcs-findings--tight', width < TIGHT);
         element.classList.toggle('fwcs-findings--wide', width >= WIDE);
-        element.classList.toggle('fwcs-findings--complete', showsAll(element));
+        // the filter goes where it has nothing to do, but once it is in use (after a click on "All") it stays until the table
+        // loads again, so the rows do not jump up later
+        if (usesFilter(element)) {
+            element.setAttribute('data-fwcs-filter-used', '1');
+        }
+        element.classList.toggle('fwcs-findings--complete', showsAll(element) && !element.hasAttribute('data-fwcs-filter-used'));
     }
 
     // every finding of the period on this page of the table, without a filter or a search: nothing to narrow down
@@ -121,6 +126,11 @@
         var chips = table.querySelector('.fwcs-filter[data-fwcs-total]');
         return !!chips && !!chips.querySelector('.fwcs-filter__chip.is-active[data-fwcs-type=""]')
             && table.querySelectorAll('table.dataTable tbody > tr:not(.subDataTableContainer)').length === parseInt(chips.getAttribute('data-fwcs-total'), 10);
+    }
+
+    function usesFilter(table) {
+        var chips = table.querySelector('.fwcs-filter');
+        return !!chips && chips.contains(document.activeElement);
     }
 
     var WATCHED = '.fwcs-findings, .fwcs-allsites, .fwcs-card--widget';

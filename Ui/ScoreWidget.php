@@ -415,7 +415,7 @@ final class ScoreWidget
      * of a week is a range with a dash), the month ("November 2026"), the year; in one piece where the text wraps (no-break
      * spaces). Null where Matomo cannot build the period.
      */
-    private static function periodDate(string $period, string $date): ?string
+    public static function periodDate(string $period, string $date): ?string
     {
         try {
             $start = Period\Factory::build($period, Date::factory($date))->getDateStart();
