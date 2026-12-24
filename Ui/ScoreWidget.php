@@ -164,6 +164,19 @@ final class ScoreWidget
         $view->sparklineHeight = ScoreCard::SPARK_HEIGHT;
         // an embedded widget (Widgetize, disableLink=1) links nowhere into Matomo
         $view->reportUrl = $embedded ? '' : self::reportUrl($idSite, $period, $date, $params['segment']);
+        // what is new where the score changed, as a link to these findings: on this page (javascripts/findings.js), else on the
+        // report page, whose address carries the filter to the findings table
+        $newFindings = ScoreCard::newFindings($card, $all, static function (string $key, ...$args): string {
+            return Piwik::translate($key, $args);
+        }, static function ($number) use ($formatter): string {
+            return (string) $formatter->formatNumber($number);
+        }, static function ($number, int $decimals) use ($formatter): string {
+            return (string) $formatter->formatNumber($number, 1, $decimals);
+        });
+        if ($newFindings !== null) {
+            $newFindings['url'] = $view->reportUrl === '' ? '' : $view->reportUrl . ($newFindings['type'] !== '' ? '&findingType=' . $newFindings['type'] : '');
+        }
+        $view->newFindings = $newFindings;
         // teams that name campaigns by ID and the values marked as correct: computed before the guide
         $view->idHint = $idUi['hint'];
         $view->idQuestion = $idUi['card'];

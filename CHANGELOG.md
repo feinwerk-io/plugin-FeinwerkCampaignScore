@@ -1,5 +1,17 @@
 # Changelog
 
+## 5.48.0
+
+- Score card and score widget: where the score changed, a line says what is new, for example "5 new findings cost 13.2 points". The link leads straight to these findings, also from a dashboard, and a new filter "New" stands above the table.
+- API `getFindings`: `findingType=new` returns the findings that were not there in the previous period, whatever their type.
+- Findings in wide tables: the column "Value" shows only the spellings to change; the clean one stands in the column "Suggestion", with its tick and its visits.
+- Long campaign names break after an underscore instead of within a word.
+- A campaign name selected in the findings is copied without the mark "new" before it.
+- Findings no longer say "still arriving" in every row: only values last seen some days ago, or not arriving any more, carry a note.
+- All websites: with up to ten websites and few campaign names the table shows the change to the previous period without a click. With more of them, with a segment, or where Matomo archives reports when they are viewed, the link stays.
+- All websites compared with the previous period: in narrow columns a website without an earlier score says so.
+- A search in the findings without a hit says "No matches."
+
 ## 5.47.0
 
 - All websites: the comparison says with what ("Compared with October 2026"), and it says so when there is nothing to compare. In the table, a website that had no score in the previous period shows "-".

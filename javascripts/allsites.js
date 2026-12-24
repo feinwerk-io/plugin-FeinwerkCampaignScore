@@ -53,6 +53,11 @@
             // the keyboard focus moves to the new table instead of the start of the page; after a mouse click without
             // Matomo's frame (it marks every focus)
             $table.attr('tabindex', '-1');
+            // named by what it is compared with, which a screen reader then says
+            var note = $table.find('.fwcs-allsites__compared').text();
+            if (note) {
+                $table.attr({role: 'region', 'aria-label': note});
+            }
             $table.toggleClass('fwcs-allsites--quiet-focus', byPointer);
             $table.trigger('focus');
         }

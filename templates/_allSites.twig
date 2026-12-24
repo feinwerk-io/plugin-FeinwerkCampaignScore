@@ -1,12 +1,12 @@
 {# The score of every website the user can view (Widgets/GetAllSites.php). Website names are escaped by Twig. #}
 {% macro siteRow(site, compare) %}
     {# compared with the previous period: the change in a column of its own, so the scores stay in line ("-" where the website
-       had no score then), and with little room in the quiet line under the name #}
+       had no score then), and with little room in the quiet line under the name, in words #}
     {% set changed = compare and site.change is not same as('') %}
     <tr>
         {# little room (javascripts/findings.js): a list of two lines, the campaign visits and the findings as a quiet line
            under the name instead of their columns #}
-        <td><a href="{{ site.url }}">{{ site.name|rawSafeDecoded }}</a>{% if site.campaignVisits|default(0) > 0 %}<span class="fwcs-allsites__visits-line fwcs-parts"><span>{{ (site.campaignVisits == 1 ? 'FeinwerkCampaignScore_AllSitesVisitsLineOne' : 'FeinwerkCampaignScore_AllSitesVisitsLine')|translate(site.visits) }} </span><span>{{ (site.findingsCount|default(0) == 1 ? 'FeinwerkCampaignScore_AllSitesFindingsLineOne' : 'FeinwerkCampaignScore_AllSitesFindingsLine')|translate(site.findings) }}{{ changed ? ' ' }}</span>{% if changed %}<span class="fwcs-allsites__change"><span class="fwcs-card__delta--{{ site.changeDirection }}">{{ site.changeText }}</span></span>{% endif %}</span>{% endif %}</td>
+        <td><a href="{{ site.url }}">{{ site.name|rawSafeDecoded }}</a>{% if site.campaignVisits|default(0) > 0 %}<span class="fwcs-allsites__visits-line fwcs-parts"><span>{{ (site.campaignVisits == 1 ? 'FeinwerkCampaignScore_AllSitesVisitsLineOne' : 'FeinwerkCampaignScore_AllSitesVisitsLine')|translate(site.visits) }} </span><span>{{ (site.findingsCount|default(0) == 1 ? 'FeinwerkCampaignScore_AllSitesFindingsLineOne' : 'FeinwerkCampaignScore_AllSitesFindingsLine')|translate(site.findings) }}{{ compare and site.score ? ' ' }}</span>{% if compare and site.score %}<span class="fwcs-allsites__change">{% if changed %}<span class="fwcs-card__delta--{{ site.changeDirection }}">{{ site.changeText }}</span>{% else %}{{ 'FeinwerkCampaignScore_AllSitesNoEarlierScore'|translate }}{% endif %}</span>{% endif %}</span>{% endif %}</td>
         <td class="fwcs-allsites__num">{% if site.score %}<span class="fwcs-card__score--{{ site.level }}">{{ site.score }}</span>{% endif %}</td>
         {% if compare %}<td class="fwcs-allsites__num fwcs-allsites__delta">{% if changed %}<span class="fwcs-card__delta--{{ site.changeDirection }}">{{ site.change }}</span>{% elseif site.score %}-{% endif %}</td>{% endif %}
 
@@ -42,7 +42,7 @@
                         data-loading="{{ 'General_LoadingData'|translate }}" data-error="{{ 'FeinwerkCampaignScore_ErrorLoading'|translate }}">{{ 'FeinwerkCampaignScore_AllSitesCompare'|translate }}</button>
             </div>
         {% endif %}
-        {# after the click, in the place of the link: compared with what #}
+        {# in the place of the link: compared with what #}
         {% if comparedNote|default %}<div class="fwcs-card__meta fwcs-allsites__compared">{{ comparedNote }}</div>{% endif %}
         <div class="fwcs-allsites__scroll">
         <table class="fwcs-allsites__table{% if sites|default is empty %} fwcs-allsites__table--none{% endif %}">

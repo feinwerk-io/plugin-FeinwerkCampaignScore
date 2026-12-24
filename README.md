@@ -20,7 +20,7 @@ gives you the share of campaign visits with clean values, for any website, perio
   spellings together, what is new since the previous period, and the matching visits in the visitor log with one click.
 - **Your rules per website:** values marked as correct, usual mediums (one click adds an unusual one), the separator and
   an optional pattern for campaign names.
-- **All websites at once:** the score of every website in one table, compared with the previous period on request, a
+- **All websites at once:** the score of every website in one table, compared with the previous period, a
   correction list as CSV and your clean values as a naming convention file.
 - **More fields with Marketing Campaigns Reporting:** with this free plugin, Campaign Score also checks source, medium,
   content, group and placement.
@@ -79,7 +79,8 @@ Next to the score you see a verdict (good, needs work, poor), how it changed com
 points compared to the previous period"), a small line with the score of the last eight periods and, with Marketing
 Campaigns Reporting, a bar for campaign name, source and medium that shows where the points are lost. The card also
 counts the findings fixed since the previous period: those whose values have no visits any more while the clean
-spelling is in use. Without the bars per field, the card names the next step: what fixing the top 3 findings brings,
+spelling is in use. Where the score changed, a link says how many findings are new and what they cost ("5 new findings
+cost 13.2 points") and shows only these. Without the bars per field, the card names the next step: what fixing the top 3 findings brings,
 with a button that leads to them. Where none of the values that cost points in the period shown has arrived in the
 last 7 days, for example in a past month, the card and the dashboard widget say so. The findings follow the score card; below them,
 **Campaign Score over time** shows the score as a graph. *Send me the
@@ -88,8 +89,8 @@ by 5 points or more, the email opens with that news and marks the new findings. 
 that cost points and whose value still arrives or may still arrive, for example "2 of 5 that cost points" ("0 of 5":
 none of these findings arrives any more); it is missing on a website without campaign visits in the last 7 days.
 
-**Did the correction work?** Each finding about a campaign name, source or medium says whether its value still arrives:
-"still arriving" (seen today or yesterday), "last seen Nov 16, 2026", "not since Nov 9, 2026" (not in the last seven
+**Did the correction work?** A finding about a campaign name, source or medium says when its value was last seen, unless
+that was today or yesterday: "last seen Nov 16, 2026", "not since Nov 9, 2026" (not in the last seven
 days) or "no longer arriving" (not in the last 14 days). So a corrected link shows within days, while the finding keeps
 its points until its period ends. A finding whose value was not seen for seven days moves below those that still cost
 points. The answer comes from Matomo's daily reports of all visits, whatever period or segment you look at. Where they
@@ -100,11 +101,12 @@ row per day.
 **The findings** list every problem with the score points it costs, the most first: fix the top ones first. A visit
 with two problems counts half for each. Together the points make up what the score misses, apart from rounding and from
 the visits whose values Matomo's reports do not name (rows grouped as "Others", or a source or medium that cannot be
-told apart). Several spellings of a value show as small labels with their visits, the clean spelling marked. Under each
+told apart). Several spellings of a value show as small labels with their visits; the clean spelling has a tick and stands in the column
+"Suggestion", in narrow tables beside the others. Under each
 value you see where it occurs (campaign name, source and medium; a row with one value leaves out its own field, and several spellings of a campaign
 name leave out the name where all of them share one source and medium; where only the spellings to change
 do, it says "Other spellings in"), and findings that were not there in the previous
-period are marked "new". The labels above the table filter the findings by type; narrow tables show
+period are marked "new". The labels above the table filter the findings by type or show only the new ones; narrow tables show
 them only while not all findings are in view. A
 suggestion is always a clean value; where the value is in use in a clean spelling already, it is that one. A spelling you
 marked as correct counts as clean: the other spellings get it as their suggestion, unless a clean one in use has as many
@@ -169,7 +171,9 @@ with access to more than one website also get **Campaign Score of all websites**
 visits and findings of every website for the selected day, week, month or year, at the end of the report page and as a
 dashboard widget. With more than ten websites it loads on a click, with more than 100 it shows the 100 websites with
 the most visits. Websites without campaign visits in the period are folded into one line at the end of the table that
-opens them; *Compare with the previous period* sits above the table.
+opens them. With up to ten websites, and up to 1,000 campaign names in the previous period together, the table shows the
+change to that period at once. Otherwise, and with a segment or where Matomo archives reports when they are viewed,
+*Compare with the previous period* sits above the table.
 
 **Alerts and email reports:** *Campaign Score over time* is a regular Matomo report, so you can add it to scheduled
 email reports, and, where the plugin Custom Alerts is installed, create an alert when the Campaign Score falls below a
@@ -295,7 +299,8 @@ switch the aliases off.
   mark as correct with `acceptValues`, the `typos` among them), `counted_together` (with Feinwerk Campaign Manager 5.7.0 or newer: the campaign
   under which someone there put all these spellings together), `can_count_together` (1 for users with write access where
   spellings that differ only in spaces, hyphens, underscores or dots or in one letter can still be put together there: its
-  `getQualityIssues` suggests the campaign, `addCampaignSpellings` adds the others) and `segment`. `findingType` filters by type (comma separated; `similar`: every row with `typos`). A comparison of
+  `getQualityIssues` suggests the campaign, `addCampaignSpellings` adds the others) and `segment`. `findingType` filters by type (comma separated; `similar`: every row with `typos`; `new`: every row that was not there in the
+  previous period, whatever its type; none where that period had no campaign visits that could be checked). A comparison of
   periods or segments (`compare=1`) is ignored: the findings of the period requested only.
 - `FeinwerkCampaignScore.getCorrections`: one row per value to fix with field, type, visits and suggestion.
 - `FeinwerkCampaignScore.getConvention`: the clean values as a starting convention (format

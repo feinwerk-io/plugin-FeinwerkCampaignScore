@@ -33,6 +33,12 @@ final class Finding
         self::PATTERN, self::NUMERIC, self::SIMILAR,
     ];
 
+    /** no type: the findings that were not there in the previous period, for the filter findingType */
+    public const FILTER_NEW = 'new';
+
+    /** what findingType can ask for: the types, and the new findings whatever their type */
+    public const FILTERS = [...self::TYPES, self::FILTER_NEW];
+
     /** types whose values count as not clean in the score (a typo hint is only a hint) */
     public const SCORED = [
         self::VARIANTS, self::ALIAS, self::UNUSUAL_MEDIUM, self::FORMAT, self::SEPARATOR, self::PATTERN, self::NUMERIC,

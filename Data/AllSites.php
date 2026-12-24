@@ -24,6 +24,8 @@ final class AllSites
     public const NAME_BUDGET = 2000;
     /** up to this many websites the table loads with the page, above it only on a click */
     public const LOAD_WITH_PAGE_UP_TO = 10;
+    /** up to this many campaign names of the previous period, of all websites together, its scores are read with every page view */
+    public const COMPARE_AT_ONCE_UP_TO = 1000;
     /** how long a computed table is kept (seconds) */
     public const CACHE_SECONDS = 900;
 
@@ -95,6 +97,14 @@ final class AllSites
             $batches[] = $batch;
         }
         return $batches;
+    }
+
+    /**
+     * Whether the scores of the previous period are read with every page view: where its campaign names are known and few. Pure.
+     */
+    public static function comparesAtOnce(?int $namesBefore): bool
+    {
+        return $namesBefore !== null && $namesBefore <= self::COMPARE_AT_ONCE_UP_TO;
     }
 
     /**
