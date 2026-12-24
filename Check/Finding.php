@@ -51,6 +51,7 @@ final class Finding
      * @param int|null $conversions the conversions behind its visits, null for a missing value
      * @param int|null $conversionsTogether those of all its values: for a typo hint also those of the more visited value
      * @param list<Finding> $typoHints the typo hints on one of its values that stand in its row (withTypoHints())
+     * @param bool $onePlace several spellings of a campaign name, all of them in one and the same source and medium only
      */
     public function __construct(
         public readonly string $type,
@@ -64,7 +65,8 @@ final class Finding
         public readonly string $group = '',
         public readonly ?int $conversions = null,
         public readonly ?int $conversionsTogether = null,
-        public readonly array $typoHints = []
+        public readonly array $typoHints = [],
+        public readonly bool $onePlace = false
     ) {
     }
 
@@ -183,21 +185,21 @@ final class Finding
             $conversions = $conversions === null ? null : $conversions + (int) $hint->conversions;
             $together = $together === null ? null : $together + (int) $hint->conversions;
         }
-        return new self($this->type, $this->field, $values, $visits, $this->suggestion, $this->contexts, $isNew, $this->scoreGain, $this->group, $conversions, $together, array_merge($this->typoHints, $hints));
+        return new self($this->type, $this->field, $values, $visits, $this->suggestion, $this->contexts, $isNew, $this->scoreGain, $this->group, $conversions, $together, array_merge($this->typoHints, $hints), $this->onePlace);
     }
 
     /** The same finding with another suggestion (FieldChecker: the spelling of that value that is in use already). */
     public function withSuggestion(?string $suggestion): self
     {
-        return new self($this->type, $this->field, $this->values, $this->visits, $suggestion, $this->contexts, $this->isNew, $this->scoreGain, $this->group, $this->conversions, $this->conversionsTogether, $this->typoHints);
+        return new self($this->type, $this->field, $this->values, $this->visits, $suggestion, $this->contexts, $this->isNew, $this->scoreGain, $this->group, $this->conversions, $this->conversionsTogether, $this->typoHints, $this->onePlace);
     }
 
     /**
      * @param list<array{name: ?string, source: ?string, medium: ?string, visits: int}> $contexts
      */
-    public function with(array $contexts, bool $isNew, float $scoreGain = 0.0, ?int $conversions = null, ?int $conversionsTogether = null): self
+    public function with(array $contexts, bool $isNew, float $scoreGain = 0.0, ?int $conversions = null, ?int $conversionsTogether = null, bool $onePlace = false): self
     {
-        return new self($this->type, $this->field, $this->values, $this->visits, $this->suggestion, $contexts, $isNew, $scoreGain, $this->group, $conversions, $conversionsTogether, $this->typoHints);
+        return new self($this->type, $this->field, $this->values, $this->visits, $this->suggestion, $contexts, $isNew, $scoreGain, $this->group, $conversions, $conversionsTogether, $this->typoHints, $onePlace);
     }
 
     /**

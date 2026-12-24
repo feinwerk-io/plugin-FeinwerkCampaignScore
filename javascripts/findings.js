@@ -66,8 +66,9 @@
 /*
  * A findings table narrower than 600 px on a wide screen (a dashboard widget) gets the phone layout too: the class
  * fwcs-findings--narrow from the table's own width (stylesheets/campaignscore.css). The same for All websites: with less
- * than 360 px of room for its table (a dashboard column, a phone) the class fwcs-allsites--narrow makes it a list of two
- * lines, with the campaign visits and the findings under the website's name. Narrower than 240 px (four columns at
+ * than 360 px of room for its table (460 px with the column of the change; a dashboard column, a phone) the class
+ * fwcs-allsites--narrow makes it a list of two lines, with the campaign visits, the findings and the change under the
+ * website's name. Narrower than 240 px (four columns at
  * 1024 px) the score widget shows its largest finding only (fwcs-card--narrow) and the findings table saves room so the
  * points stay in view (fwcs-findings--tight). From 740 px on its suggestion column keeps room for longer names
  * (fwcs-findings--wide). Container queries would do this in CSS, but Matomo 5's LESS compiler stops at them.
@@ -77,6 +78,7 @@
 
     var NARROW = 600;
     var NARROW_SITES = 360;
+    var NARROW_SITES_COMPARED = 460;
     var TIGHT = 240;
     var WIDE = 740;
     var observer = typeof window.ResizeObserver === 'function' ? new window.ResizeObserver(function (entries) {
@@ -91,7 +93,8 @@
             var style = window.getComputedStyle(element);
             var room = element.clientWidth - parseFloat(style.paddingLeft || '0') - parseFloat(style.paddingRight || '0');
             if (room > 0) {
-                element.classList.toggle('fwcs-allsites--narrow', room < NARROW_SITES);
+                // compared with the previous period the table has a column more
+                element.classList.toggle('fwcs-allsites--narrow', room < (element.querySelector('.fwcs-allsites__delta') ? NARROW_SITES_COMPARED : NARROW_SITES));
                 // the small line under a website's name takes the whole width of the table; 1px less, because clientWidth is a
                 // rounded number and the line must not reach past the table
                 element.style.setProperty('--fwcs-room', (Math.floor(room) - 1) + 'px');

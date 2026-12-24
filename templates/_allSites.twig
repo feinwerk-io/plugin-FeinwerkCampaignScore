@@ -1,10 +1,15 @@
 {# The score of every website the user can view (Widgets/GetAllSites.php). Website names are escaped by Twig. #}
 {% macro siteRow(site, compare) %}
+    {# compared with the previous period: the change in a column of its own, so the scores stay in line, and with little room
+       in the quiet line under the name #}
+    {% set changed = compare and site.change is not same as('') %}
     <tr>
         {# little room (javascripts/findings.js): a list of two lines, the campaign visits and the findings as a quiet line
            under the name instead of their columns #}
-        <td><a href="{{ site.url }}">{{ site.name|rawSafeDecoded }}</a>{% if site.campaignVisits|default(0) > 0 %}<span class="fwcs-allsites__visits-line fwcs-parts"><span>{{ (site.campaignVisits == 1 ? 'FeinwerkCampaignScore_AllSitesVisitsLineOne' : 'FeinwerkCampaignScore_AllSitesVisitsLine')|translate(site.visits) }} </span><span>{{ (site.findingsCount|default(0) == 1 ? 'FeinwerkCampaignScore_AllSitesFindingsLineOne' : 'FeinwerkCampaignScore_AllSitesFindingsLine')|translate(site.findings) }}</span></span>{% endif %}</td>
-        <td class="fwcs-allsites__num">{% if site.score %}<span class="fwcs-card__score--{{ site.level }}">{{ site.score }}</span>{% endif %}{% if compare and site.change is not same as('') %} <span class="fwcs-allsites__change fwcs-card__delta--{{ site.changeDirection }}" title="{{ 'FeinwerkCampaignScore_ColumnChange'|translate }}">{{ site.change }}</span>{% endif %}</td>
+        <td><a href="{{ site.url }}">{{ site.name|rawSafeDecoded }}</a>{% if site.campaignVisits|default(0) > 0 %}<span class="fwcs-allsites__visits-line fwcs-parts"><span>{{ (site.campaignVisits == 1 ? 'FeinwerkCampaignScore_AllSitesVisitsLineOne' : 'FeinwerkCampaignScore_AllSitesVisitsLine')|translate(site.visits) }} </span><span>{{ (site.findingsCount|default(0) == 1 ? 'FeinwerkCampaignScore_AllSitesFindingsLineOne' : 'FeinwerkCampaignScore_AllSitesFindingsLine')|translate(site.findings) }}{{ changed ? ' ' }}</span>{% if changed %}<span class="fwcs-allsites__change"><span class="fwcs-card__delta--{{ site.changeDirection }}">{{ site.changeText }}</span></span>{% endif %}</span>{% endif %}</td>
+        <td class="fwcs-allsites__num">{% if site.score %}<span class="fwcs-card__score--{{ site.level }}">{{ site.score }}</span>{% endif %}</td>
+        {% if compare %}<td class="fwcs-allsites__num fwcs-allsites__delta">{% if changed %}<span class="fwcs-card__delta--{{ site.changeDirection }}">{{ site.change }}</span>{% endif %}</td>{% endif %}
+
         <td class="fwcs-allsites__num fwcs-allsites__visits">{{ site.visits }}</td>
         <td class="fwcs-allsites__num fwcs-allsites__findings">{{ site.findings }}</td>
     </tr>
@@ -43,6 +48,8 @@
                 <tr>
                     <th>{{ 'FeinwerkCampaignScore_ColumnWebsite'|translate }}</th>
                     <th class="fwcs-allsites__num">{{ 'FeinwerkCampaignScore_ScoreMetric'|translate }}</th>
+                    {% if compare|default %}<th class="fwcs-allsites__num fwcs-allsites__delta">{{ 'FeinwerkCampaignScore_ColumnChange'|translate }}</th>{% endif %}
+
                     <th class="fwcs-allsites__num fwcs-allsites__visits">{{ 'FeinwerkCampaignScore_ColumnCampaignVisits'|translate }}</th>
                     <th class="fwcs-allsites__num fwcs-allsites__findings">{{ 'FeinwerkCampaignScore_ColumnFindings'|translate }}</th>
                 </tr>
@@ -53,7 +60,7 @@
                     {# the line that opens the websites without campaign visits: the last row, they open below it, so it
                        stays where it was clicked (javascripts/allsites.js) #}
                     <tr class="fwcs-allsites__fold">
-                        <td colspan="4"><button type="button" class="fwcs-allsites__more" aria-expanded="false" aria-controls="{{ emptyId }}"
+                        <td colspan="{{ compare|default ? 5 : 4 }}"><button type="button" class="fwcs-allsites__more" aria-expanded="false" aria-controls="{{ emptyId }}"
                                 data-show="{{ showEmpty }}" data-hide="{{ hideEmpty }}">{{ showEmpty }}</button></td>
                     </tr>
                 {% endif %}

@@ -329,6 +329,9 @@ class GetFindings extends Report
                     if ($inlineFix !== '') {
                         $row->setMetadata('html_column_suggestion_prefix', $inlineFix);
                     }
+                    if (self::isAdvice($inlineFix)) {
+                        $inlineFix = $suggestionLabel . '<span aria-hidden="true">&rarr;</span>&nbsp;' . $inlineFix;
+                    }
                 }
                 $prefix = '';
                 if ($row->getMetadata('new')) {
@@ -400,8 +403,7 @@ class GetFindings extends Report
                         . htmlspecialchars(Piwik::translate('FeinwerkCampaignScore_ContextLabel', [FindingTexts::contexts(
                             $contexts,
                             $translate,
-                            // a row of one value shows it already; several spellings keep it, to tell them apart
-                            is_array($values) && count($values) > 1 ? null : (string) $row->getMetadata('field')
+                            FindingTexts::ownField((string) $row->getMetadata('field'), is_array($values) && count($values) > 1, (bool) $row->getMetadata('one_place'))
                         )]), ENT_QUOTES)
                         . '</span>';
                 }
@@ -493,10 +495,17 @@ class GetFindings extends Report
         $actions = $actions === '' ? '' : '<span class="fwcs-context fwcs-context--narrow fwcs-actions">' . $actions . '</span>';
         $more = $more === '' ? '' : '<span class="fwcs-context fwcs-context--narrow fwcs-kindmore">' . $more . '</span>';
         // campaign values in the buttons are escaped: only a hint of the plugin starts like this
-        $hint = !$hasSuggestion && strpos($fix, '<span class="fwcs-hint') !== false;
-        $line = '<span class="fwcs-kindline">' . $kind . ($hasSuggestion || $hint ? '' : $fix) . $actions . $more . '</span>';
+        $advice = !$hasSuggestion && self::isAdvice($fix);
+        $hint = !$hasSuggestion && !$advice && strpos($fix, '<span class="fwcs-hint') !== false;
+        $line = '<span class="fwcs-kindline' . ($advice ? ' fwcs-kindline--advice' : '') . '">' . $kind . ($hasSuggestion || $hint ? '' : $fix) . $actions . $more . '</span>';
 
         return ($hasSuggestion ? $fix : '') . $line . $notes . ($hint ? $fix : '');
+    }
+
+    /** Whether a row's fix is the advice what to do alone, without a button (a hint with its button stands on lines of its own). */
+    private static function isAdvice(string $fix): bool
+    {
+        return strpos($fix, '<span class="fwcs-hint">') !== false;
     }
 
     /** The edit form of the website in Matomo's website management; '' without a website. Pure. */
