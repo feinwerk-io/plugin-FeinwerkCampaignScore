@@ -125,7 +125,7 @@
                     <li{% if shortens and not loop.first %} class="fwcs-card__if-wide"{% endif %}>
                         <span class="fwcs-card__value">{{ problem.value|rawSafeDecoded }}</span>
                         <span class="fwcs-card__visits fwcs-card__points{% if pointsOne and loop.first %} fwcs-card__if-wide{% endif %}" title="{{ 'FeinwerkCampaignScore_ColumnScoreGain'|translate }}">{{ problem.points ?: '-' }}</span>
-                        <span class="fwcs-card__problem">{{ problem.problem }} ({{ problem.field }}){% if problem.suggestion %} <span aria-hidden="true">&rarr;</span>&nbsp;<span class="fwcs-card__suggestion">{{ problem.suggestion|rawSafeDecoded }}</span>{% elseif problem.hint %} <span aria-hidden="true">&rarr;</span>&nbsp;<span class="fwcs-card__hint">{{ problem.hint }}</span>{% endif %}{% if problem.stopped|default %} <span class="fwcs-arrival fwcs-arrival--stopped"><span aria-hidden="true">&#10003;</span>&nbsp;{{ problem.stopped }}</span>{% endif %}</span>
+                        <span class="fwcs-card__problem">{{ problem.problem }}{% if problem.field %} ({{ problem.field }}){% endif %}{% if problem.suggestion %} <span aria-hidden="true">&rarr;</span>&nbsp;<span class="fwcs-card__suggestion">{{ problem.suggestion|rawSafeDecoded }}</span>{% elseif problem.hint %} <span aria-hidden="true">&rarr;</span>&nbsp;<span class="fwcs-card__hint">{{ problem.hint }}</span>{% endif %}{% if problem.stopped|default %} <span class="fwcs-arrival fwcs-arrival--stopped"><span aria-hidden="true">&#10003;</span>&nbsp;{{ problem.stopped }}</span>{% endif %}</span>
                     </li>
                 {% endfor %}
             </ul>

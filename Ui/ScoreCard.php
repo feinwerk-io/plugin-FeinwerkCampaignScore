@@ -100,7 +100,10 @@ final class ScoreCard
                 'points' => FindingTexts::points($gain, $formatOneDecimal),
                 // a possible typo in the row is named beside its value
                 'problem' => FindingTexts::type($type, $withList),
-                'field' => FindingTexts::field((string) ($finding['field'] ?? ''), $translate),
+                // '' where it goes without saying, as in the findings table
+                'field' => FindingTexts::saysField($type, (string) ($finding['field'] ?? ''))
+                    ? FindingTexts::field((string) ($finding['field'] ?? ''), $translate)
+                    : '',
                 'value' => FindingTexts::value($type, (string) ($finding['label'] ?? ''), (array) ($finding['values'] ?? []), $withList, $formatNumber, $finding['typos'] ?? null, $typoState),
                 // the fix right in the widget; '' where none can be given
                 'suggestion' => (string) ($finding['suggestion'] ?? ''),

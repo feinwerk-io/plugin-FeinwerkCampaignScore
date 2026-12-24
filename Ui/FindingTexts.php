@@ -333,7 +333,43 @@ final class FindingTexts
             : self::arrival(Finding::SIMILAR, $state, $lastSeen, $translate);
     }
 
-    /** arrival() for the small line under a value, after its problem and field: a tick where the value stopped arriving. */
+    /**
+     * Whether a finding on the screen names its field: not the campaign name, which goes without saying, almost every finding
+     * is about it, and not where the problem names it already ("Unusual medium", "Source alias"). Always for a missing value,
+     * which shows no value to go by.
+     *
+     * @param string $fieldKey a key of FIELDS, such as name or source
+     */
+    public static function saysField(string $type, string $fieldKey): bool
+    {
+        return $type === Finding::INCOMPLETE
+            || ($fieldKey !== 'name' && $type !== Finding::UNUSUAL_MEDIUM && $type !== Finding::ALIAS);
+    }
+
+    /**
+     * The small line under a value as HTML: its problem, the field, whether it still arrives, what its spellings brought in
+     * together. The dot between two parts comes from the stylesheet (.fwcs-parts), only between parts on the same line. Every
+     * part ends with a space, so copied text keeps its words apart; it stands inside the element, because Matomo's table cells
+     * drop white space between two tags.
+     *
+     * The field only where it says something (saysField()).
+     *
+     * @param string $problem the type of the finding as text
+     * @param string $fieldKey a key of FIELDS, such as name or source
+     * @param string $field the field as text
+     * @param string ...$more parts as HTML (arrivalHtml(), togetherHtml()), '' for none
+     */
+    public static function kindHtml(string $type, string $problem, string $fieldKey, string $field, string ...$more): string
+    {
+        $parts = '<span>' . htmlspecialchars($problem, ENT_QUOTES, 'UTF-8') . ' </span>';
+        if (self::saysField($type, $fieldKey)) {
+            $parts .= '<span>' . htmlspecialchars($field, ENT_QUOTES, 'UTF-8') . ' </span>';
+        }
+
+        return '<span class="fwcs-context fwcs-context--kind fwcs-parts">' . $parts . implode('', $more) . '</span>';
+    }
+
+    /** arrival() as a part of kindHtml(): a tick where the value stopped arriving. */
     public static function arrivalHtml(string $type, string $state, string $lastSeen, callable $translate): string
     {
         $text = self::arrival($type, $state, $lastSeen, $translate);
@@ -342,12 +378,9 @@ final class FindingTexts
         }
         $stopped = Arrival::hasStopped($state);
 
-        // the dot stays at the end of a line, never at the start of the next; in a narrow table, where the state gets a
-        // line of its own, it goes (stylesheets). Its space stands inside its element: Matomo's table cells drop white
-        // space between two tags
-        return ($stopped ? '<span class="fwcs-arrival__dot">&nbsp;· </span>' : "\u{00A0}" . '· ') . '<span class="fwcs-arrival' . ($stopped ? ' fwcs-arrival--stopped' : '') . '" title="'
+        return '<span class="fwcs-arrival' . ($stopped ? ' fwcs-arrival--stopped' : '') . '" title="'
             . htmlspecialchars($translate('FeinwerkCampaignScore_ArrivalTitle', [Arrival::DAYS]), ENT_QUOTES, 'UTF-8') . '">'
-            . ($stopped ? '<span aria-hidden="true">&#10003;</span>&nbsp;' : '') . htmlspecialchars($text, ENT_QUOTES, 'UTF-8') . '</span>';
+            . ($stopped ? '<span aria-hidden="true">&#10003;</span>&nbsp;' : '') . htmlspecialchars($text, ENT_QUOTES, 'UTF-8') . ' </span>';
     }
 
     /** A day in the user's language, in one piece ("Nov 9, 2026"). */
@@ -381,14 +414,13 @@ final class FindingTexts
     }
 
     /**
-     * A text for the end of the small line under the value as HTML, such as what the campaign brought in all spellings
-     * (together()); in a narrow table a line of its own (stylesheets). '' without it. The dot stays at the end of a line,
-     * as in arrivalHtml().
+     * A text for the end of the small line under the value as a part of kindHtml(), such as what the campaign brought in all
+     * spellings (together()); in a narrow table a line of its own (stylesheets). '' without it.
      */
     public static function togetherHtml(string $together): string
     {
-        return $together === '' ? '' : '<span class="fwcs-together__dot">&nbsp;· </span><span class="fwcs-together">'
-            . htmlspecialchars($together, ENT_QUOTES, 'UTF-8') . '</span>';
+        return $together === '' ? '' : '<span class="fwcs-together">'
+            . htmlspecialchars($together, ENT_QUOTES, 'UTF-8') . ' </span>';
     }
 
     /**

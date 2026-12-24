@@ -342,18 +342,21 @@ class GetFindings extends Report
                 if ($prefix !== '') {
                     $row->setMetadata('html_label_prefix', $prefix);
                 }
-                $suffix = '<span class="fwcs-context fwcs-context--kind">'
-                    . htmlspecialchars((string) $row->getColumn('type') . ' · ' . (string) $row->getColumn('field'), ENT_QUOTES)
-                    . FindingTexts::arrivalHtml($type, (string) $row->getMetadata('arrival'), (string) $row->getMetadata('last_seen'), $translate)
-                    . FindingTexts::togetherHtml($typosToCheck)
+                $suffix = FindingTexts::kindHtml(
+                    $type,
+                    (string) $row->getColumn('type'),
+                    (string) $row->getMetadata('field'),
+                    (string) $row->getColumn('field'),
+                    FindingTexts::arrivalHtml($type, (string) $row->getMetadata('arrival'), (string) $row->getMetadata('last_seen'), $translate),
+                    FindingTexts::togetherHtml($typosToCheck),
                     // several spellings: what the campaign brought in all of them, which Matomo's report shows split
-                    . FindingTexts::togetherHtml(FindingTexts::together(
+                    FindingTexts::togetherHtml(FindingTexts::together(
                         is_array($values) ? $values : [],
                         (int) $row->getMetadata('conversions_together'),
                         $translate,
                         $formatNumber
                     ))
-                    . '</span>';
+                );
                 // and whether Campaign Manager counts them as one already
                 $campaign = (string) $row->getMetadata('counted_together');
                 $open = (bool) $row->getMetadata('can_count_together');

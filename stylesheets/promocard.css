@@ -198,7 +198,8 @@
     margin-right: -22px;
 }
 
-.fwpromo-card.fwpromo-card--tiny[data-fwpromo-ready] .fwpromo-card__body span {
+/* with the narrow class, too: older kit copies give a narrow card three lines, and may come later on the page */
+.fwpromo-card.fwpromo-card--narrow.fwpromo-card--tiny[data-fwpromo-ready] .fwpromo-card__body span {
     -webkit-line-clamp: 5;
 }
 

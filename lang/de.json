@@ -339,7 +339,7 @@
         "VerdictOk": "Verbesserungswürdig",
         "VerdictPoor": "Schwach",
         "TypeAlias": "Quellen-Alias",
-        "TypeFormat": "Schreibweise",
+        "TypeFormat": "Format",
         "TypeIncomplete": "Wert fehlt",
         "TypePattern": "Außerhalb des Musters",
         "TypeNumeric": "Nur Zahlen",
