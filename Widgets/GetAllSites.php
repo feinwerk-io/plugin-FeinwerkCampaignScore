@@ -203,8 +203,12 @@ class GetAllSites extends Widget
             'comparedNote' => $comparedNote,
             'isSorted' => self::isSorted($sites),
             'isSortable' => count($sites) > 1,
+            'isChoosable' => count($sites) >= self::CHOICE_FROM,
         ]);
     }
+
+    /** from how many websites on a narrow box offers a choice of the order above its list: fewer are read at a glance */
+    private const CHOICE_FROM = 4;
 
     /**
      * Whether the table may show the change to the previous period with every page view, without the click: with few websites,

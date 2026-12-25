@@ -3,9 +3,11 @@
    text (while the guide to Feinwerk Campaigns shows beside it only the correction list, templates/_scoreSplit.twig), in
    the dashboard widget the largest problems, a link to the report and the feedback line. Campaign values are
    stored HTML-encoded by Matomo: rawSafeDecoded decodes and escapes them once. #}
-{# a number of findings that opens the line with their names (javascripts/findings.js) #}
-{% macro namesButton(text, id) %}<button type="button" class="fwcs-names-btn" aria-expanded="false" aria-controls="{{ id }}">{{ text|rawSafeDecoded }}</button>{% endmacro %}
-{% macro names(names, id) %}<div class="fwcs-card__names fwcs-parts" id="{{ id }}" hidden>{% for name in names %}<span>{{ name|rawSafeDecoded }} </span>{% endfor %}</div>{% endmacro %}
+{# a number of findings that opens the names of these findings (javascripts/findings.js); its arrow says so
+   (stylesheets/campaignscore.css) #}
+{% macro namesButton(text, id) %}<button type="button" class="fwcs-names-btn" aria-expanded="false" aria-controls="{{ id }}"><span>{{ text|rawSafeDecoded }}</span></button>{% endmacro %}
+{# gone ones in one line, fixed ones each on its own with what it became: "winter_sale → winter-sale" #}
+{% macro names(names, id, areFixed) %}<div class="fwcs-card__names {{ areFixed ? 'fwcs-card__names--fixed' : 'fwcs-parts' }}" id="{{ id }}" hidden>{% for name in names %}<span>{{ name.value|rawSafeDecoded }}{% if name.clean %} <span aria-hidden="true">&rarr;</span>&nbsp;<span class="fwcs-card__suggestion">{{ name.clean|rawSafeDecoded }}</span>{% endif %}{% if name.field %} ({{ name.field }}){% endif %} </span>{% endfor %}</div>{% endmacro %}
 {% import _self as fwcsCard %}
 <div class="fwcs-card{% if asDashboardWidget %} fwcs-card--widget{% endif %}{% if not card.hasData %} fwcs-card--empty{% endif %}">
     {% if card.hasData %}
@@ -36,9 +38,9 @@
                 {# what caused this change, and the rest: "5 new findings -13 · 2 fixed +3 · the rest +1". A link shows these
                    findings (javascripts/findings.js) and marks those that cost more or less now; an embedded widget links
                    nowhere. Those that are fixed or gone are in no table: a click opens a line with their names below them #}
-                {% if cause|default %}<div class="fwcs-card__cause fwcs-parts">{% for part in cause.parts %}<span>{% if part.names|default is not empty %}{{ fwcsCard.namesButton(part.text, namesId ~ '-' ~ loop.index) }}{% elseif part.url|default %}<a class="fwcs-show-findings" href="{{ part.url }}" data-fwcs-type="{{ part.type }}"{% if part.rows|default %} data-fwcs-rows="{{ part.rows }}" data-fwcs-last="{{ part.last|default(0) }}"{% endif %} data-label="{{ 'FeinwerkCampaignScore_FindingsReport'|translate }}">{{ part.text|rawSafeDecoded }}</a>{% else %}{{ part.text|rawSafeDecoded }}{% endif %}{% if part.points %} <span class="fwcs-card__delta--{{ part.direction }}">{{ part.points }}</span>{% endif %} </span>{% if part.names|default is not empty %}{{ fwcsCard.names(part.names, namesId ~ '-' ~ loop.index) }}{% endif %}{% endfor %}{% if cause.rest %}<span>{{ cause.rest.before }}<span class="fwcs-card__delta--{{ cause.rest.direction }}">{{ cause.rest.points }}</span>{{ cause.rest.after }}</span>{% endif %}</div>{% endif %}
+                {% if cause|default %}<div class="fwcs-card__cause fwcs-parts">{% for part in cause.parts %}<span>{% if part.names|default is not empty %}{{ fwcsCard.namesButton(part.text, namesId ~ '-' ~ loop.index) }}{% elseif part.url|default %}<a class="fwcs-show-findings" href="{{ part.url }}" data-fwcs-type="{{ part.type }}"{% if part.rows|default %} data-fwcs-rows="{{ part.rows }}" data-fwcs-last="{{ part.last|default(0) }}"{% endif %} data-label="{{ 'FeinwerkCampaignScore_FindingsReport'|translate }}">{{ part.text|rawSafeDecoded }}</a>{% else %}{{ part.text|rawSafeDecoded }}{% endif %}{% if part.points %} <span class="fwcs-card__delta--{{ part.direction }}">{{ part.points }}</span>{% endif %} </span>{% if part.names|default is not empty %}{{ fwcsCard.names(part.names, namesId ~ '-' ~ loop.index, part.areFixed|default) }}{% endif %}{% endfor %}{% if cause.rest %}<span>{{ cause.rest.before }}<span class="fwcs-card__delta--{{ cause.rest.direction }}">{{ cause.rest.points }}</span>{{ cause.rest.after }}</span>{% endif %}</div>{% endif %}
                 {# without points in that line on a line of its own #}
-                {% if card.fixed and not cause.fixed|default %}<div class="fwcs-card__fixed"><span aria-hidden="true">&#10003;</span> {% if card.fixedNames|default is not empty %}{{ fwcsCard.namesButton(card.fixed, namesId ~ '-f') }}{% else %}{{ card.fixed }}{% endif %}</div>{% if card.fixedNames|default is not empty %}{{ fwcsCard.names(card.fixedNames, namesId ~ '-f') }}{% endif %}{% endif %}
+                {% if card.fixed and not cause.fixed|default %}<div class="fwcs-card__fixed"><span aria-hidden="true">&#10003;</span> {% if card.fixedNamed|default %}<span>{{ card.fixedNamed|rawSafeDecoded }}</span>{% elseif card.fixedNames|default is not empty %}{{ fwcsCard.namesButton(card.fixed, namesId ~ '-f') }}{% else %}{{ card.fixed }}{% endif %}</div>{% if card.fixedNames|default is not empty and not card.fixedNamed|default %}{{ fwcsCard.names(card.fixedNames, namesId ~ '-f', true) }}{% endif %}{% endif %}
                 <div class="fwcs-card__basis">{{ card.basis }}</div>
                 {# teams that name campaigns by ID, where numbers cause most of the missing points and a click raises the
                    score: the answer, or the names to mark as correct; after the click the website's ID pattern with Remove,
@@ -47,10 +49,10 @@
                    Ui/IdPatternUi::cardLine() #}
                 {% if idQuestion|default %}{{ idQuestion|raw }}{% endif %}
                 {# the next step where the card offers nothing else and has no field bars: what the largest findings bring,
-                   and a button that scrolls to them (javascripts/findings.js) #}
+                   and a button that scrolls to them (javascripts/findings.js); a single one by its name #}
                 {% if nextStep|default %}
-                    <p class="fwcs-idpattern fwcs-idpattern--next"><span class="fwcs-idpattern__answer"{% if nextStepId|default %} id="{{ nextStepId }}"{% endif %}>{{ nextStep|rawSafeDecoded }}</span>
-                        <button type="button" class="fwcs-show-findings fwcs-row-btn"{% if nextStepId|default %} aria-describedby="{{ nextStepId }}"{% endif %} data-label="{{ 'FeinwerkCampaignScore_FindingsReport'|translate }}" data-rows="{{ nextStepRows|default(3) }}">{{ 'FeinwerkCampaignScore_CardNextStepShow'|translate }}</button></p>
+                    <p class="fwcs-idpattern fwcs-idpattern--next"><span class="fwcs-idpattern__answer"{% if nextStepId|default %} id="{{ nextStepId }}"{% endif %}>{{ nextStep.before }}{% if nextStep.name is not same as('') %}<strong>{{ nextStep.name|rawSafeDecoded }}</strong>{% endif %}{{ nextStep.after }}</span>
+                        <button type="button" class="fwcs-show-findings fwcs-row-btn"{% if nextStepId|default %} aria-describedby="{{ nextStepId }}"{% endif %} data-label="{{ 'FeinwerkCampaignScore_FindingsReport'|translate }}" data-rows="{{ nextStepRows|default(3) }}">{{ (nextStepRows|default(3) == 1 ? 'FeinwerkCampaignScore_CardNextStepShowOne' : 'FeinwerkCampaignScore_CardNextStepShow')|translate }}</button></p>
                 {% endif %}
                 {# where all that costs points stopped arriving: that there is no next step (Ui/ScoreCard::stoppedNote) #}
                 {% if stoppedNote|default and not asDashboardWidget %}<p class="fwcs-idpattern fwcs-idpattern--next"><span class="fwcs-idpattern__answer">{{ stoppedNote }}</span></p>{% endif %}

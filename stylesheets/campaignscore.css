@@ -1070,6 +1070,15 @@ div.dataTable.fwcs-findings:not(.isComparing) table.dataTable tr > th:nth-child(
     color: var(--fwcs-good);
 }
 
+.fwcs-card__fixed > span:first-child {
+    flex: 0 0 12px;
+}
+
+/* as large as the line under the change */
+.fwcs-card--widget .fwcs-card__fixed {
+    font-size: 12px;
+}
+
 .fwcs-lost {
     max-width: 360px;
     margin: 10px 0 8px;
@@ -1512,7 +1521,87 @@ body:has(.fwcs-card .fwcs-idpattern--card) .fwcs-findings .fwcs-filter__sum--off
     justify-content: flex-end;
     align-items: baseline;
     gap: 4px 12px;
-    margin-bottom: 4px;
+    margin: 0 0 4px auto;
+}
+
+/* above the table: the link that compares or with what was compared, and in a narrow box the choice of the order at the right
+   of it, on a line of its own where both do not fit */
+.fwcs-allsites__bar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0 16px;
+}
+
+/* there the link starts at the left edge and stays there while it loads: what it says then stands after or below it */
+.fwcs-allsites--narrow .fwcs-allsites__bar--choice .fwcs-allsites__compare-box {
+    justify-content: flex-start;
+    margin-left: 0;
+}
+
+.fwcs-allsites--narrow .fwcs-allsites__bar--choice .fwcs-allsites__status {
+    order: 1;
+}
+
+.fwcs-allsites .fwcs-allsites__sortby {
+    display: none;
+    margin: 0 0 4px;
+    font-size: 12px;
+    line-height: 18px;
+    color: var(--theme-color-text-lighter, #646464);
+}
+
+.fwcs-allsites.fwcs-allsites--narrow .fwcs-allsites__sortby {
+    display: block;
+}
+
+/* the browser's own list of the columns, unseen, over the name of the chosen one: opened with a click there, a tap or the keyboard */
+.fwcs-allsites__choice {
+    position: relative;
+    display: inline-block;
+}
+
+/* room for the ring of the choice beside it, not where the choice stands on a line of its own */
+.fwcs-allsites__sortby > span:first-child {
+    margin-right: 2px;
+}
+
+.fwcs-allsites .fwcs-allsites__choice select {
+    position: absolute;
+    top: -4px;
+    left: 0;
+    width: 100%;
+    height: 26px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    opacity: 0;
+    /* phones zoom into a smaller one */
+    font-size: 16px;
+    color: var(--theme-color-text, #212121);
+    background: var(--theme-color-background-contrast, #fff);
+    cursor: pointer;
+}
+
+.fwcs-allsites__chosen {
+    color: var(--theme-color-link, #1976d2);
+}
+
+/* Matomo's own arrow of a list to choose from, in one piece with the text before it; the second content is the same
+   without a word for screen readers, where the browser knows that form */
+.fwcs-allsites__chosen::after,
+.fwcs-names-btn::after {
+    content: "\2060\00a0\e908";
+    content: "\2060\00a0\e908" / "";
+    font-family: matomo;
+    font-size: 10px;
+    line-height: 1;
+}
+
+.fwcs-allsites__choice select:focus-visible + .fwcs-allsites__chosen {
+    outline: 2px solid var(--theme-color-focus-ring, var(--theme-color-link, #1976d2));
+    outline-offset: 1px;
 }
 
 .fwcs-allsites__compare-box .fwcs-allsites__status {
@@ -1588,6 +1677,12 @@ body:has(.fwcs-card:not(.fwcs-card--widget) .fwcs-idpattern--accepted-card) .fwc
     display: none;
 }
 
+/* the value to fix in the sentence of the next step */
+.fwcs-card .fwcs-idpattern__answer strong {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
 /* the card's answer with weight: the sentence at the size of the basis line, a larger button; the
    guide banner keeps the one filled button */
 .fwcs-card .fwcs-idpattern--card .fwcs-idpattern__answer,
@@ -1611,8 +1706,17 @@ body:has(.fwcs-card:not(.fwcs-card--widget) .fwcs-idpattern--accepted-card) .fwc
     color: var(--theme-color-link, #1976d2);
     font: inherit;
     text-align: start;
-    text-decoration: underline;
     cursor: pointer;
+}
+
+/* the text without the arrow behind it, which points up while the names are open */
+.fwcs-names-btn > span {
+    text-decoration: underline;
+}
+
+.fwcs-names-btn[aria-expanded="true"]::after {
+    content: "\2060\00a0\e90a";
+    content: "\2060\00a0\e90a" / "";
 }
 
 /* the size of the links in that line, so nothing moves when the names open and the button stands there alone */
@@ -1642,6 +1746,27 @@ body:has(.fwcs-card:not(.fwcs-card--widget) .fwcs-idpattern--accepted-card) .fwc
     line-height: 1.5;
     color: var(--theme-color-text-lighter, #646464);
     overflow-wrap: anywhere;
+}
+
+/* the fixed ones each on a line with what they became, below the text beside the check mark; a longer one goes on indented */
+.fwcs-card .fwcs-card__names--fixed {
+    margin-left: 0;
+}
+
+.fwcs-card .fwcs-card__names--fixed > span {
+    display: block;
+    padding-left: 10px;
+    text-indent: -10px;
+}
+
+.fwcs-card .fwcs-card__fixed + .fwcs-card__names--fixed {
+    padding-left: 16px;
+}
+
+/* and in the line under the change below the text of its parts, clear of the strip cut off there */
+.fwcs-card .fwcs-card__cause > .fwcs-card__names--fixed {
+    box-sizing: border-box;
+    padding-left: 10px;
 }
 
 .fwcs-card .fwcs-card__names[hidden] {
@@ -2313,6 +2438,7 @@ body:has(.fwcs-card .fwcs-idpattern--card) .fwcs-findings .fwcs-row-single {
 [data-theme-mode="dark"] .fwcs-allsites .fwcs-row-btn:focus-visible,
 [data-theme-mode="dark"] .fwcs-card .fwcs-card__email-btn:focus-visible,
 [data-theme-mode="dark"] .fwcs-filter__chip:focus-visible,
+[data-theme-mode="dark"] .fwcs-allsites__choice select:focus-visible + .fwcs-allsites__chosen,
 [data-theme-mode="dark"] .fwcs-allsites .fwcs-allsites__more:focus-visible,
 [data-theme-mode="dark"] .fwcs-card .fwcs-names-btn:focus-visible,
 [data-theme-mode="dark"] .modal.fwcs-modal .fwcs-choices input:focus-visible + span,
@@ -2327,6 +2453,7 @@ body:has(.fwcs-card .fwcs-idpattern--card) .fwcs-findings .fwcs-row-single {
     [data-theme-mode="auto"] .fwcs-allsites .fwcs-row-btn:focus-visible,
     [data-theme-mode="auto"] .fwcs-card .fwcs-card__email-btn:focus-visible,
     [data-theme-mode="auto"] .fwcs-filter__chip:focus-visible,
+    [data-theme-mode="auto"] .fwcs-allsites__choice select:focus-visible + .fwcs-allsites__chosen,
     [data-theme-mode="auto"] .fwcs-allsites .fwcs-allsites__more:focus-visible,
     [data-theme-mode="auto"] .fwcs-card .fwcs-names-btn:focus-visible,
     [data-theme-mode="auto"] .modal.fwcs-modal .fwcs-choices input:focus-visible + span,
