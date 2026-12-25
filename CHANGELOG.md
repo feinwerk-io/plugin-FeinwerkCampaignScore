@@ -1,5 +1,13 @@
 # Changelog
 
+## 6.50.0
+
+- All websites, in narrow columns and on phones: "Sort by" says which website comes first: "lowest score", "largest fall", "most unclean visits".
+- All websites: while the previous period is read for the comparison, the link itself says so, and the list below stays in place.
+- Score card and score widget: a single fixed finding shows what it became, too: "newsleter-january → newsletter-january fixed", also for a source, a medium or another field.
+- All websites, compared with the previous period: in very narrow columns the change no longer covers the end of "all clean".
+- Score card and score widget: the long name of a fixed finding stays within a very narrow widget, and names break after an underscore.
+
 ## 6.49.0
 
 - Score card and score widget: an arrow shows that the number of findings that are fixed or gone opens their names; the fixed ones stand there with what they became: "winter_sale → winter-sale".

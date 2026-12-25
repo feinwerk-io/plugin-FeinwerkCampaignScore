@@ -83,7 +83,7 @@ spelling is in use. Where the score changed, a line says what the change comes f
 A lower score: the new findings ("5 new findings -13 · the rest +2"), with a link that shows only these, or, where findings
 from before got worse, those ("2 findings cost more points now -7"). A higher score: what was fixed, what is gone (a campaign that
 ended), what costs less now and what is new, the two largest of them ("3 findings gone +13 · 2 new findings -7 · the rest +4").
-A single finding has its name there: "winter sale fixed +7 · 4711 costs fewer points +11", "new year deals! is new -33". A click on findings that cost
+A single finding has its name there: "winter sale → winter-sale fixed +7 · 4711 costs fewer points +11", "new year deals! is new -33". A click on findings that cost
 more or fewer points now marks their rows in the table; a click on the number of those that are fixed or gone shows which ones they
 were, the fixed ones with what they became ("winter_sale → winter-sale"). Without the bars per field, the card names the next step: what fixing the top 3 findings brings (a single one with its name, if that is short), with a
 button that leads to them. Where none of the values that cost points in the period shown has arrived in the
@@ -179,7 +179,7 @@ visits, those with unclean values and the findings of every website for the sele
 dashboard widget. With more than ten websites it loads on a click, with more than 100 it shows the 100 websites with
 the most visits. The website with the most visits with unclean values stands first; a click on a column heading sorts by that
 column, a second click turns the order round. In a narrow column and on a phone, where the table is a list without headings, *Sort by*
-above it offers the same columns from four websites on. Websites without campaign visits in the
+above it offers the same from four websites on and says which website comes first, such as "lowest score" or "largest fall". Websites without campaign visits in the
 period are folded into one line at the end of the table that opens them. With up to ten websites, and up to 1,000 campaign names in the previous period together, the table shows the
 change to that period at once. Otherwise, and with a segment or where Matomo archives reports when they are viewed,
 *Compare with the previous period* sits above the table. A lower score is a link to its cause: the new findings of that website, or, where the findings from before got worse, all of them, the largest first.

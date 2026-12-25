@@ -344,12 +344,12 @@
     align-items: baseline;
     font-size: 12px;
     color: var(--theme-color-text-lighter, #646464);
+    /* it can name a campaign value */
+    overflow-wrap: anywhere;
 }
 
 .fwcs-card__cause a {
     display: inline-block;
-    /* it can name a campaign value */
-    overflow-wrap: anywhere;
     padding: 3px 0;
     line-height: 18px;
     margin-bottom: -3px;
@@ -870,6 +870,11 @@ div.dataTable.fwcs-findings:not(.isComparing) table.dataTable tr > th:nth-child(
     flex-direction: column;
 }
 
+/* the last of these lines leaves room for the change, "16 visits, all clean" is the only one */
+.fwcs-allsites.fwcs-allsites--tight .fwcs-allsites__table--compared .fwcs-allsites__visits-line > span:last-child {
+    padding-right: 32px;
+}
+
 .fwcs-allsites.fwcs-allsites--tight .fwcs-allsites__table--compared td:nth-child(2) {
     position: relative;
 }
@@ -1068,6 +1073,8 @@ div.dataTable.fwcs-findings:not(.isComparing) table.dataTable tr > th:nth-child(
     margin-top: 4px;
     font-size: 13px;
     color: var(--fwcs-good);
+    /* it can name a campaign value */
+    overflow-wrap: anywhere;
 }
 
 .fwcs-card__fixed > span:first-child {
@@ -1534,7 +1541,7 @@ body:has(.fwcs-card .fwcs-idpattern--card) .fwcs-findings .fwcs-filter__sum--off
     gap: 0 16px;
 }
 
-/* there the link starts at the left edge and stays there while it loads: what it says then stands after or below it */
+/* there the link starts at the left edge: an error stands after or below it */
 .fwcs-allsites--narrow .fwcs-allsites__bar--choice .fwcs-allsites__compare-box {
     justify-content: flex-start;
     margin-left: 0;
@@ -1572,7 +1579,8 @@ body:has(.fwcs-card .fwcs-idpattern--card) .fwcs-findings .fwcs-filter__sum--off
     top: -4px;
     left: 0;
     width: 100%;
-    height: 26px;
+    /* 4px more above and below, also where the name needs two lines */
+    height: calc(100% + 8px);
     margin: 0;
     padding: 0;
     border: 0;
@@ -2044,9 +2052,11 @@ body:has(.fwcs-card:not(.fwcs-card--widget) .fwcs-idpattern--accepted-card) .fwc
     outline-offset: 2px;
 }
 
+/* while it loads it says so and is no link */
 .fwcs-allsites .fwcs-allsites__compare[disabled] {
+    color: var(--theme-color-text-lighter, #646464);
+    text-decoration: none;
     cursor: wait;
-    opacity: .6;
 }
 
 /* phones: the Suggestion column goes, what to do stands under the value (a suggestion right below it, the row's buttons and
