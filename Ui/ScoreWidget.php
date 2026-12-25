@@ -125,7 +125,7 @@ final class ScoreWidget
         // nothing to download without campaign visits
         $downloads = $asDashboardWidget || empty($card['hasData'])
             ? []
-            : self::downloads($idSite, $period, $date, $params['segment']);
+            : self::downloads($idSite, $period, $date, $params['segment'], Piwik::isUserHasSomeAdminAccess(), [Piwik::class, 'translate']);
         // the report page with promotions: the guide to Feinwerk Campaigns beside the score card, then the paid plugins
         $guide = null;
         if (!$asDashboardWidget) {
@@ -739,12 +739,13 @@ final class ScoreWidget
     }
 
     /**
-     * The download links of the report page: the correction list (CSV) and the starting convention for Feinwerk
-     * Campaigns (JSON). Only for a single period.
+     * The download links of the report page: the correction list (CSV) and, for admins, the starting convention for
+     * Feinwerk Campaigns (JSON): who sees the guide to Feinwerk Campaigns, also where that guide is switched off. Only
+     * for a single period.
      *
      * @return list<array{url: string, label: string}>
      */
-    private static function downloads(int $idSite, string $period, string $date, string $segment): array
+    public static function downloads(int $idSite, string $period, string $date, string $segment, bool $isAdmin, callable $translate): array
     {
         if (PeriodGroups::isSeveral($period, $date)) {
             return [];
@@ -752,16 +753,20 @@ final class ScoreWidget
         $query = ['module' => 'FeinwerkCampaignScore', 'idSite' => $idSite, 'period' => $period, 'date' => $date];
         // the raw segment is already URL-encoded as Matomo expects it in a query string: appended as it is
         $segmentQuery = $segment !== '' ? '&segment=' . $segment : '';
-        return [
+        $downloads = [
             [
                 'url' => 'index.php?' . Url::getQueryStringFromParameters(['action' => 'downloadCorrections'] + $query) . $segmentQuery,
-                'label' => Piwik::translate('FeinwerkCampaignScore_DownloadCorrections'),
-            ],
-            [
-                'url' => 'index.php?' . Url::getQueryStringFromParameters(['action' => 'downloadConvention'] + $query) . $segmentQuery,
-                'label' => Piwik::translate('FeinwerkCampaignScore_DownloadConvention'),
+                'label' => $translate('FeinwerkCampaignScore_DownloadCorrections'),
             ],
         ];
+        if ($isAdmin) {
+            $downloads[] = [
+                'url' => 'index.php?' . Url::getQueryStringFromParameters(['action' => 'downloadConvention'] + $query) . $segmentQuery,
+                'label' => $translate('FeinwerkCampaignScore_DownloadConvention'),
+            ];
+        }
+
+        return $downloads;
     }
 
     /**

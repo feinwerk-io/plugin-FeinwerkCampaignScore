@@ -12,7 +12,7 @@
 {# gone ones in one line, fixed ones each on its own #}
 {% macro names(names, id, areFixed) %}{% import _self as fwcsCard %}<div class="fwcs-card__names {{ areFixed ? 'fwcs-card__names--fixed' : 'fwcs-parts' }}" id="{{ id }}" hidden>{% for name in names %}<span>{{ fwcsCard.name(name) }} </span>{% endfor %}</div>{% endmacro %}
 {% import _self as fwcsCard %}
-<div class="fwcs-card{% if asDashboardWidget %} fwcs-card--widget{% endif %}{% if not card.hasData %} fwcs-card--empty{% endif %}">
+<div class="fwcs-card{% if asDashboardWidget %} fwcs-card--widget{% elseif not guide|default %} fwcs-card--alone{% endif %}{% if not card.hasData %} fwcs-card--empty{% endif %}">
     {% if card.hasData %}
         <div class="fwcs-card__head">
             {# the score and its sparkline as one row: on the report page above the text in one column, in the widget

@@ -652,7 +652,7 @@ final class IdPatternUi
     }
 
     /** @param array{period?: string, date?: string, segment?: string} $pageQuery */
-    private static function dataAttributes(array $pageQuery): string
+    public static function dataAttributes(array $pageQuery): string
     {
         $data = '';
         foreach (['period', 'date', 'segment'] as $key) {

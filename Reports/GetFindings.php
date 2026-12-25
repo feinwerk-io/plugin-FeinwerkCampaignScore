@@ -182,6 +182,7 @@ class GetFindings extends Report
         $withoutOffer = false;
         $offerNamesScore = false;
         $offerButton = '';
+        $pageQuery = [];
         $onlyLabel = Piwik::translate('FeinwerkCampaignScore_AcceptOnlyThis');
         if ($canAccept) {
             $period = Common::getRequestVar('period', 'day', 'string');
@@ -264,7 +265,7 @@ class GetFindings extends Report
         // readable texts only in the HTML table (as columns there); the API keeps the codes as metadata and the plain label
         // with the filter "New" pressed every row is one: the mark would say it again in each of them
         $markNew = $types !== [Finding::FILTER_NEW];
-        $view->config->filters[] = static function (DataTable $table) use ($markNew, $canAccept, $suggestionLabel, $acceptLabel, $acceptTitle, $mediumLabel, $mediumTitle, $separator, $idOffer, $offerButton, $withoutOffer, $onlyLabel, $qualityUrl, $idSite) {
+        $view->config->filters[] = static function (DataTable $table) use ($markNew, $canAccept, $suggestionLabel, $acceptLabel, $acceptTitle, $mediumLabel, $mediumTitle, $separator, $idOffer, $offerButton, $withoutOffer, $onlyLabel, $pageQuery, $qualityUrl, $idSite) {
             $formatter = NumberFormatter::getInstance();
             $formatNumber = static function ($number) use ($formatter): string {
                 return (string) $formatter->formatNumber($number);
@@ -339,7 +340,8 @@ class GetFindings extends Report
                             $medium ? $mediumLabel : $acceptLabel,
                             $medium ? $mediumTitle : $acceptTitle,
                             Piwik::translate($medium ? 'FeinwerkCampaignScore_AddMediumActionFor' : 'FeinwerkCampaignScore_AcceptRowActionFor', [$shown]),
-                            ($medium ? 'fwcs-medium-btn' : 'fwcs-accept-btn') . ($stopped ? ' fwcs-only-btn' : '')
+                            ($medium ? 'fwcs-medium-btn' : 'fwcs-accept-btn') . ($stopped ? ' fwcs-only-btn' : ''),
+                            $medium ? [] : $pageQuery
                         ), $translate, $stopped);
                         $inlineFix = $plain;
                         if ($covered) {
@@ -352,13 +354,14 @@ class GetFindings extends Report
                                 $only ? $onlyLabel : $acceptLabel,
                                 $acceptTitle,
                                 Piwik::translate($only ? 'FeinwerkCampaignScore_AcceptOnlyThisFor' : 'FeinwerkCampaignScore_AcceptRowActionFor', [$shown]),
-                                'fwcs-accept-btn fwcs-only-btn'
+                                'fwcs-accept-btn fwcs-only-btn',
+                                $pageQuery
                             );
                             // where the line above the table carries the offer (a dashboard's findings widget): no advice
                             // to rename what that line calls IDs, and "Mark as correct" quiet beside it
                             // (under a filter without that line the row's own button)
                             $quiet = $withoutOffer ? $plain : self::acceptButton($acceptLabel, $acceptTitle,
-                                Piwik::translate('FeinwerkCampaignScore_AcceptRowActionFor', [$shown]), 'fwcs-accept-btn fwcs-only-btn');
+                                Piwik::translate('FeinwerkCampaignScore_AcceptRowActionFor', [$shown]), 'fwcs-accept-btn fwcs-only-btn', $pageQuery);
                             $inlineFix = '<span class="fwcs-row-offer">' . $offerButton . ' ' . $single . '</span>'
                                 . '<span class="fwcs-row-single">' . $quiet . '</span>';
                         }
@@ -428,7 +431,8 @@ class GetFindings extends Report
                                 return html_entity_decode((string) $value, ENT_QUOTES, 'UTF-8');
                             }, $typosOnly ? $typos : $accept)),
                         ]),
-                        'fwcs-accept-btn fwcs-only-btn' . ($typosToCheck !== '' ? ' fwcs-typo-btn' : '')
+                        'fwcs-accept-btn fwcs-only-btn' . ($typosToCheck !== '' ? ' fwcs-typo-btn' : ''),
+                        $pageQuery
                     );
                 }
                 $actions = implode(' ', array_filter($actions));
@@ -567,13 +571,16 @@ class GetFindings extends Report
     /**
      * The button that marks the values of a finding as correct (javascripts/accept.js opens the dialog). Texts escaped.
      * Pure.
+     *
+     * @param array{period?: string, date?: string, segment?: string} $pageQuery
      */
-    public static function acceptButton(string $label, string $title, string $name = '', string $class = 'fwcs-accept-btn'): string
+    public static function acceptButton(string $label, string $title, string $name = '', string $class = 'fwcs-accept-btn', array $pageQuery = []): string
     {
         // $name: the button's name for screen readers with the row's value; $class:
-        // fwcs-accept-btn (mark as correct) or fwcs-medium-btn (add to the usual mediums)
+        // fwcs-accept-btn (mark as correct) or fwcs-medium-btn (add to the usual mediums); $pageQuery: the period on
+        // screen, whose score the dialog shows
         return '<button type="button" class="' . htmlspecialchars($class, ENT_QUOTES) . ' fwcs-row-btn" title="' . htmlspecialchars($title, ENT_QUOTES) . '"'
-            . ($name !== '' ? ' aria-label="' . htmlspecialchars($name, ENT_QUOTES) . '"' : '') . '>'
+            . ($name !== '' ? ' aria-label="' . htmlspecialchars($name, ENT_QUOTES) . '"' : '') . IdPatternUi::dataAttributes($pageQuery) . '>'
             . htmlspecialchars($label, ENT_QUOTES) . '</button>';
     }
 

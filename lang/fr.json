@@ -1,7 +1,8 @@
 {
     "FeinwerkCampaignScore": {
         "AcceptConfirm": "Marquer « %s » comme correct pour ce site web ?",
-        "AcceptConfirmText": "La valeur est alors considérée comme propre et n'est plus signalée. Vous pouvez retirer ce marquage dans le rapport Campaign Score avec « Retirer le marquage » ou dans les paramètres du site web, sous « Valeurs de campagne correctes ».",
+        "AcceptConfirmText": "La valeur est alors considérée comme propre et n'est plus signalée. Vous pouvez retirer ce marquage dans le rapport Campaign Score avec « Retirer le marquage ».",
+        "AcceptConfirmTextSettings": "La valeur est alors considérée comme propre et n'est plus signalée. Vous pouvez retirer ce marquage dans les paramètres du site web, sous « Valeurs de campagne correctes ».",
         "AcceptChoose": "Quelles valeurs sont correctes pour ce site web ?",
         "AcceptChooseText": "Les valeurs cochées sont alors considérées comme propres et ne sont plus signalées. Vous pouvez retirer ce marquage dans le rapport Campaign Score avec « Retirer le marquage » ou dans les paramètres du site web, sous « Valeurs de campagne correctes ».",
         "AcceptNoteSpelling": "Autre écriture de %s",

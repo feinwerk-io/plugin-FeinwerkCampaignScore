@@ -1,5 +1,12 @@
 # Changelog
 
+## 5.58.0
+
+- Report page: where the score card has the whole width (users with view access, or after hiding the guide to Feinwerk Campaigns), the score stands at the left and what it means at the right, so the findings start higher.
+- "Mark as correct": the confirmation for one value says what it does to the score: "Campaign Score of this period afterwards: 74% (now 67%)." It names the one way to take it back.
+- "Not a typo": where a possible typo stands alone in its row, the button in the confirmation has the same name.
+- "Export as naming convention for Feinwerk Campaigns" is shown to admins only.
+
 ## 5.57.0
 
 - Email report: the heading also shows a rise of 5 points or more: "Campaign Score: 83% (+5)".

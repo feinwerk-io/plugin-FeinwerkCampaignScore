@@ -60,6 +60,7 @@
             };
         });
         choices.note = String(notes[''] || '');
+        choices.onlyTypos = values.length > 0 && others.length === 0;
         return choices;
     }
 
@@ -266,14 +267,14 @@
         dialog('fwcs-accept-error', message || translate(failedKey || 'AcceptFailed'), [['yes', translateCore('General_Ok')]], {});
     }
 
-    // one value: whether it is correct; several: which of them are
-    function acceptRow(tr) {
+    // one value: whether it is correct, with the score the click reaches; several: which of them are
+    function acceptRow(tr, button) {
         var choices = choicesOfRow(tr);
         if (!choices.length || busy) {
             return;
         }
         openerRow = tr;
-        opener = openerRow && document.activeElement && openerRow.contains(document.activeElement) ? document.activeElement : null;
+        opener = button;
         var ticked = function () {
             return choices.filter(function (choice) {
                 return choice.checked;
@@ -283,14 +284,46 @@
         };
         // without Matomo's dialog the browser's own question names the values
         var choose = choices.length > 1 && window.piwikHelper && typeof window.piwikHelper.modalConfirm === 'function';
+        // a row of possible typos only: the row's button says "Not a typo", the dialog's says the same. Beside other
+        // spellings to tick the dialog keeps "Mark as correct"
+        var typo = choices.onlyTypos;
         // the question as the heading, the explanation as a paragraph, like Matomo's own confirmations; the buttons say
-        // what they do
-        dialog('fwcs-accept-confirm', choose ? translate('AcceptChoose') : translate('AcceptConfirm', [ticked().map(decode).join(', ')]),
-            [['yes', translate('AcceptRowAction')], ['no', translateCore('General_Cancel')]], {
-                yes: function () {
-                    send('acceptValues', ticked(), 'AcceptFailed');
-                }
-            }, translate(choose ? 'AcceptChooseText' : 'AcceptConfirmText'), choose ? choices : null);
+        // what they do (a dialog keeps the labels of its class)
+        var ask = function (text) {
+            dialog(typo ? 'fwcs-accept-typo-confirm' : 'fwcs-accept-confirm',
+                choose ? translate('AcceptChoose') : translate('AcceptConfirm', [ticked().map(decode).join(', ')]),
+                [['yes', translate(typo ? 'TypoAccept' : 'AcceptRowAction')], ['no', translateCore('General_Cancel')]], {
+                    yes: function () {
+                        send('acceptValues', ticked(), 'AcceptFailed');
+                    }
+                }, text, choose ? choices : null);
+        };
+        if (choices.length > 1) {
+            ask(translate(choose ? 'AcceptChooseText' : 'AcceptConfirmTextSettings'));
+            return;
+        }
+        var ready = waiting(button);
+        openerRow = tr;
+        post('acceptValues', ticked(), dryRunOf(button)).then(function (answer) {
+            ready();
+            if (!answer || answer.result === 'error') {
+                showError(answer && answer.message ? decode(answer.message) : '', 'AcceptFailed');
+                return;
+            }
+            // "Take back" in the report takes back all values marked as correct: the way back for this one only while it
+            // is the only one, else the website settings
+            var text = [translate(answer.accepted === 1 ? 'AcceptConfirmText' : 'AcceptConfirmTextSettings')];
+            // no sentence where the score stays, such as for a possible typo or a keyword
+            var score = Math.round(answer.score) !== Math.round(answer.score_after) ? scoreSentence(answer.score, answer.score_after, '') : null;
+            if (score) {
+                text.unshift(score);
+            }
+            ask(text);
+        }, function () {
+            // no answer (a proxy's time limit): the question without the score, the value can be marked all the same
+            ready();
+            ask(translate('AcceptConfirmTextSettings'));
+        });
     }
 
     // an unusual medium that is right for this website: into its additional usual mediums (API addUsualMediums)
@@ -368,7 +401,7 @@
         if (button.classList.contains('fwcs-medium-btn')) {
             mediumRow(tr);
         } else {
-            acceptRow(tr);
+            acceptRow(tr, button);
         }
     }, true);
 

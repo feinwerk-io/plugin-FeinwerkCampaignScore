@@ -1,7 +1,8 @@
 {
     "FeinwerkCampaignScore": {
         "AcceptConfirm": "„%s“ für diese Website als korrekt markieren?",
-        "AcceptConfirmText": "Der Wert gilt dann als sauber und ist kein Befund mehr. Sie können das im Bericht Campaign Score mit „Zurücknehmen“ oder in den Einstellungen der Website unter „Als korrekt markierte Kampagnenwerte“ rückgängig machen.",
+        "AcceptConfirmText": "Der Wert gilt dann als sauber und ist kein Befund mehr. Rückgängig machen Sie das im Bericht Campaign Score mit „Zurücknehmen“.",
+        "AcceptConfirmTextSettings": "Der Wert gilt dann als sauber und ist kein Befund mehr. Rückgängig machen Sie das in den Einstellungen der Website unter „Als korrekt markierte Kampagnenwerte“.",
         "AcceptChoose": "Welche Werte sind für diese Website korrekt?",
         "AcceptChooseText": "Die angekreuzten Werte gelten dann als sauber und sind keine Befunde mehr. Sie können das im Bericht Campaign Score mit „Zurücknehmen“ oder in den Einstellungen der Website unter „Als korrekt markierte Kampagnenwerte“ rückgängig machen.",
         "AcceptNoteSpelling": "Andere Schreibweise von %s",
