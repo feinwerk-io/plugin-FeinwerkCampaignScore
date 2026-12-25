@@ -166,6 +166,7 @@ final class ScoreCard
             ];
         }
         $fixed = (int) ($score['fixed_findings'] ?? 0);
+        $fixedNames = $hasData ? self::names($score['fixed_list'] ?? [], $fixed, $translate, $formatNumber) : [];
 
         return [
             'hasData' => $hasData,
@@ -190,20 +191,16 @@ final class ScoreCard
             'fixed' => $hasData && $fixed > 0
                 ? ($fixed === 1 ? $translate('FeinwerkCampaignScore_FixedOne') : $translate('FeinwerkCampaignScore_FixedMany', $formatNumber($fixed)))
                 : null,
-            // the only one by its name, with this text no click is needed; '' for a long name, and for another field than the
-            // campaign name: the list behind the click says which
-            'fixedNamed' => $hasData && $fixed === 1 && ($score['fixed_list'][0]['field'] ?? '') === 'name' && self::shortName((string) ($score['fixed_value'] ?? '')) !== ''
-                ? $translate('FeinwerkCampaignScore_FixedNamed', (string) $score['fixed_value'])
-                : '',
-            // for changeCause(): how many, what they cost in the previous period and the value of the only one
+            // the only one by its name, with what it became: no click is needed
+            'fixedNamed' => $hasData && $fixed === 1 && (string) ($score['fixed_value'] ?? '') !== '' ? self::fixedNamed($fixedNames[0] ?? null, $translate) : null,
+            // for changeCause(): how many and what they cost in the previous period
             'fixedCount' => $fixed,
             'fixedPoints' => (float) ($score['fixed_findings_points'] ?? 0),
-            'fixedValue' => (string) ($score['fixed_value'] ?? ''),
             'goneCount' => (int) ($score['gone_findings'] ?? 0),
             'gonePoints' => (float) ($score['gone_findings_points'] ?? 0),
             'goneValue' => (string) ($score['gone_value'] ?? ''),
             // which ones, behind a click on their number
-            'fixedNames' => $hasData ? self::names($score['fixed_list'] ?? [], $fixed, $translate, $formatNumber) : [],
+            'fixedNames' => $fixedNames,
             'goneNames' => $hasData ? self::names($score['gone_list'] ?? [], (int) ($score['gone_findings'] ?? 0), $translate, $formatNumber) : [],
             'delta' => $delta,
             'deltaPoints' => $deltaPoints,
@@ -265,25 +262,44 @@ final class ScoreCard
     }
 
     /**
+     * The only fixed finding in the parts of its sentence, "winter_sale → winter-sale fixed", so what it became can stand out: a
+     * language may put the names anywhere in it. Null where a name is too long for the line; the finding is counted then.
+     *
+     * @param array{value: string, clean: string, field: string}|null $name of names()
+     * @param callable(string, mixed...): string $translate
+     * @return array{before: string, value: string, clean: string, field: string, after: string}|null value and clean HTML-encoded
+     */
+    private static function fixedNamed(?array $name, callable $translate): ?array
+    {
+        if ($name === null || self::shortName($name['value']) === '' || ($name['clean'] !== '' && self::shortName($name['clean']) === '')) {
+            return null;
+        }
+        $parts = explode("\0", $translate('FeinwerkCampaignScore_CardFixedNamed', "\0"), 2);
+
+        return ['before' => $parts[0]] + $name + ['after' => $parts[1] ?? ''];
+    }
+
+    /**
      * What caused the change of the score, in the line under it. A lower score: the new findings ("5 new findings -13 · 2 fixed
      * +3 · the rest +1"), or where they are not the cause, the findings from before that cost more now ("1 finding costs
      * more points now -3 · the rest +1"). A higher one: the two largest of the findings that are fixed, those that are only gone,
      * those that cost less now and the new ones ("3 findings gone +13 · 2 new findings -7 · the rest +4"). The rest is the
-     * change without them, in the same whole points, so the line adds up. A single finding is named ("winter sale fixed +7 ·
-     * 4711 costs fewer points +11", "new year deals! is new -33"), without its points where it is the whole change: they stand right above. Null
-     * without a change or without such findings.
+     * change without them, in the same whole points, so the line adds up. A single finding is named ("winter sale →
+     * winter-sale fixed +7 · 4711 costs fewer points +11", "new year deals! is new -33"), without its points where it is the
+     * whole change: they stand right above. Null without a change or without such findings.
      *
      * @param array<string, mixed> $card variables()
      * @param list<array<string, mixed>> $findings all findings of the period (columns plus metadata)
      * @param callable(string, mixed...): string $translate
      * @param callable(int|float): string $formatNumber
-     * @return array{parts: list<array{text: string, points: string, direction: string, type: string|null, rows: string, last: int, names: list<array{value: string, clean: string, field: string}>, areFixed: bool}>, rest: array{before: string, points: string, after: string, direction: string}|null, fixed: bool}|null
+     * @return array{parts: list<array{text: string, points: string, direction: string, type: string|null, rows: string, last: int, names: list<array{value: string, clean: string, field: string}>, areFixed: bool, named: array{before: string, value: string, clean: string, field: string, after: string}|null}>, rest: array{before: string, points: string, after: string, direction: string}|null, fixed: bool}|null
      *         text: may hold a campaign value, HTML-encoded as Matomo stores it; points: '' where the text says it without;
      *         direction: down, up or same, for their colour; type: the value of findingType that shows these findings, ''
      *         for all, null where the table has none of them (fixed, gone); rows: more or less for the rows that cost more
      *         or less than in the previous period (FindingTexts::changeOf()), else ''; last: the place of the last of them
      *         among all findings, from 0; names: which findings a number counts that are in no table any more (fixed,
-     *         gone), [] where the text has the name; areFixed: they are fixed; rest: null where nothing is left; fixed: one part names the fixed findings
+     *         gone), [] where the text has the name; areFixed: they are fixed; named: the only fixed one with what it became,
+     *         in place of the text; rest: null where nothing is left; fixed: one part names the fixed findings
      */
     public static function changeCause(array $card, array $findings, callable $translate, callable $formatNumber): ?array
     {
@@ -330,6 +346,7 @@ final class ScoreCard
                 'last' => $part['last'],
                 'names' => $name === '' ? ($card[['Fixed' => 'fixedNames', 'Gone' => 'goneNames'][$part['kind']] ?? ''] ?? []) : [],
                 'areFixed' => $part['kind'] === 'Fixed',
+                'named' => $part['kind'] === 'Fixed' && $name !== '' ? $card['fixedNamed'] : null,
             ];
         }
 
@@ -377,7 +394,7 @@ final class ScoreCard
             // all are new: the filter would find nothing else
             $new['type'] = '';
         }
-        $fixed = ['count' => (int) ($card['fixedCount'] ?? 0), 'points' => (float) ($card['fixedPoints'] ?? 0), 'value' => (string) ($card['fixedValue'] ?? '')]
+        $fixed = ['count' => (int) ($card['fixedCount'] ?? 0), 'points' => (float) ($card['fixedPoints'] ?? 0), 'value' => (string) ($card['fixedNamed']['value'] ?? '')]
             + $part('Fixed', null);
         $gone = ['count' => (int) ($card['goneCount'] ?? 0), 'points' => (float) ($card['gonePoints'] ?? 0), 'value' => (string) ($card['goneValue'] ?? '')]
             + $part('Gone', null);

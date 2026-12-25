@@ -11,9 +11,10 @@
 {% endmacro %}
 {# a heading, with several websites as a button that sorts by it #}
 {% macro heading(text, isSortable) %}{% if isSortable %}<button type="button" class="fwcs-allsites__sort">{{ text }}</button>{% else %}{{ text }}{% endif %}{% endmacro %}
-{# the same as a choice for the list of a narrow box, which has no headings: the columns in the order of the headings, by
-   their place among them (javascripts/allsites.js); the native list lies unseen over the name of the chosen one #}
-{% macro sortBy(columns, chosen) %}<label class="fwcs-allsites__sortby"><span>{{ 'FeinwerkCampaignScore_AllSitesSortBy'|translate }}</span> <span class="fwcs-allsites__choice"><select class="browser-default" autocomplete="off">{% for column in columns %}<option value="{{ loop.index0 }}"{% if column == chosen %} selected{% endif %}>{{ ('FeinwerkCampaignScore_' ~ column)|translate }}</option>{% endfor %}</select><span class="fwcs-allsites__chosen" aria-hidden="true">{{ ('FeinwerkCampaignScore_' ~ chosen)|translate }}</span></span></label>{% endmacro %}
+{# the same as a choice for the list of a narrow box, which has no headings: each option says which website then comes first
+   and stands for the heading with the same data-column (javascripts/allsites.js); the native list lies unseen over the name
+   of the chosen one #}
+{% macro sortBy(compare) %}{% set first = {unclean: 'AllSitesFirstUnclean', score: 'AllSitesFirstScore', change: 'AllSitesFirstChange', findings: 'AllSitesFirstFindings', visits: 'AllSitesFirstVisits', name: 'AllSitesFirstName'} %}<label class="fwcs-allsites__sortby"><span>{{ 'FeinwerkCampaignScore_AllSitesSortBy'|translate }}</span> <span class="fwcs-allsites__choice"><select class="browser-default" autocomplete="off">{% for column, text in first %}{% if compare or column != 'change' %}<option value="{{ column }}"{% if column == 'unclean' %} selected{% endif %}>{{ ('FeinwerkCampaignScore_' ~ text)|translate }}</option>{% endif %}{% endfor %}</select><span class="fwcs-allsites__chosen" aria-hidden="true">{{ ('FeinwerkCampaignScore_' ~ first.unclean)|translate }}</span></span></label>{% endmacro %}
 {% macro siteRow(site, compare) %}
     {% import _self as fwcsParts %}
     {# compared with the previous period: the change in a column of its own, so the scores stay in line ("-" where the website
@@ -57,7 +58,8 @@
             {# the trend per website on request, above the table where Matomo puts a report's controls; it reads the
                period before of every website (javascripts/allsites.js) #}
             <div class="fwcs-allsites__compare-box">
-                <span class="fwcs-card__meta fwcs-allsites__status" aria-live="polite"></span>
+                {# seen only after an error, so it takes no room beside the link before #}
+                <span class="fwcs-card__meta fwcs-allsites__status fwcs-unseen" aria-live="polite"></span>
                 <button type="button" class="fwcs-allsites__compare" data-url="{{ compareUrl }}"
                         data-loading="{{ 'General_LoadingData'|translate }}" data-error="{{ 'FeinwerkCampaignScore_ErrorLoading'|translate }}">{{ 'FeinwerkCampaignScore_AllSitesCompare'|translate }}</button>
             </div>
@@ -65,21 +67,21 @@
         {# in the place of the link: compared with what #}
         {% if comparedNote|default %}<div class="fwcs-card__meta fwcs-allsites__compared">{{ comparedNote }}</div>{% endif %}
 
-        {% if isChoosable|default %}{{ fwcsAllSites.sortBy(compare|default ? ['ColumnWebsite', 'ScoreMetric', 'ColumnChange', 'ColumnCampaignVisits', 'ColumnUncleanVisits', 'ColumnFindings'] : ['ColumnWebsite', 'ScoreMetric', 'ColumnCampaignVisits', 'ColumnUncleanVisits', 'ColumnFindings'], 'ColumnUncleanVisits') }}{% endif %}
+        {% if isChoosable|default %}{{ fwcsAllSites.sortBy(compare|default) }}{% endif %}
         </div>
         <div class="fwcs-allsites__scroll">
         <table class="fwcs-allsites__table{% if sites|default is empty %} fwcs-allsites__table--none{% endif %}{% if compare|default %} fwcs-allsites__table--compared{% endif %}">
             <thead>
                 <tr>
                     {# a click on a heading sorts by it (javascripts/allsites.js), data-first: in which direction first #}
-                    <th data-first="ascending">{{ fwcsAllSites.heading('FeinwerkCampaignScore_ColumnWebsite'|translate, isSortable|default) }}</th>
-                    <th class="fwcs-allsites__num" data-first="ascending">{{ fwcsAllSites.heading('FeinwerkCampaignScore_ScoreMetric'|translate, isSortable|default) }}</th>
-                    {% if compare|default %}<th class="fwcs-allsites__num fwcs-allsites__delta" data-first="ascending">{{ fwcsAllSites.heading('FeinwerkCampaignScore_ColumnChange'|translate, isSortable|default) }}</th>{% endif %}
+                    <th data-column="name" data-first="ascending">{{ fwcsAllSites.heading('FeinwerkCampaignScore_ColumnWebsite'|translate, isSortable|default) }}</th>
+                    <th class="fwcs-allsites__num" data-column="score" data-first="ascending">{{ fwcsAllSites.heading('FeinwerkCampaignScore_ScoreMetric'|translate, isSortable|default) }}</th>
+                    {% if compare|default %}<th class="fwcs-allsites__num fwcs-allsites__delta" data-column="change" data-first="ascending">{{ fwcsAllSites.heading('FeinwerkCampaignScore_ColumnChange'|translate, isSortable|default) }}</th>{% endif %}
 
-                    <th class="fwcs-allsites__num fwcs-allsites__visits" data-first="descending">{{ fwcsAllSites.heading('FeinwerkCampaignScore_ColumnCampaignVisits'|translate, isSortable|default) }}</th>
+                    <th class="fwcs-allsites__num fwcs-allsites__visits" data-column="visits" data-first="descending">{{ fwcsAllSites.heading('FeinwerkCampaignScore_ColumnCampaignVisits'|translate, isSortable|default) }}</th>
                     {# the order of the websites follows this column: marked as Matomo marks a sorted one #}
-                    <th class="fwcs-allsites__num fwcs-allsites__unclean" data-first="descending"{% if isSorted|default %} aria-sort="descending"{% endif %}>{{ fwcsAllSites.heading('FeinwerkCampaignScore_ColumnUncleanVisits'|translate, isSortable|default) }}</th>
-                    <th class="fwcs-allsites__num fwcs-allsites__findings" data-first="descending">{{ fwcsAllSites.heading('FeinwerkCampaignScore_ColumnFindings'|translate, isSortable|default) }}</th>
+                    <th class="fwcs-allsites__num fwcs-allsites__unclean" data-column="unclean" data-first="descending"{% if isSorted|default %} aria-sort="descending"{% endif %}>{{ fwcsAllSites.heading('FeinwerkCampaignScore_ColumnUncleanVisits'|translate, isSortable|default) }}</th>
+                    <th class="fwcs-allsites__num fwcs-allsites__findings" data-column="findings" data-first="descending">{{ fwcsAllSites.heading('FeinwerkCampaignScore_ColumnFindings'|translate, isSortable|default) }}</th>
                 </tr>
             </thead>
             <tbody>

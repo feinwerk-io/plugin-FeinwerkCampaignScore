@@ -36,7 +36,7 @@
 
     // the same choice above the list of a narrow box, which has no headings
     $(document).on('change', '.fwcs-allsites__sortby select', function () {
-        var heading = $(this).closest('.fwcs-allsites').find('.fwcs-allsites__table th')[this.selectedIndex];
+        var heading = $(this).closest('.fwcs-allsites').find('th[data-column="' + this.value + '"]')[0];
         if (heading) {
             sortBy(heading, heading.getAttribute('data-first') || 'descending');
         }
@@ -61,8 +61,18 @@
         heading.setAttribute('aria-sort', order);
         var choice = $(heading).closest('.fwcs-allsites').find('.fwcs-allsites__sortby select')[0];
         if (choice) {
-            choice.selectedIndex = column;
-            $(choice).siblings('.fwcs-allsites__chosen').text(choice.options[column] ? choice.options[column].text : '');
+            // an option says what comes first ("lowest score"): turned round by a second click on the heading, none of them
+            // is true, and the plain name of the column stands there
+            choice.value = order === (heading.getAttribute('data-first') || 'descending') ? heading.getAttribute('data-column') : '';
+            var option = choice.options[choice.selectedIndex];
+            var name = option ? option.text : $.trim($(heading).text());
+            $(choice).siblings('.fwcs-allsites__chosen').text(name);
+            if (option) {
+                $(choice).removeAttr('aria-label');
+            } else {
+                // without an option the choice has no value a screen reader could say
+                $(choice).attr('aria-label', $.trim($(choice).closest('label').children('span').first().text()) + ' ' + name);
+            }
         }
         $(table).children('tbody').each(function () {
             var body = this;
@@ -92,9 +102,13 @@
         var compare = $button.hasClass('fwcs-allsites__compare');
         var $box = $button.closest('.fwcs-allsites');
         var $status = $box.find('.fwcs-allsites__status');
+        var label = $button.text();
 
         function fail() {
-            $status.text($button.attr('data-error') || '');
+            if (compare) {
+                $button.text(label).css({minWidth: '', minHeight: ''});
+            }
+            $status.removeClass('fwcs-unseen').text($button.attr('data-error') || '');
             $button.prop('disabled', false);
             // a disabled button loses the keyboard focus: it goes back where the click was
             $button.trigger('focus');
@@ -111,7 +125,7 @@
             // compared with the previous period the websites keep the order chosen before (the table has one more column then)
             var before = $box.find('th[aria-sort]')[0];
             $box.replaceWith($table);
-            var same = before ? $table.find('th').filter(function () { return this.className === before.className; })[0] : null;
+            var same = before ? $table.find('th[data-column="' + before.getAttribute('data-column') + '"]')[0] : null;
             if (same && $(same).children('.fwcs-allsites__sort').length > 0) {
                 sortBy(same, before.getAttribute('aria-sort'));
             }
@@ -127,8 +141,13 @@
             $table.trigger('focus');
         }
 
+        if (compare) {
+            // the link itself says that it loads, as wide and as high as before, so the list below stays where it is; the
+            // line beside it says it to screen readers only
+            $button.css({minWidth: $button.outerWidth() + 'px', minHeight: $button.outerHeight() + 'px'}).text($button.attr('data-loading') || label);
+        }
         $button.prop('disabled', true);
-        $status.text($button.attr('data-loading') || '');
+        $status.toggleClass('fwcs-unseen', compare).text($button.attr('data-loading') || '');
 
         // Matomo's request helper adds website, period, date and segment of the page and, in an embedded dashboard
         // or framed page, the token (there is no session there)
