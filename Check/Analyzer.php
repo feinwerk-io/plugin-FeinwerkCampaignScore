@@ -364,8 +364,8 @@ final class Analyzer
      * be among the "Others" of Matomo's report.
      *
      * @param array<string, true> $currentKeys
-     * @return array<string, mixed> the arguments of Result: how many, the points they cost in the previous period and the
-     *         value of the only one
+     * @return array<string, mixed> the arguments of Result: how many, the points they cost in the previous period, the
+     *         value of the only one and the findings with the most points
      */
     private static function goneFindings(Result $previous, array $currentKeys, CampaignData $data): array
     {
@@ -396,6 +396,12 @@ final class Analyzer
             return count($values) === 1 ? $values[0] : null;
         };
 
+        $byPoints = static function (Finding $a, Finding $b): int {
+            return $b->scoreGain <=> $a->scoreGain;
+        };
+        usort($fixed, $byPoints);
+        usort($gone, $byPoints);
+
         return [
             'fixedFindings' => count($fixed),
             'fixedPoints' => (float) array_sum(array_map($points, $fixed)),
@@ -403,6 +409,8 @@ final class Analyzer
             'goneFindings' => count($gone),
             'gonePoints' => (float) array_sum(array_map($points, $gone)),
             'goneValue' => $value($gone),
+            'fixedList' => array_slice($fixed, 0, Result::LISTED_MAX),
+            'goneList' => array_slice($gone, 0, Result::LISTED_MAX),
         ];
     }
 

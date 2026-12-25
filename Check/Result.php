@@ -14,6 +14,9 @@ namespace Piwik\Plugins\FeinwerkCampaignScore\Check;
  */
 final class Result
 {
+    /** how many fixed and how many gone findings a result keeps at most, of any number that it counts */
+    public const LISTED_MAX = 100;
+
     /**
      * @param float|null $score share of the checked campaign visits with clean values (0 to 1), null without any
      * @param list<Finding> $findings most visits first
@@ -28,6 +31,9 @@ final class Result
      *        visits any more (a campaign that ended), without fields with "Others"; null as above
      * @param float|null $gonePoints the score points (not rounded) these cost in the previous period; null as above
      * @param string|null $goneValue as $fixedValue, for these
+     * @param list<Finding> $fixedList the fixed findings, as they were in the previous period, the LISTED_MAX with
+     *        the most points, the largest first
+     * @param list<Finding> $goneList as $fixedList, for those that are gone
      */
     public function __construct(
         public readonly ?float $score,
@@ -44,7 +50,9 @@ final class Result
         public readonly ?string $fixedValue = null,
         public readonly ?int $goneFindings = null,
         public readonly ?float $gonePoints = null,
-        public readonly ?string $goneValue = null
+        public readonly ?string $goneValue = null,
+        public readonly array $fixedList = [],
+        public readonly array $goneList = []
     ) {
     }
 }
