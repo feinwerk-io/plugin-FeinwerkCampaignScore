@@ -97,7 +97,7 @@ final class Analyzer
             Finding::sort(self::inOneRow($decorated, $data)),
             $previous !== null ? $previous->score : null,
             self::fieldShares($data, $isClean),
-            ...($previous !== null && $checked > 0 ? self::fixedFindings($previous, $currentKeys, $data) : [])
+            ...($previous !== null && $checked > 0 ? self::goneFindings($previous, $currentKeys, $data) : [])
         );
     }
 
@@ -356,33 +356,54 @@ final class Analyzer
     }
 
     /**
-     * Findings of the previous period that are fixed now: gone from this period, none of the values to fix has visits any
-     * more, and the clean spelling (the suggestion) has some, or, for a missing value, the field is complete now. A
-     * finding that is only gone does not count; one whose clean spelling was in use before counts when it is gone (whether
-     * somebody changed the link or the campaign ended cannot be told).
+     * Findings of the previous period that this one does not have any more. Fixed: none of the values to fix has visits any
+     * more, and the clean spelling (the suggestion) has some, or, for a missing value, the field is complete now; one
+     * whose clean spelling was in use before counts, too (whether somebody changed the link or the campaign ended cannot be
+     * told). Gone, as with a campaign that ended: the others that cost points and whose values to fix have no visits any
+     * more. A value that still arrives in another finding, or as the only spelling left, is not gone, nor is one that may
+     * be among the "Others" of Matomo's report.
      *
      * @param array<string, true> $currentKeys
-     * @return array{0: int, 1: float} how many, and the points they cost in the previous period
+     * @return array<string, mixed> the arguments of Result: how many, the points they cost in the previous period and the
+     *         value of the only one
      */
-    private static function fixedFindings(Result $previous, array $currentKeys, CampaignData $data): array
+    private static function goneFindings(Result $previous, array $currentKeys, CampaignData $data): array
     {
-        $fixed = 0;
-        $points = 0.0;
+        $fixed = [];
+        $gone = [];
         foreach ($previous->findings as $finding) {
             if (isset($currentKeys[$finding->key()])) {
                 continue;
             }
             $now = $data->fields[$finding->field] ?? [];
+            $values = $finding->valuesToFix();
+            $arrives = array_intersect_key(array_fill_keys($values, true), $now) !== [];
             $isFixed = $finding->type === Finding::INCOMPLETE
                 ? $data->withSourceMedium
-                : $finding->suggestion !== null && isset($now[$finding->suggestion])
-                    && array_intersect_key(array_fill_keys($finding->valuesToFix(), true), $now) === [];
+                : $finding->suggestion !== null && isset($now[$finding->suggestion]) && !$arrives;
             if ($isFixed) {
-                $fixed++;
-                $points += $finding->scoreGain;
+                $fixed[] = $finding;
+            } elseif ($finding->scoreGain > 0 && $values !== [] && !$arrives && ($data->fieldOthers[$finding->field] ?? 0) === 0) {
+                $gone[] = $finding;
             }
         }
-        return [$fixed, $points];
+        $points = static function (Finding $finding): float {
+            return $finding->scoreGain;
+        };
+        // the value to name where it is one finding with one value to fix
+        $value = static function (array $findings): ?string {
+            $values = count($findings) === 1 ? $findings[0]->valuesToFix() : [];
+            return count($values) === 1 ? $values[0] : null;
+        };
+
+        return [
+            'fixedFindings' => count($fixed),
+            'fixedPoints' => (float) array_sum(array_map($points, $fixed)),
+            'fixedValue' => $value($fixed),
+            'goneFindings' => count($gone),
+            'gonePoints' => (float) array_sum(array_map($points, $gone)),
+            'goneValue' => $value($gone),
+        ];
     }
 
     /**

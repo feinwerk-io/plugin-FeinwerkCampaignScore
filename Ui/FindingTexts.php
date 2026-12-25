@@ -152,6 +152,19 @@ final class FindingTexts
     public const MIN_CHANGE = 0.5;
 
     /**
+     * How many points more (minus: less) a finding costs than in the previous period; 0 where that is less than MIN_CHANGE
+     * or not known, as for a new one.
+     *
+     * @param mixed $previous the row's metadata previous_score_gain, null or false without it
+     */
+    public static function changeOf(float $gain, $previous): float
+    {
+        $change = $previous === null || $previous === false ? 0.0 : $gain - (float) $previous;
+
+        return abs($change) < self::MIN_CHANGE ? 0.0 : $change;
+    }
+
+    /**
      * What the finding cost in the previous period, for the line below its points: "was +1.7". '' for a new one, without
      * points or where it costs about the same (MIN_CHANGE).
      *
@@ -161,7 +174,7 @@ final class FindingTexts
      */
     public static function before(float $gain, $previous, callable $translate, callable $formatOneDecimal): string
     {
-        if ($gain <= 0 || $previous === null || $previous === false || abs($gain - (float) $previous) < self::MIN_CHANGE) {
+        if ($gain <= 0 || self::changeOf($gain, $previous) === 0.0) {
             return '';
         }
 

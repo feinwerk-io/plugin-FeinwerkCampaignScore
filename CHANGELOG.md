@@ -1,5 +1,16 @@
 # Changelog
 
+## 5.52.0
+
+- Score card and score widget: the line under the change names findings that are gone, for example with a campaign that ended: "3 findings gone +13 · 2 new findings -7 · the rest +4". Before, they were part of "the rest".
+- Score card and score widget: a single finding has its name in a line of two parts, too: "winter sale fixed +7 · 4711 costs less +11".
+- Score card and score widget: a click on "1 finding costs less now" marks the row of this finding for a moment.
+- Score widget: where nothing that costs points arrives any more, it says so and links to all findings, without the list of the old ones.
+- All websites: a column shows the visits with unclean values, by which the websites are sorted. In narrow columns and on phones: "21 of 403 visits unclean".
+- All websites: in a narrow dashboard column, a website named like its domain (www.example.com) no longer pushes the score out of the widget.
+- Findings: on phones and in narrow columns, the button for campaign names that are only digits stands on a line of its own.
+- API `getScore`: `gone_findings` and `gone_findings_points`, the findings that are gone without counting as fixed, and `fixed_value` and `gone_value`, the value of a single one.
+
 ## 5.51.0
 
 - Score card and score widget: where the score rose, the line under the change says why: "1 finding fixed +7 · 1 costs less +11". Where it fell in spite of fixed findings, the line counts these too.

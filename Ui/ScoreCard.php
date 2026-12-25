@@ -190,9 +190,13 @@ final class ScoreCard
             'fixed' => $hasData && $fixed > 0
                 ? ($fixed === 1 ? $translate('FeinwerkCampaignScore_FixedOne') : $translate('FeinwerkCampaignScore_FixedMany', $formatNumber($fixed)))
                 : null,
-            // for changeCause(): how many, and what they cost in the previous period
+            // for changeCause(): how many, what they cost in the previous period and the value of the only one
             'fixedCount' => $fixed,
             'fixedPoints' => (float) ($score['fixed_findings_points'] ?? 0),
+            'fixedValue' => (string) ($score['fixed_value'] ?? ''),
+            'goneCount' => (int) ($score['gone_findings'] ?? 0),
+            'gonePoints' => (float) ($score['gone_findings_points'] ?? 0),
+            'goneValue' => (string) ($score['gone_value'] ?? ''),
             'delta' => $delta,
             'deltaPoints' => $deltaPoints,
             'deltaExact' => $deltaPoints !== null ? $value - (float) $score['previous_score'] : null,
@@ -219,20 +223,22 @@ final class ScoreCard
     /**
      * What caused the change of the score, in the line under it. A lower score: the new findings ("5 new findings -13 · 2 fixed
      * +3 · the rest +1"), or where they are not the cause, the findings from before that cost more now ("1 finding costs
-     * more now -3 · the rest +1"). A higher one: the two largest of the findings that are fixed, those that cost less now and
-     * the new ones ("1 finding fixed +7 · 1 costs less +11"). The rest is the change without them, in the same whole points,
-     * so the line adds up. A single finding from before is named ("black friday 2026 costs more now"), without its points where
-     * it is the whole change: they stand right above. Null without a change or without such findings.
+     * more now -3 · the rest +1"). A higher one: the two largest of the findings that are fixed, those that are only gone,
+     * those that cost less now and the new ones ("3 findings gone +13 · 2 new findings -7 · the rest +4"). The rest is the
+     * change without them, in the same whole points, so the line adds up. A single finding from before is named ("winter sale
+     * fixed +7 · 4711 costs less +11"), without its points where it is the whole change: they stand right above. Null
+     * without a change or without such findings.
      *
      * @param array<string, mixed> $card variables()
      * @param list<array<string, mixed>> $findings all findings of the period (columns plus metadata)
      * @param callable(string, mixed...): string $translate
      * @param callable(int|float): string $formatNumber
-     * @return array{parts: list<array{text: string, points: string, direction: string, type: string|null}>, rest: array{before: string, points: string, after: string, direction: string}|null, fixed: bool}|null
+     * @return array{parts: list<array{text: string, points: string, direction: string, type: string|null, rows: string, last: int}>, rest: array{before: string, points: string, after: string, direction: string}|null, fixed: bool}|null
      *         text: may hold a campaign value, HTML-encoded as Matomo stores it; points: '' where the text says it without;
      *         direction: down, up or same, for their colour; type: the value of findingType that shows these findings, ''
-     *         for all, null where the table has none of them (fixed); rest: null where nothing is left; fixed: one part
-     *         names the fixed findings
+     *         for all, null where the table has none of them (fixed, gone); rows: more or less for the rows that cost more
+     *         or less than in the previous period (FindingTexts::changeOf()), else ''; last: the place of the last of them
+     *         among all findings, from 0; rest: null where nothing is left; fixed: one part names the fixed findings
      */
     public static function changeCause(array $card, array $findings, callable $translate, callable $formatNumber): ?array
     {
@@ -257,16 +263,26 @@ final class ScoreCard
         $rest = $little ? 0 : $rest;
         $alone = count($parts) === 1;
         $result = [];
+        // "1 finding fixed · 2 cost less": the second part does without the word where the first one has it
+        $counted = false;
         foreach ($parts as $i => $part) {
-            $name = $alone && $part['count'] === 1 && in_array($part['kind'], ['Worse', 'Less'], true) ? self::nameOf($part['finding']) : '';
-            $key = 'FeinwerkCampaignScore_Card' . $part['kind'] . ($i > 0 && in_array($part['kind'], ['Fixed', 'Less'], true) ? 'Short' : '');
+            $name = $part['count'] === 1 ? self::shortName($part['value']) : '';
+            $key = 'FeinwerkCampaignScore_Card' . $part['kind'];
+            if ($name !== '') {
+                $text = $translate($key . ($part['kind'] === 'Less' && !$alone ? 'ShortNamed' : 'Named'), $name);
+            } else {
+                $key .= $counted && $part['kind'] !== 'New' ? 'Short' : '';
+                $text = $part['count'] === 1 ? $translate($key . 'One') : $translate($key, $formatNumber($part['count']));
+                $counted = true;
+            }
             $result[] = [
-                'text' => $name !== '' ? $translate($key . 'Named', $name)
-                    : ($part['count'] === 1 ? $translate($key . 'One') : $translate($key, $formatNumber($part['count']))),
+                'text' => $text,
                 'points' => $little ? $translate('FeinwerkCampaignScore_CardNewLittle')
-                    : ($name !== '' && $rest === 0 ? '' : self::signed($part['shown'], $formatNumber)),
+                    : ($name !== '' && $alone && $rest === 0 ? '' : self::signed($part['shown'], $formatNumber)),
                 'direction' => $little ? 'same' : ($part['shown'] > 0 ? 'up' : 'down'),
                 'type' => $part['type'],
+                'rows' => ['Worse' => 'more', 'Less' => 'less'][$part['kind']] ?? '',
+                'last' => $part['last'],
             ];
         }
 
@@ -282,8 +298,9 @@ final class ScoreCard
      *
      * @param array<string, mixed> $card
      * @param list<array<string, mixed>> $findings
-     * @return list<array{kind: string, count: int, points: float, type: string|null, finding: array<string, mixed>}> finding: the
-     *         last one of the kind, for its name where it is the only one
+     * @return list<array{kind: string, count: int, points: float, type: string|null, value: string, last: int}> value: of the last
+     *         one of the kind, for its name where it is the only one; '' for new ones, which have their mark and their
+     *         filter; last: the place of the last one among $findings
      */
     private static function causes(int $change, array $card, array $findings): array
     {
@@ -291,52 +308,65 @@ final class ScoreCard
             return [];
         }
         $part = static function (string $kind, ?string $type): array {
-            return ['kind' => $kind, 'count' => 0, 'points' => 0.0, 'type' => $type, 'finding' => []];
+            return ['kind' => $kind, 'count' => 0, 'points' => 0.0, 'type' => $type, 'value' => '', 'last' => 0];
         };
         $new = $part('New', Finding::FILTER_NEW);
         $worse = $part('Worse', '');
         $less = $part('Less', '');
-        $add = static function (array $to, float $points, array $finding): array {
-            return ['count' => $to['count'] + 1, 'points' => $to['points'] + $points, 'finding' => $finding] + $to;
+        $add = static function (array $to, float $points, string $value, int $place): array {
+            return ['count' => $to['count'] + 1, 'points' => $to['points'] + $points, 'value' => $value, 'last' => $place] + $to;
         };
-        foreach ($findings as $finding) {
+        foreach (array_values($findings) as $place => $finding) {
             $gain = (float) ($finding['score_gain'] ?? 0);
-            $more = isset($finding['previous_score_gain']) ? $gain - (float) $finding['previous_score_gain'] : 0.0;
+            $more = FindingTexts::changeOf($gain, $finding['previous_score_gain'] ?? null);
             if ((int) ($finding['new'] ?? 0) === 1) {
-                $new = $add($new, -$gain, $finding);
-            } elseif ($more >= FindingTexts::MIN_CHANGE) {
-                $worse = $add($worse, -$more, $finding);
-            } elseif (-$more >= FindingTexts::MIN_CHANGE) {
-                $less = $add($less, -$more, $finding);
+                $new = $add($new, -$gain, '', $place);
+            } elseif ($more > 0) {
+                $worse = $add($worse, -$more, self::valueOf($finding), $place);
+            } elseif ($more < 0) {
+                $less = $add($less, -$more, self::valueOf($finding), $place);
             }
         }
         if ($new['count'] === count($findings)) {
             // all are new: the filter would find nothing else
             $new['type'] = '';
         }
-        $fixed = ['count' => (int) ($card['fixedCount'] ?? 0), 'points' => (float) ($card['fixedPoints'] ?? 0)] + $part('Fixed', null);
+        $fixed = ['count' => (int) ($card['fixedCount'] ?? 0), 'points' => (float) ($card['fixedPoints'] ?? 0), 'value' => (string) ($card['fixedValue'] ?? '')]
+            + $part('Fixed', null);
+        $gone = ['count' => (int) ($card['goneCount'] ?? 0), 'points' => (float) ($card['gonePoints'] ?? 0), 'value' => (string) ($card['goneValue'] ?? '')]
+            + $part('Gone', null);
         $counts = static function (array $part): bool {
             return (int) round(abs($part['points'])) >= 1;
         };
         if ($change > 0) {
-            $parts = array_values(array_filter([$fixed, $less, $new], $counts));
-            if (count($parts) > 2) {
-                $sizes = array_map('abs', array_column($parts, 'points'));
-                array_splice($parts, (int) array_search(min($sizes), $sizes, true), 1);
-            }
+            $parts = array_filter([$fixed, $gone, $less, $new], $counts);
+            // the two largest, in this order
+            uasort($parts, static function (array $a, array $b): int {
+                return abs($b['points']) <=> abs($a['points']);
+            });
+            $parts = array_slice($parts, 0, 2, true);
+            ksort($parts);
 
-            return $parts;
+            return array_values($parts);
         }
         $cause = $worse['count'] > 0 && !self::isCausedByNew($change, -$new['points']) ? $worse : $new;
         if (round(-$cause['points'], 1) <= 0) {
             return [];
         }
 
-        // what was fixed belongs to it where it leaves less for the rest: "2 new findings -5 · 1 fixed +3" for -2 points
+        // what was fixed or is gone belongs to it where it leaves less for the rest: "2 new findings -5 · 1 fixed +3" for -2
+        // points; of the two the one that leaves the least
         $rest = $change - (int) round($cause['points']);
-        $named = $counts($cause) && $counts($fixed) && abs($rest - (int) round($fixed['points'])) < abs($rest);
+        $parts = [$cause];
+        $least = abs($rest);
+        foreach ($counts($cause) ? array_filter([$fixed, $gone], $counts) : [] as $other) {
+            $left = abs($rest - (int) round($other['points']));
+            if ($left < $least) {
+                [$parts, $least] = [[$cause, $other], $left];
+            }
+        }
 
-        return $named ? [$cause, $fixed] : [$cause];
+        return $parts;
     }
 
     /**
@@ -371,18 +401,24 @@ final class ScoreCard
     /** the longest campaign value the card's line names (characters): longer ones would take lines of their own */
     private const NAME_MAX = 24;
 
+    /** The value as the line names it, '' for a long one. */
+    private static function shortName(string $value): string
+    {
+        return mb_strlen(html_entity_decode($value, ENT_QUOTES, 'UTF-8'), 'UTF-8') <= self::NAME_MAX ? $value : '';
+    }
+
     /**
-     * The one value a finding is about, '' where it has several, none (a missing value) or a long one.
+     * The one value a finding is about, '' where it has several or none (a missing value).
      *
      * @param array<string, mixed> $finding columns plus metadata
      */
-    private static function nameOf(array $finding): string
+    private static function valueOf(array $finding): string
     {
         $values = array_map('strval', array_keys((array) ($finding['values'] ?? [])));
         $clean = (string) ($finding['type'] ?? '') === Finding::VARIANTS ? [(string) ($finding['suggestion'] ?? '')] : [];
         $values = array_values(array_diff($values, $clean, array_map('strval', (array) ($finding['typos'] ?? []))));
 
-        return count($values) === 1 && mb_strlen(html_entity_decode($values[0], ENT_QUOTES, 'UTF-8'), 'UTF-8') <= self::NAME_MAX ? $values[0] : '';
+        return count($values) === 1 ? $values[0] : '';
     }
 
     /** @param callable(int|float): string $formatNumber */

@@ -15,13 +15,14 @@
        had no score then), and with little room under the score #}
     {% set changed = compare and site.change is not same as('') %}
     <tr>
-        {# little room (javascripts/findings.js): a list of two lines, the campaign visits and the findings as a quiet line
-           under the name instead of their columns #}
-        <td>{% if site.url %}<a href="{{ site.url }}">{{ site.name|rawSafeDecoded }}</a>{% else %}<span>{{ site.name|rawSafeDecoded }}</span>{% endif %}{% if site.campaignVisits|default(0) > 0 %}<span class="fwcs-allsites__visits-line fwcs-parts"><span>{{ (site.campaignVisits == 1 ? 'FeinwerkCampaignScore_AllSitesVisitsLineOne' : 'FeinwerkCampaignScore_AllSitesVisitsLine')|translate(site.visits) }} </span><span>{{ (site.findingsCount|default(0) == 1 ? 'FeinwerkCampaignScore_AllSitesFindingsLineOne' : 'FeinwerkCampaignScore_AllSitesFindingsLine')|translate(site.findings) }}</span></span>{% endif %}</td>
+        {# little room (javascripts/findings.js): a list of two lines, the visits with unclean values among the campaign visits
+           (only these where none could be checked) and the findings as a quiet line under the name instead of their columns #}
+        <td>{% if site.url %}<a href="{{ site.url }}">{{ site.name|rawSafeDecoded }}</a>{% else %}<span>{{ site.name|rawSafeDecoded }}</span>{% endif %}{% if site.campaignVisits|default(0) > 0 %}<span class="fwcs-allsites__visits-line fwcs-parts"><span>{% if site.unclean|default is not same as('') %}{{ (site.campaignVisits == 1 ? 'FeinwerkCampaignScore_AllSitesUncleanLineOne' : 'FeinwerkCampaignScore_AllSitesUncleanLine')|translate(site.unclean, site.visits) }}{% else %}{{ (site.campaignVisits == 1 ? 'FeinwerkCampaignScore_AllSitesVisitsLineOne' : 'FeinwerkCampaignScore_AllSitesVisitsLine')|translate(site.visits) }}{% endif %} </span><span>{{ (site.findingsCount|default(0) == 1 ? 'FeinwerkCampaignScore_AllSitesFindingsLineOne' : 'FeinwerkCampaignScore_AllSitesFindingsLine')|translate(site.findings) }}</span></span>{% endif %}</td>
         <td class="fwcs-allsites__num">{% if site.score %}<span class="fwcs-card__score--{{ site.level }}">{{ site.score }}</span>{% if changed %} <span class="fwcs-allsites__change">{{ fwcsParts.change(site, site.change) }}</span>{% endif %}{% endif %}</td>
         {% if compare %}<td class="fwcs-allsites__num fwcs-allsites__delta">{% if changed %}{{ fwcsParts.change(site, site.change) }}{% elseif site.score %}<span title="{{ 'FeinwerkCampaignScore_AllSitesNoEarlierScore'|translate }}">-</span>{% endif %}</td>{% endif %}
 
         <td class="fwcs-allsites__num fwcs-allsites__visits">{{ site.visits }}</td>
+        <td class="fwcs-allsites__num fwcs-allsites__unclean">{{ site.unclean|default }}</td>
         <td class="fwcs-allsites__num fwcs-allsites__findings">{{ site.findings }}</td>
     </tr>
 {% endmacro %}
@@ -53,8 +54,8 @@
                         data-loading="{{ 'General_LoadingData'|translate }}" data-error="{{ 'FeinwerkCampaignScore_ErrorLoading'|translate }}">{{ 'FeinwerkCampaignScore_AllSitesCompare'|translate }}</button>
             </div>
         {% endif %}
-        {# in the place of the link: compared with what; and what the order of the websites follows #}
-        {% if comparedNote|default or sortedNote|default %}<div class="fwcs-card__meta fwcs-allsites__notes fwcs-parts">{% if comparedNote|default %}<span class="fwcs-allsites__compared">{{ comparedNote }} </span>{% endif %}{% if sortedNote|default %}<span>{{ sortedNote }}</span>{% endif %}</div>{% endif %}
+        {# in the place of the link: compared with what #}
+        {% if comparedNote|default %}<div class="fwcs-card__meta fwcs-allsites__compared">{{ comparedNote }}</div>{% endif %}
         <div class="fwcs-allsites__scroll">
         <table class="fwcs-allsites__table{% if sites|default is empty %} fwcs-allsites__table--none{% endif %}{% if compare|default %} fwcs-allsites__table--compared{% endif %}">
             <thead>
@@ -64,6 +65,8 @@
                     {% if compare|default %}<th class="fwcs-allsites__num fwcs-allsites__delta">{{ 'FeinwerkCampaignScore_ColumnChange'|translate }}</th>{% endif %}
 
                     <th class="fwcs-allsites__num fwcs-allsites__visits">{{ 'FeinwerkCampaignScore_ColumnCampaignVisits'|translate }}</th>
+                    {# the order of the websites follows this column: marked as Matomo marks a sorted one #}
+                    <th class="fwcs-allsites__num fwcs-allsites__unclean{% if isSorted|default %} fwcs-allsites__sorted{% endif %}"{% if isSorted|default %} aria-sort="descending"{% endif %}>{{ 'FeinwerkCampaignScore_ColumnUncleanVisits'|translate }}</th>
                     <th class="fwcs-allsites__num fwcs-allsites__findings">{{ 'FeinwerkCampaignScore_ColumnFindings'|translate }}</th>
                 </tr>
             </thead>
@@ -73,7 +76,7 @@
                     {# the line that opens the websites without campaign visits: the last row, they open below it, so it
                        stays where it was clicked (javascripts/allsites.js) #}
                     <tr class="fwcs-allsites__fold">
-                        <td colspan="{{ compare|default ? 5 : 4 }}"><button type="button" class="fwcs-allsites__more" aria-expanded="false" aria-controls="{{ emptyId }}"
+                        <td colspan="{{ compare|default ? 6 : 5 }}"><button type="button" class="fwcs-allsites__more" aria-expanded="false" aria-controls="{{ emptyId }}"
                                 data-show="{{ showEmpty }}" data-hide="{{ hideEmpty }}">{{ showEmpty }}</button></td>
                     </tr>
                 {% endif %}

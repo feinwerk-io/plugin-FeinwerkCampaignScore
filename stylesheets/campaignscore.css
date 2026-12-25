@@ -681,10 +681,21 @@ div.dataTable.fwcs-findings:not(.isComparing) table.dataTable tr > th:nth-child(
     text-align: right;
 }
 
-/* five columns (with the change) just above the width of the list (500 to 570px, javascripts/findings.js): the names get the
-   room that would stand empty between the numbers */
-.fwcs-allsites.fwcs-allsites--snug .fwcs-allsites__table th:first-child:nth-last-child(5) {
-    width: 36%;
+/* the column the order of the websites follows: the small triangle of Matomo's sorted columns */
+.fwcs-allsites__table .fwcs-allsites__sorted::before {
+    content: "";
+    display: inline-block;
+    margin-right: 5px;
+    vertical-align: middle;
+    border: 4px solid transparent;
+    border-top: 5px solid var(--theme-color-brand, #43a047);
+    border-bottom: 0;
+}
+
+/* just above the width of the list (600 to 760px, javascripts/findings.js): the names get the room that would stand empty
+   between the numbers */
+.fwcs-allsites.fwcs-allsites--snug .fwcs-allsites__table th:first-child {
+    width: 28%;
 }
 
 /* the last column ends with the lines and the link above */
@@ -750,12 +761,13 @@ div.dataTable.fwcs-findings:not(.isComparing) table.dataTable tr > th:nth-child(
     min-height: 36px;
 }
 
-/* little room (narrow dashboard columns, a phone; javascripts/findings.js sets the class below 500px of
-   room): a list of two lines, the website's name with its score on the right and a quiet line with the campaign visits and
-   the findings under the name; no column headers, so every row has two lines in every language and nothing is cut off.
+/* little room (narrow dashboard columns, a phone; javascripts/findings.js sets the class below 600px of
+   room): a list of two lines, the website's name with its score on the right and a quiet line with the visits and the
+   findings under the name; no column headers, so every row has two lines in every language and nothing is cut off.
    Compared with the previous period the change stands under the score */
 .fwcs-allsites.fwcs-allsites--narrow .fwcs-allsites__table .fwcs-allsites__delta,
 .fwcs-allsites.fwcs-allsites--narrow .fwcs-allsites__table .fwcs-allsites__visits,
+.fwcs-allsites.fwcs-allsites--narrow .fwcs-allsites__table .fwcs-allsites__unclean,
 .fwcs-allsites.fwcs-allsites--narrow .fwcs-allsites__table .fwcs-allsites__findings,
 .fwcs-allsites.fwcs-allsites--narrow .fwcs-allsites__table thead {
     display: none;
@@ -824,6 +836,12 @@ div.dataTable.fwcs-findings:not(.isComparing) table.dataTable tr > th:nth-child(
 
 .fwcs-allsites.fwcs-allsites--narrow .fwcs-allsites__table td:first-child {
     padding-left: 0;
+}
+
+/* a website named like its domain has no space to wrap at: it breaks where it must, so the score stays in view */
+.fwcs-allsites.fwcs-allsites--narrow .fwcs-allsites__table td:first-child > a,
+.fwcs-allsites.fwcs-allsites--narrow .fwcs-allsites__table td:first-child > span:first-child {
+    overflow-wrap: anywhere;
 }
 
 .fwcs-allsites.fwcs-allsites--narrow .fwcs-allsites__table td:nth-child(2) {
@@ -903,6 +921,21 @@ div.dataTable.fwcs-findings:not(.isComparing) table.dataTable tr > th:nth-child(
     text-align: left;
     /* the focus ring of a wrapped button clears the line above */
     margin-top: 3px;
+}
+
+/* little room: the offer for IDs on a line of its own under its sentence instead of behind its last word (p: above the 3px) */
+.fwcs-findings--narrow p.fwcs-idpattern .fwcs-accept-all-btn,
+.fwcs-findings--narrow p.fwcs-idpattern .fwcs-idpattern-btn {
+    display: block;
+    margin-top: 6px;
+}
+
+@media (max-width: 600px) {
+    .fwcs-findings p.fwcs-idpattern .fwcs-accept-all-btn,
+    .fwcs-findings p.fwcs-idpattern .fwcs-idpattern-btn {
+        display: block;
+        margin-top: 6px;
+    }
 }
 
 .fwcs-findings td .fwcs-row-btn {
@@ -1430,9 +1463,9 @@ body:has(.fwcs-card .fwcs-idpattern--card) .fwcs-findings .fwcs-filter__sum--off
     margin-left: 0;
 }
 
-/* with what was compared, where the link was, and what the order follows, above the table; -10px for .fwcs-parts */
-.fwcs-allsites .fwcs-allsites__notes {
-    margin: 0 0 4px -10px;
+/* with what was compared, where the link was, above the table */
+.fwcs-allsites .fwcs-allsites__compared {
+    margin: 0 0 4px;
 }
 
 /* the line that opens the websites without campaign visits: the last row of the table, a quiet text button like the
@@ -1526,6 +1559,12 @@ body:has(.fwcs-card:not(.fwcs-card--widget) .fwcs-idpattern--accepted-card) .fwc
     margin: 8px 0 0;
     font-size: 13px;
     line-height: 1.6;
+}
+
+/* the score widget without its list: the link to all findings belongs to the sentence above it (Matomo gives a paragraph
+   13px below) */
+.fwcs-card--widget p.fwcs-idpattern--next {
+    padding-bottom: 0;
 }
 
 /* on the report page Materialize's ".card .card-content p { margin: 0 }" outranks the rule above: a smaller step under

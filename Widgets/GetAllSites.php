@@ -143,6 +143,8 @@ class GetAllSites extends Widget
                     'visits' => $formatter->formatNumber((int) $row->getColumn('campaign_visits')),
                     'campaignVisits' => (int) $row->getColumn('campaign_visits'),
                     'uncleanVisits' => (int) $row->getColumn('unclean_visits'),
+                    // unknown where no visit could be checked
+                    'unclean' => $score === false ? '' : $formatter->formatNumber((int) $row->getColumn('unclean_visits')),
                     'findings' => $formatter->formatNumber((int) $row->getColumn('findings')),
                     'findingsCount' => (int) $row->getColumn('findings'),
                     'change' => $change === null ? '' : self::change((float) $change, [$formatter, 'formatNumber']),
@@ -195,8 +197,7 @@ class GetAllSites extends Widget
             'compare' => $compare,
             'compareUrl' => $compareUrl,
             'comparedNote' => $comparedNote,
-            // no column shows what the order follows
-            'sortedNote' => self::isSorted($sites) ? Piwik::translate('FeinwerkCampaignScore_AllSitesSorted') : null,
+            'isSorted' => self::isSorted($sites),
         ]);
     }
 
@@ -287,7 +288,7 @@ class GetAllSites extends Widget
     }
 
     /**
-     * Whether the order needs a word: several websites, one of them with visits to correct. Pure.
+     * Whether the table marks the column its order follows: several websites, one of them with visits to correct. Pure.
      *
      * @param list<array<string, mixed>> $sites with uncleanVisits
      */

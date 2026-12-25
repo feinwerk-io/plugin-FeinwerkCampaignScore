@@ -68,6 +68,8 @@ final class ResultTables
             if ($result->fixedFindings !== null) {
                 $columns['fixed_findings'] = $result->fixedFindings;
                 $columns['fixed_findings_points'] = round((float) $result->fixedPoints, 4);
+                $columns['gone_findings'] = (int) $result->goneFindings;
+                $columns['gone_findings_points'] = round((float) $result->gonePoints, 4);
                 // the email report's findings table is shortened, this row is not (Ui/ScoreAlert)
                 $columns['new_findings'] = count(array_filter($result->findings, static function (Finding $finding): bool {
                     return $finding->isNew;
@@ -81,7 +83,13 @@ final class ResultTables
         }
 
         $table = new DataTable();
-        $table->addRow(new Row([Row::COLUMNS => $columns]));
+        // campaign values are texts: metadata, as in the table of the findings
+        $table->addRow(new Row([Row::COLUMNS => $columns, Row::METADATA => array_filter([
+            'fixed_value' => $withFindings ? $result->fixedValue : null,
+            'gone_value' => $withFindings ? $result->goneValue : null,
+        ], static function (?string $value): bool {
+            return $value !== null && $value !== '';
+        })]));
         return $table;
     }
 

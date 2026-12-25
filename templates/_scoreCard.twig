@@ -30,8 +30,9 @@
                    before the basis line, so no line hangs under the next step's button #}
                 {% if card.delta %}<div class="fwcs-card__delta fwcs-card__delta--{{ card.deltaDirection }}">{{ card.delta }}</div>{% endif %}
                 {# what caused this change, and the rest: "5 new findings -13 · 2 fixed +3 · the rest +1". A link shows these
-                   findings (javascripts/findings.js); an embedded widget links nowhere, and the fixed ones are in no table #}
-                {% if cause|default %}<div class="fwcs-card__cause fwcs-parts">{% for part in cause.parts %}<span>{% if part.url|default %}<a class="fwcs-show-findings" href="{{ part.url }}" data-fwcs-type="{{ part.type }}" data-label="{{ 'FeinwerkCampaignScore_FindingsReport'|translate }}">{{ part.text|rawSafeDecoded }}</a>{% else %}{{ part.text|rawSafeDecoded }}{% endif %}{% if part.points %} <span class="fwcs-card__delta--{{ part.direction }}">{{ part.points }}</span>{% endif %} </span>{% endfor %}{% if cause.rest %}<span>{{ cause.rest.before }}<span class="fwcs-card__delta--{{ cause.rest.direction }}">{{ cause.rest.points }}</span>{{ cause.rest.after }}</span>{% endif %}</div>{% endif %}
+                   findings (javascripts/findings.js) and marks those that cost more or less now; an embedded widget links
+                   nowhere, and those that are fixed or gone are in no table #}
+                {% if cause|default %}<div class="fwcs-card__cause fwcs-parts">{% for part in cause.parts %}<span>{% if part.url|default %}<a class="fwcs-show-findings" href="{{ part.url }}" data-fwcs-type="{{ part.type }}"{% if part.rows|default %} data-fwcs-rows="{{ part.rows }}" data-fwcs-last="{{ part.last|default(0) }}"{% endif %} data-label="{{ 'FeinwerkCampaignScore_FindingsReport'|translate }}">{{ part.text|rawSafeDecoded }}</a>{% else %}{{ part.text|rawSafeDecoded }}{% endif %}{% if part.points %} <span class="fwcs-card__delta--{{ part.direction }}">{{ part.points }}</span>{% endif %} </span>{% endfor %}{% if cause.rest %}<span>{{ cause.rest.before }}<span class="fwcs-card__delta--{{ cause.rest.direction }}">{{ cause.rest.points }}</span>{{ cause.rest.after }}</span>{% endif %}</div>{% endif %}
                 {# without points in that line on a line of its own #}
                 {% if card.fixed and not cause.fixed|default %}<div class="fwcs-card__fixed"><span aria-hidden="true">&#10003;</span> {{ card.fixed }}</div>{% endif %}
                 <div class="fwcs-card__basis">{{ card.basis }}</div>
@@ -109,40 +110,48 @@
     {% endif %}
 
     {% if asDashboardWidget and card.hasData %}
-        {# a widget narrower than 240px (the class fwcs-card--narrow, javascripts/findings.js) shows the largest finding: the
-           note on Marketing Campaigns Reporting goes, and where the link to all findings follows also the others, so none
-           is out of reach in an embedded widget. The sentence on the points is then the one for this finding, in place of
-           the bare number beside it #}
-        {% set shortens = reportUrl and card.problems|length > 1 %}
-        {% set pointsOne = shortens ? card.topPointsOne|default : '' %}
-        <div class="fwcs-card__problems-title">
-            {%- if shortens -%}
-                <span class="fwcs-card__if-wide">{{ 'FeinwerkCampaignScore_TopFindings'|translate }}</span><span class="fwcs-card__if-narrow">{{ 'FeinwerkCampaignScore_TopFinding'|translate }}</span>
-            {%- elseif card.problems|length == 1 -%}
-                {{ 'FeinwerkCampaignScore_TopFinding'|translate }}
-            {%- else -%}
-                {{ 'FeinwerkCampaignScore_TopFindings'|translate }}
-            {%- endif -%}
-        </div>
-        {% if card.topPoints %}<div class="fwcs-card__meta fwcs-card__top-points{% if shortens %} fwcs-card__if-wide{% endif %}">{{ card.topPoints }}</div>{% endif %}
-        {% if pointsOne %}<div class="fwcs-card__meta fwcs-card__top-points fwcs-card__if-narrow">{{ pointsOne }}</div>{% endif %}
-        {# nothing to gain where all that costs points stopped arriving: the sentence in the place of the points #}
-        {% if stoppedNote|default %}<div class="fwcs-card__meta fwcs-card__top-points">{{ stoppedNote }}</div>{% endif %}
-        {% if card.problems is empty %}
-            <div class="fwcs-card__meta">{{ 'FeinwerkCampaignScore_NoProblems'|translate }}</div>
+        {# where all that costs points stopped arriving there is nothing to pick from a list: the sentence and the link to all
+           findings are enough. An embedded widget has no such link and keeps its list #}
+        {% set withoutList = stoppedNote|default and reportUrl %}
+        {% if withoutList %}
+            <p class="fwcs-idpattern fwcs-idpattern--next"><span class="fwcs-idpattern__answer">{{ stoppedNote }}</span></p>
+            <a class="fwcs-card__link" href="{{ reportUrl }}">{{ card.showAll }}</a>
         {% else %}
-            <ul class="fwcs-card__problems">
-                {% for problem in card.problems %}
-                    <li{% if shortens and not loop.first %} class="fwcs-card__if-wide"{% endif %}>
-                        {# rawSafeDecoded escapes the value: then a place to break after each underscore #}
-                        <span class="fwcs-card__value">{% if problem.new|default %}<span class="fwcs-card__mark"><span class="fwcs-new" title="{{ 'FeinwerkCampaignScore_NewBadgeTitle'|translate }}">{{ 'FeinwerkCampaignScore_NewBadge'|translate }}</span> </span>{% endif %}{{ problem.value|rawSafeDecoded|replace({'_': '_<wbr>'})|raw }}</span>
-                        <span class="fwcs-card__visits fwcs-card__points{% if pointsOne and loop.first %} fwcs-card__if-wide{% endif %}" title="{{ 'FeinwerkCampaignScore_ColumnScoreGain'|translate }}">{{ problem.points ?: '-' }}</span>
-                        <span class="fwcs-card__problem">{{ problem.problem }}{% if problem.field %} ({{ problem.field }}){% endif %}{% if problem.suggestion %} <span aria-hidden="true">&rarr;</span>&nbsp;<span class="fwcs-card__suggestion">{{ problem.suggestion|rawSafeDecoded|replace({'_': '_<wbr>'})|raw }}{% if problem.suggestionVisits|default %}&nbsp;({{ problem.suggestionVisits }}){% endif %}</span>{% elseif problem.hint %} <span aria-hidden="true">&rarr;</span>&nbsp;<span class="fwcs-card__hint">{{ problem.hint }}</span>{% endif %}{% if problem.stopped|default %} <span class="fwcs-arrival fwcs-arrival--stopped"><span aria-hidden="true">&#10003;</span>&nbsp;{{ problem.stopped }}</span>{% endif %}</span>
-                    </li>
-                {% endfor %}
-            </ul>
-            {# the list goes on in the report: directly under it, with the number of findings there (Ui/ScoreCard::showAll) #}
-            {% if reportUrl %}<a class="fwcs-card__link" href="{{ reportUrl }}">{{ card.showAll }}</a>{% endif %}
+            {# a widget narrower than 240px (the class fwcs-card--narrow, javascripts/findings.js) shows the largest finding: the
+               note on Marketing Campaigns Reporting goes, and where the link to all findings follows also the others, so none
+               is out of reach in an embedded widget. The sentence on the points is then the one for this finding, in place of
+               the bare number beside it #}
+            {% set shortens = reportUrl and card.problems|length > 1 %}
+            {% set pointsOne = shortens ? card.topPointsOne|default : '' %}
+            <div class="fwcs-card__problems-title">
+                {%- if shortens -%}
+                    <span class="fwcs-card__if-wide">{{ 'FeinwerkCampaignScore_TopFindings'|translate }}</span><span class="fwcs-card__if-narrow">{{ 'FeinwerkCampaignScore_TopFinding'|translate }}</span>
+                {%- elseif card.problems|length == 1 -%}
+                    {{ 'FeinwerkCampaignScore_TopFinding'|translate }}
+                {%- else -%}
+                    {{ 'FeinwerkCampaignScore_TopFindings'|translate }}
+                {%- endif -%}
+            </div>
+            {% if card.topPoints %}<div class="fwcs-card__meta fwcs-card__top-points{% if shortens %} fwcs-card__if-wide{% endif %}">{{ card.topPoints }}</div>{% endif %}
+            {% if pointsOne %}<div class="fwcs-card__meta fwcs-card__top-points fwcs-card__if-narrow">{{ pointsOne }}</div>{% endif %}
+            {# an embedded widget: the sentence in the place of the points where all that costs some stopped arriving #}
+            {% if stoppedNote|default %}<div class="fwcs-card__meta fwcs-card__top-points">{{ stoppedNote }}</div>{% endif %}
+            {% if card.problems is empty %}
+                <div class="fwcs-card__meta">{{ 'FeinwerkCampaignScore_NoProblems'|translate }}</div>
+            {% else %}
+                <ul class="fwcs-card__problems">
+                    {% for problem in card.problems %}
+                        <li{% if shortens and not loop.first %} class="fwcs-card__if-wide"{% endif %}>
+                            {# rawSafeDecoded escapes the value: then a place to break after each underscore #}
+                            <span class="fwcs-card__value">{% if problem.new|default %}<span class="fwcs-card__mark"><span class="fwcs-new" title="{{ 'FeinwerkCampaignScore_NewBadgeTitle'|translate }}">{{ 'FeinwerkCampaignScore_NewBadge'|translate }}</span> </span>{% endif %}{{ problem.value|rawSafeDecoded|replace({'_': '_<wbr>'})|raw }}</span>
+                            <span class="fwcs-card__visits fwcs-card__points{% if pointsOne and loop.first %} fwcs-card__if-wide{% endif %}" title="{{ 'FeinwerkCampaignScore_ColumnScoreGain'|translate }}">{{ problem.points ?: '-' }}</span>
+                            <span class="fwcs-card__problem">{{ problem.problem }}{% if problem.field %} ({{ problem.field }}){% endif %}{% if problem.suggestion %} <span aria-hidden="true">&rarr;</span>&nbsp;<span class="fwcs-card__suggestion">{{ problem.suggestion|rawSafeDecoded|replace({'_': '_<wbr>'})|raw }}{% if problem.suggestionVisits|default %}&nbsp;({{ problem.suggestionVisits }}){% endif %}</span>{% elseif problem.hint %} <span aria-hidden="true">&rarr;</span>&nbsp;<span class="fwcs-card__hint">{{ problem.hint }}</span>{% endif %}{% if problem.stopped|default %} <span class="fwcs-arrival fwcs-arrival--stopped"><span aria-hidden="true">&#10003;</span>&nbsp;{{ problem.stopped }}</span>{% endif %}</span>
+                        </li>
+                    {% endfor %}
+                </ul>
+                {# the list goes on in the report: directly under it, with the number of findings there (Ui/ScoreCard::showAll) #}
+                {% if reportUrl %}<a class="fwcs-card__link" href="{{ reportUrl }}">{{ card.showAll }}</a>{% endif %}
+            {% endif %}
         {% endif %}
         {# the dashboard widget's one line for teams that name campaigns by ID, under the top findings where the numbers
            stand, the same with or without the findings widget beside it: the answer where the ID pattern raises the

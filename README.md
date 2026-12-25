@@ -81,9 +81,10 @@ Campaigns Reporting, a bar for campaign name, source and medium that shows where
 counts the findings fixed since the previous period: those whose values have no visits any more while the clean
 spelling is in use. Where the score changed, a line says what the change comes from and what is left for everything else.
 A lower score: the new findings ("5 new findings -13 · the rest +2"), with a link that shows only these, or, where findings
-from before got worse, those ("2 findings cost more now -7"). A higher score: what was fixed and what costs less now ("1
-finding fixed +7 · 1 costs less +11"). Where it comes from a single finding from before, the line names it: "black friday 2026
-costs more now". Without the bars per field, the card names the next step: what fixing the top 3 findings brings, with a
+from before got worse, those ("2 findings cost more now -7"). A higher score: what was fixed, what is gone (a campaign that
+ended), what costs less now and what is new, the two largest of them ("3 findings gone +13 · 2 new findings -7 · the rest +4").
+A single finding from before has its name there: "winter sale fixed +7 · 4711 costs less +11". A click on findings that cost
+more or less now marks their rows in the table. Without the bars per field, the card names the next step: what fixing the top 3 findings brings, with a
 button that leads to them. Where none of the values that cost points in the period shown has arrived in the
 last 7 days, for example in a past month, the card and the dashboard widget say so. The findings follow the score card; below them,
 **Campaign Score over time** shows the score as a graph. *Send me the
@@ -170,10 +171,10 @@ buttons:
   30 minutes.
 
 **Dashboard widgets:** under **Dashboard → Add a widget → Acquisition** you find *Campaign Score* (the score, the three
-largest problems with their fix or, while the value still arrives, what to do, a sentence where nothing that costs points
-arrives any more, and a link to the full report) and *Campaign Score over time*. Users
-with access to more than one website also get **Campaign Score of all websites**, a table with the score, campaign
-visits and findings of every website for the selected day, week, month or year, at the end of the report page and as a
+largest problems with their fix or, while the value still arrives, what to do, and a link to the full report; where nothing
+that costs points arrives any more, a sentence in place of the problems) and *Campaign Score over time*. Users
+with access to more than one website also get **Campaign Score of all websites**, a table with the score, the campaign
+visits, those with unclean values and the findings of every website for the selected day, week, month or year, at the end of the report page and as a
 dashboard widget. With more than ten websites it loads on a click, with more than 100 it shows the 100 websites with
 the most visits. The website with the most visits with unclean values stands first. Websites without campaign visits in the
 period are folded into one line at the end of the table that opens them. With up to ten websites, and up to 1,000 campaign names in the previous period together, the table shows the
@@ -284,7 +285,10 @@ switch the aliases off.
   (`previous_score`, for a single period) and the basis (`clean_visits`, `checked_visits`, `campaign_visits`,
   `unchecked_visits`), `with_source_medium`, the clean share of each field (`score_name`, `score_source`,
   `score_medium`), the number of `findings`, the findings fixed since the previous period (`fixed_findings`), the score points these cost
-  in that period (`fixed_findings_points`, up to four decimals) and the new ones (`new_findings`); for a single period also the findings that cost points (`point_findings`) and those of them
+  in that period (`fixed_findings_points`, up to four decimals), the findings that cost points then and whose values have no visits any
+  more without counting as fixed, as with a campaign that ended (`gone_findings`, `gone_findings_points`; none of a field with
+  visits under "Others", which may hold the value), the value of a single fixed or
+  gone finding (`fixed_value`, `gone_value`) and the new ones (`new_findings`); for a single period also the findings that cost points (`point_findings`) and those of them
   that are still to be fixed (`open_findings`: all but the ones whose value stopped arriving); where findings cost
   points, both are missing on a website without campaign visits in the last 7 days, and always with `withArrival=0`. For several periods (as in the score over
   time) each period has the score and its basis, without `findings`: they are read for the score only, a few periods at
