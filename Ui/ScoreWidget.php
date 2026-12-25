@@ -175,7 +175,6 @@ final class ScoreWidget
             $cause['parts'][$i]['url'] = $view->reportUrl === '' || $part['type'] === null ? ''
                 : $view->reportUrl . ($part['type'] !== '' ? '&findingType=' . $part['type'] : '');
         }
-        $view->cause = $cause;
         // the lines that open below it with the names of what is fixed or gone
         $view->namesId = 'fwcs-names-' . bin2hex(random_bytes(4));
         // teams that name campaigns by ID and the values marked as correct: computed before the guide
@@ -205,6 +204,11 @@ final class ScoreWidget
                 return (string) $formatter->formatNumber($number);
             }, $asDashboardWidget)
             : null;
+        // that sentence speaks of all of them: not once more in the line under the score
+        foreach ($view->stoppedNote !== null ? array_keys($cause['parts'] ?? []) : [] as $i) {
+            $cause['parts'][$i]['state'] = '';
+        }
+        $view->cause = $cause;
         // the rows the next step counts, tinted after the jump
         $view->nextStepRows = count(ScoreCard::nextFindings($findings));
         // its sentence describes its button for screen readers, as on the lines for IDs

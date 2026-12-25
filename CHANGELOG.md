@@ -1,5 +1,11 @@
 # Changelog
 
+## 5.62.0
+
+- Email report: long names break at their underscores, so the columns with visits and points stay in view on a phone.
+- The line under the score says when the value it names no longer arrives: "crm (Campaign medium) is new -9, no longer arriving". Nothing is left to fix there.
+- Page that installs the Feinwerk Connector: a copy button on the console command, and errors are read out by screen readers.
+
 ## 5.61.0
 
 - An email report with only the findings says "No findings, all campaign visits are clean" on a clean website, no longer "There is no data for this report."

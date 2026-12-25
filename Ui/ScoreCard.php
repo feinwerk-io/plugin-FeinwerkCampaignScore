@@ -294,12 +294,12 @@ final class ScoreCard
      * @param list<array<string, mixed>> $findings all findings of the period (columns plus metadata)
      * @param callable(string, mixed...): string $translate
      * @param callable(int|float): string $formatNumber
-     * @return array{parts: list<array{text: string, points: string, direction: string, type: string|null, rows: string, last: int, names: list<array{value: string, clean: string, field: string}>, areFixed: bool, named: array{before: string, value: string, clean: string, field: string, after: string}|null}>, rest: array{before: string, points: string, after: string, direction: string}|null, fixed: bool}|null
+     * @return array{parts: list<array{text: string, points: string, direction: string, state: string, type: string|null, rows: string, last: int, names: list<array{value: string, clean: string, field: string}>, areFixed: bool, named: array{before: string, value: string, clean: string, field: string, after: string}|null}>, rest: array{before: string, points: string, after: string, direction: string}|null, fixed: bool}|null
      *         text: may hold a campaign value, HTML-encoded as Matomo stores it; points: '' where the text says it without;
-     *         direction: down, up or same, for their colour; type: the value of findingType that shows these findings, ''
-     *         for all, null where the table has none of them (fixed, gone); rows: more or less for the rows that cost more
-     *         or less than in the previous period (FindingTexts::changeOf()), else ''; last: the place of the last of them
-     *         among all findings, from 0; names: which findings a number counts that are in no table any more (fixed,
+     *         direction: down, up or same, for their colour; state: "no longer arriving" for the only new or worse one, else '';
+     *         type: the value of findingType that shows these findings, '' for all, null where the table has none of them
+     *         (fixed, gone); rows: more or less for the rows that cost more or less than in the previous period
+     *         (FindingTexts::changeOf()), else ''; last: the place of the last of them among all findings, from 0; names: which findings a number counts that are in no table any more (fixed,
      *         gone), [] where the text has the name; areFixed: they are fixed; named: the only fixed one with what it became,
      *         in place of the text; rest: null where nothing is left; fixed: one part names the fixed findings
      */
@@ -348,6 +348,9 @@ final class ScoreCard
                 'points' => $little ? $translate('FeinwerkCampaignScore_CardNewLittle')
                     : ($name !== '' && $alone && $rest === 0 ? '' : self::signed($part['shown'], $formatNumber)),
                 'direction' => $little ? 'same' : ($part['shown'] > 0 ? 'up' : 'down'),
+                // the only new or worse one that no longer arrives: nothing is left to fix, said without a click
+                'state' => $part['count'] === 1 && $part['stopped'] !== '' && in_array($part['kind'], ['New', 'Worse'], true)
+                    ? FindingTexts::arrival($part['stopped'], Arrival::STOPPED, '', $translate) : '',
                 'type' => $part['type'],
                 'rows' => ['Worse' => 'more', 'Less' => 'less'][$part['kind']] ?? '',
                 'last' => $part['last'],
@@ -369,9 +372,9 @@ final class ScoreCard
      *
      * @param array<string, mixed> $card
      * @param list<array<string, mixed>> $findings
-     * @return list<array{kind: string, count: int, points: float, type: string|null, value: string, field: string, last: int}> value
-     *         and field: of the last one of the kind, for its name where it is the only one (field: '' for the fixed and gone
-     *         ones, which are not among $findings); last: the place of the last one among $findings
+     * @return list<array{kind: string, count: int, points: float, type: string|null, value: string, field: string, stopped: string, last: int}> value,
+     *         field and stopped (its type where its value no longer arrives, else ''): of the last one of the kind, for its name and
+     *         state where it is the only one (field: '' for the fixed and gone ones, which are not among $findings); last: the place of the last one among $findings
      */
     private static function causes(int $change, array $card, array $findings): array
     {
@@ -379,14 +382,16 @@ final class ScoreCard
             return [];
         }
         $part = static function (string $kind, ?string $type): array {
-            return ['kind' => $kind, 'count' => 0, 'points' => 0.0, 'type' => $type, 'value' => '', 'field' => '', 'last' => 0];
+            return ['kind' => $kind, 'count' => 0, 'points' => 0.0, 'type' => $type, 'value' => '', 'field' => '', 'stopped' => '', 'last' => 0];
         };
         $new = $part('New', Finding::FILTER_NEW);
         $worse = $part('Worse', '');
         $less = $part('Less', '');
         $add = static function (array $to, float $points, array $finding, int $place): array {
             return ['count' => $to['count'] + 1, 'points' => $to['points'] + $points, 'value' => self::valueOf($finding),
-                'field' => (string) ($finding['field'] ?? ''), 'last' => $place] + $to;
+                'field' => (string) ($finding['field'] ?? ''),
+                'stopped' => Arrival::hasStopped((string) ($finding['arrival'] ?? '')) && !Arrival::onlyTyposOpen($finding) ? (string) ($finding['type'] ?? '') : '',
+                'last' => $place] + $to;
         };
         foreach (array_values($findings) as $place => $finding) {
             $gain = (float) ($finding['score_gain'] ?? 0);

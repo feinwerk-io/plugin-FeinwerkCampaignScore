@@ -84,7 +84,8 @@ A lower score: the new findings ("5 new findings -13 · the rest +2"), with a li
 from before got worse, those ("2 findings cost more points now -7"). A higher score: what was fixed, what is gone (a campaign that
 ended), what costs less now and what is new, the two largest of them ("3 findings gone +13 · 2 new findings -7 · the rest +4").
 A single finding has its name there: "winter sale → winter-sale fixed +7 · 4711 costs fewer points +11", "new year deals! is new -33"; a source or medium with its field:
-"crm (Campaign medium) is new -10". A click on findings that cost
+"crm (Campaign medium) is new -10". Where such a new or worse value has not arrived in the last 7 days, the line says that, too: "crm (Campaign medium) is new -10,
+no longer arriving". A click on findings that cost
 more or fewer points now marks their rows in the table; a click on the number of those that are fixed or gone shows which ones they
 were, the fixed ones with what they became ("winter_sale → winter-sale"). Without the bars per field, the card names the next step: what fixing the top 3 findings brings (a single one with its name, if that is short), with a
 button that leads to them. Where none of the values that cost points in the period shown has arrived in the
