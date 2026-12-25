@@ -1,5 +1,15 @@
 # Changelog
 
+## 5.56.0
+
+- All websites, in narrow columns and on phones: "Largest fall first" can be chosen right away; it compares with the previous period and sorts in one step.
+- All websites: the choice of the order is a whole phrase: "Lowest score first", "Most unclean visits first", "A to Z".
+- Email report: "Why it changed" names what made the change of the score, as the score card does: "new year deals! is new -26 · 4711 gone +17".
+- Email report: the score, the previous period and the clean shares read in whole percent, as on the score card; CSV and TSV keep the decimal.
+- Email report: a finding names each spelling once: "newsleter-january · Possible typo (Campaign name) → newsletter-january".
+- Email report: a period before Marketing Campaigns Reporting was activated no longer reads "Clean sources: 0%".
+- Score widget: a website without any finding no longer shows an empty list under its score.
+
 ## 5.55.0
 
 - All websites, in narrow columns and on phones: "Sort by" says which website comes first: "lowest score", "largest fall", "most unclean visits".

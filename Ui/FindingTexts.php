@@ -73,11 +73,25 @@ final class FindingTexts
      */
     public static function valueToChange(string $type, string $label, array $values, string $suggestion, callable $translate, callable $formatNumber, $typos = null, string $typoState = ''): string
     {
+        [$values, $isShorter] = self::withoutClean($values, $suggestion);
+        return $isShorter ? self::counted($type, $values, $translate, $formatNumber, $typos, $typoState, "\u{00A0}")
+            : self::value($type, $label, $values, $translate, $formatNumber, $typos, $typoState, "\u{00A0}");
+    }
+
+    /**
+     * The spellings of a finding without the clean one where that is in use and follows as the suggestion.
+     *
+     * @param array<string|int, int> $values value => visits
+     * @return array{0: array<string|int, int>, 1: bool} and whether it was among them
+     */
+    public static function withoutClean(array $values, string $suggestion): array
+    {
         if (!self::showsClean($values, $suggestion)) {
-            return self::value($type, $label, $values, $translate, $formatNumber, $typos, $typoState, "\u{00A0}");
+            return [$values, false];
         }
         unset($values[$suggestion]);
-        return self::counted($type, $values, $translate, $formatNumber, $typos, $typoState, "\u{00A0}");
+
+        return [$values, true];
     }
 
     /**

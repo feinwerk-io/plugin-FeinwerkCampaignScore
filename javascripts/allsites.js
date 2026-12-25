@@ -34,13 +34,47 @@
         sortBy(heading, now ? (now === 'ascending' ? 'descending' : 'ascending') : (heading.getAttribute('data-first') || 'descending'));
     });
 
-    // the same choice above the list of a narrow box, which has no headings
+    // the same choice above the list of a narrow box, which has no headings. The change to the previous period before it is
+    // compared: the link above does that, then the websites come in this order (fwcsWanted), unless another one is chosen
+    // while it loads
     $(document).on('change', '.fwcs-allsites__sortby select', function () {
-        var heading = $(this).closest('.fwcs-allsites').find('th[data-column="' + this.value + '"]')[0];
+        var $box = $(this).closest('.fwcs-allsites');
+        var heading = $box.find('th[data-column="' + this.value + '"]')[0];
+        $box.data('fwcsWanted', heading ? '' : this.value);
         if (heading) {
             sortBy(heading, heading.getAttribute('data-first') || 'descending');
+        } else {
+            nameChoice(this, this.options[this.selectedIndex].text);
+            // nothing happens while it already loads: the button is disabled
+            $box.find('.fwcs-allsites__compare').trigger('click');
         }
     });
+
+    // the name of the order in the place of the list to choose from; without an option that is true (an order turned round
+    // by a second click on the heading) it is the plain name of the column, and "Sort by:" stands before it
+    function nameChoice(choice, name) {
+        $(choice).siblings('.fwcs-allsites__chosen').text(name);
+        var $label = $(choice).closest('label').children('span').first();
+        var isOption = choice.selectedIndex >= 0;
+        $label.toggleClass('fwcs-unseen', isOption);
+        if (isOption) {
+            $(choice).removeAttr('aria-label');
+        } else {
+            // the choice has no value then that a screen reader could say
+            $(choice).attr('aria-label', $.trim($label.text()) + ' ' + name);
+        }
+    }
+
+    // the choice says the order in which the websites stand
+    function showOrder(heading, order) {
+        var choice = $(heading).closest('.fwcs-allsites').find('.fwcs-allsites__sortby select')[0];
+        if (choice) {
+            // an option says what comes first ("Lowest score first"), which is not true for an order turned round
+            choice.value = order === (heading.getAttribute('data-first') || 'descending') ? heading.getAttribute('data-column') : '';
+            var option = choice.options[choice.selectedIndex];
+            nameChoice(choice, option ? option.text : $.trim($(heading).text()));
+        }
+    }
 
     function sortBy(heading, order) {
         var table = $(heading).closest('table')[0];
@@ -59,21 +93,7 @@
 
         $(table).find('th[aria-sort]').removeAttr('aria-sort');
         heading.setAttribute('aria-sort', order);
-        var choice = $(heading).closest('.fwcs-allsites').find('.fwcs-allsites__sortby select')[0];
-        if (choice) {
-            // an option says what comes first ("lowest score"): turned round by a second click on the heading, none of them
-            // is true, and the plain name of the column stands there
-            choice.value = order === (heading.getAttribute('data-first') || 'descending') ? heading.getAttribute('data-column') : '';
-            var option = choice.options[choice.selectedIndex];
-            var name = option ? option.text : $.trim($(heading).text());
-            $(choice).siblings('.fwcs-allsites__chosen').text(name);
-            if (option) {
-                $(choice).removeAttr('aria-label');
-            } else {
-                // without an option the choice has no value a screen reader could say
-                $(choice).attr('aria-label', $.trim($(choice).closest('label').children('span').first().text()) + ' ' + name);
-            }
-        }
+        showOrder(heading, order);
         $(table).children('tbody').each(function () {
             var body = this;
             var fold = $(body).children('.fwcs-allsites__fold')[0] || null;
@@ -104,30 +124,63 @@
         var $status = $box.find('.fwcs-allsites__status');
         var label = $button.text();
 
+        // whether the keyboard is in the choice of the order, which asks for the comparison, too
+        function isInChoice() {
+            return $(document.activeElement).closest('.fwcs-allsites__sortby').closest('.fwcs-allsites').is($box);
+        }
+
         function fail() {
             if (compare) {
                 $button.text(label).css({minWidth: '', minHeight: ''});
             }
             $status.removeClass('fwcs-unseen').text($button.attr('data-error') || '');
             $button.prop('disabled', false);
+            if ($box.data('fwcsWanted')) {
+                // the websites stand as before, and the choice says so again
+                $box.data('fwcsWanted', '');
+                var now = $box.find('th[aria-sort]')[0];
+                var choice = $box.find('.fwcs-allsites__sortby select')[0];
+                if (now) {
+                    showOrder(now, now.getAttribute('aria-sort'));
+                } else if (choice) {
+                    // no heading is marked where no website has unclean visits: what the choice said with the page
+                    choice.selectedIndex = Math.max(0, $(choice).children().get().findIndex(function (option) {
+                        return option.defaultSelected;
+                    }));
+                    nameChoice(choice, choice.options[choice.selectedIndex].text);
+                }
+            }
             // a disabled button loses the keyboard focus: it goes back where the click was
-            $button.trigger('focus');
+            if (!isInChoice()) {
+                $button.trigger('focus');
+            }
         }
 
         function show(html) {
             // the widget's own markup (scripts are not run); found at the top or inside a wrapper
             var $nodes = $($.parseHTML(String(html || '').trim()));
             var $table = $nodes.filter('.fwcs-allsites').add($nodes.find('.fwcs-allsites')).first();
-            if ($table.length !== 1 || $table.find('.fwcs-allsites__load').length > 0) {
+            // an answer that only says it could not be read must not take the place of the list that is there
+            if ($table.length !== 1 || $table.find('.fwcs-allsites__load').length > 0 || (compare && $table.find('.fwcs-allsites__table').length === 0)) {
                 fail();
                 return;
             }
             // compared with the previous period the websites keep the order chosen before (the table has one more column then)
             var before = $box.find('th[aria-sort]')[0];
+            // or the one that asked for the comparison
+            var wanted = $box.data('fwcsWanted');
+            var inChoice = isInChoice();
+            // the layout for this room at once, before javascripts/findings.js measures the new table: the choice can take the
+            // focus only where it shows
+            ['narrow', 'snug', 'tight'].forEach(function (layout) {
+                $table.toggleClass('fwcs-allsites--' + layout, $box.hasClass('fwcs-allsites--' + layout));
+            });
+            $table[0].style.setProperty('--fwcs-room', $box[0].style.getPropertyValue('--fwcs-room'));
             $box.replaceWith($table);
-            var same = before ? $table.find('th[data-column="' + before.getAttribute('data-column') + '"]')[0] : null;
+            var asked = wanted ? $table.find('th[data-column="' + wanted + '"]')[0] : null;
+            var same = asked || (before ? $table.find('th[data-column="' + before.getAttribute('data-column') + '"]')[0] : null);
             if (same && $(same).children('.fwcs-allsites__sort').length > 0) {
-                sortBy(same, before.getAttribute('aria-sort'));
+                sortBy(same, asked ? asked.getAttribute('data-first') || 'descending' : before.getAttribute('aria-sort'));
             }
             // the keyboard focus moves to the new table instead of the start of the page; after a mouse click without
             // Matomo's frame (it marks every focus)
@@ -137,8 +190,10 @@
             if (note) {
                 $table.attr({role: 'region', 'aria-label': note});
             }
-            $table.toggleClass('fwcs-allsites--quiet-focus', byPointer);
-            $table.trigger('focus');
+            $table.toggleClass('fwcs-allsites--quiet-focus', byPointer || !!wanted);
+            // from the choice back into the choice
+            var $choice = inChoice ? $table.find('.fwcs-allsites__sortby select') : $();
+            ($choice.length > 0 ? $choice : $table).trigger('focus');
         }
 
         if (compare) {

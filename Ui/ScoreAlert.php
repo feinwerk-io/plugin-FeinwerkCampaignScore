@@ -11,14 +11,16 @@ namespace Piwik\Plugins\FeinwerkCampaignScore\Ui;
 
 use Piwik\DataTable;
 use Piwik\Plugins\FeinwerkCampaignScore\Check\Finding;
+use Piwik\Plugins\FeinwerkCampaignScore\Check\Result;
 
 /**
  * The alert on a score drop inside Matomo's email report: when the score of the period fell by DROP_POINTS or more
- * against the period before, the score's
- * section moves to the top of the email and its heading says so in one short line (the score before and the number of
- * new findings are rows of its table); new findings are marked in the findings list. The section's scores
+ * against the period before, the score's section moves to the top of the email and its heading says so in one short line
+ * (the score before is a row of its table); new findings are marked in the findings list. The section's scores
  * carry their percent sign in HTML and PDF (Matomo's emails add one only to rates), and it has no graph (Matomo's graph
- * draws a period without campaign visits as 0 %). Every finding names its problem and suggestion. No mail of its own, no setting: only people who chose the Campaign Score email get it.
+ * draws a period without campaign visits as 0 %). For people it says why the score changed, as the score card does. Every
+ * finding names its problem and suggestion. No mail of its own, no setting: only people who chose the Campaign Score email
+ * get it.
  * Called from the event ScheduledReports.processReports. Pure apart from the tables it is given.
  */
 final class ScoreAlert
@@ -36,6 +38,9 @@ final class ScoreAlert
 
     /** the column of the share of all visits that Matomo adds to a report with visits */
     private const PERCENT_OF_TOTAL = 'nb_visits_percent_of_total';
+
+    /** the row that says why the score changed (HTML, PDF) */
+    private const CAUSE = 'fwcs_cause';
 
     /** the columns of the score's section that are scores, 0 to 100 */
     private const SCORE_COLUMNS = ['score', 'previous_score', 'score_name', 'score_source', 'score_medium'];
@@ -93,16 +98,18 @@ final class ScoreAlert
      *
      * @param array<int, array<string, mixed>> $processedReports entries of API.getProcessedReport
      * @param callable(string, array=): string $translate
-     * @param (callable(int|float): string)|null $formatScore a score 0 to 100 with its percent sign (one decimal); null
+     * @param (callable(int|float): string)|null $formatScore a score 0 to 100 with its percent sign (whole percent); null
      *        keeps the plain numbers (CSV, TSV)
      * @param callable(int|float): string $formatNumber
      * @param (callable(int|float): string)|null $formatPoints the points of a finding with at most one decimal; with it
      *        they read "+ 13.2" as on screen (HTML, PDF), null keeps the plain numbers (CSV, TSV)
      * @param int|null $valueLength the most characters of a finding's value before its problem (PDF_VALUE_LENGTH for a
      *        PDF), null for the whole value
+     * @param (callable(DataTable): ?Result)|null $resultOf the result the score of this table comes from: why it changed, and
+     *        which fields were checked
      * @return array<int, array<string, mixed>>
      */
-    public static function apply(array $processedReports, callable $translate, ?callable $formatScore, callable $formatNumber, ?callable $formatPoints = null, ?int $valueLength = null): array
+    public static function apply(array $processedReports, callable $translate, ?callable $formatScore, callable $formatNumber, ?callable $formatPoints = null, ?int $valueLength = null, ?callable $resultOf = null): array
     {
         $scoreIndex = null;
         foreach ($processedReports as $index => $processed) {
@@ -155,6 +162,14 @@ final class ScoreAlert
         if ($checked === 0) {
             $missing = array_merge($missing, ['score', 'score_name', 'score_source', 'score_medium']);
         }
+        // a field that was not checked has no clean share, which Matomo shows as 0, too: source and medium before Marketing
+        // Campaigns Reporting was activated
+        $result = $row && $resultOf !== null ? $resultOf($processedReports[$scoreIndex]['reportData']) : null;
+        foreach ($result !== null ? ['name', 'source', 'medium'] : [] as $field) {
+            if (($result->fieldShares[$field] ?? null) === null) {
+                $missing[] = 'score_' . $field;
+            }
+        }
         // what is still to fix: without findings that cost points there is nothing to say, and where it is not known
         // Matomo shows both numbers as 0, too. For people one row that comes first, "2 of 5 that cost points" (0 of 5: none
         // of them arrives any more); CSV and TSV keep both numbers where they are
@@ -194,6 +209,10 @@ final class ScoreAlert
                 $row->setColumn($column, $formatScore((float) $value));
             }
         }
+        $cause = $formatScore !== null && $score !== null && $previous !== null && $result !== null ? EmailCause::of($result, $translate, $formatNumber) : null;
+        if ($cause !== null) {
+            $processedReports[$scoreIndex] = self::withCause($processedReports[$scoreIndex], $cause, $translate, $formatNumber, $valueLength !== null);
+        }
         // for people the heading answers first, the score and, after a drop, the change beside it: "Campaign Score: 78.1 %",
         // "Campaign Score: 66.7 % (-11)", one short line in every language. Without a score (no campaign visits, or none
         // that could be checked) the section keeps its name and its table no row, so Matomo writes its own "There is no
@@ -228,6 +247,50 @@ final class ScoreAlert
     }
 
     /**
+     * The section with a row that says why the score changed, after the previous period: "Why it changed: new year deals! is
+     * new -26 · 4711 gone +17", in place of the bare number of new findings, which stays only where there are some that the row
+     * does not speak of. In a PDF the value has one short line that is not broken: there the text stands in the row's name,
+     * with numbers for the names where it is too long, and the change in points is its value.
+     *
+     * @param array<string, mixed> $processed
+     * @param array{named: string, counted: string, change: int, withNew: bool} $cause
+     * @param callable(string, array=): string $translate
+     * @param callable(int|float): string $formatNumber
+     * @return array<string, mixed>
+     */
+    private static function withCause(array $processed, array $cause, callable $translate, callable $formatNumber, bool $isPdf): array
+    {
+        $row = $processed['reportData']->getFirstRow();
+        if ($cause['withNew'] || (int) $row->getColumn('new_findings') === 0) {
+            unset($processed['columns']['new_findings']);
+            $row->deleteColumn('new_findings');
+        }
+        // Matomo prints the name of a row as HTML, its value as text
+        $name = $translate('FeinwerkCampaignScore_EmailCause');
+        $value = $cause['named'];
+        if ($isPdf) {
+            $escape = static function (string $text) use ($name, $translate): string {
+                return self::labelled(htmlspecialchars($name, ENT_QUOTES, 'UTF-8'), htmlspecialchars($text, ENT_QUOTES, 'UTF-8'), $translate);
+            };
+            // a no-break space after the plus, as with the points of the findings: Matomo would drop the plus of a number
+            $value = ($cause['change'] > 0 ? "+\u{00A0}" : '-') . $formatNumber(abs($cause['change']));
+            $name = $escape($cause['named']);
+            $name = mb_strlen($name, 'UTF-8') > self::PDF_LABEL_LENGTH ? $escape($cause['counted']) : $name;
+        }
+        $processed['columns'][self::CAUSE] = $name;
+        $columns = [];
+        foreach ($row->getColumns() as $column => $content) {
+            $columns[$column] = $content;
+            if ($column === 'previous_score') {
+                $columns[self::CAUSE] = $value;
+            }
+        }
+        $row->setColumns($columns);
+
+        return $processed;
+    }
+
+    /**
      * Puts "new" before the label of every finding that was not in the previous period.
      *
      * @param array<string, mixed> $processed
@@ -258,7 +321,7 @@ final class ScoreAlert
     /**
      * For people (HTML, PDF) every finding says what is wrong and what to do, as the widget does: "black friday deals! ·
      * Format (Campaign name) → black-friday-deals", "(not set) · Missing value (Campaign medium)"; the email has no
-     * columns for problem, field and suggestion. Matomo prints the label as HTML (it comes escaped from the API), so the
+     * columns for problem, field and suggestion. A clean spelling that is in use stands once, after the arrow. Matomo prints the label as HTML (it comes escaped from the API), so the
      * added texts are escaped. CSV and TSV keep the plain values, a missing one reads "(not set): Campaign medium".
      *
      * @param array<string, mixed> $processed
@@ -292,7 +355,11 @@ final class ScoreAlert
             // a possible typo in the row is named beside its value; a PDF shortens the values
             // and whether it still arrives, where the row's other values do not
             $typoState = $valueLength === null ? FindingTexts::typoState($row->getColumns(), $translate) : '';
-            $named = $valueLength === null ? FindingTexts::valuesWithTypos($type, (array) $row->getColumn('values'), $row->getColumn('typos'), $translate, $typoState) : '';
+            [$values, $isShorter] = FindingTexts::withoutClean((array) $row->getColumn('values'), (string) $row->getColumn('suggestion'));
+            $named = $valueLength === null ? FindingTexts::valuesWithTypos($type, $values, $row->getColumn('typos'), $translate, $typoState) : '';
+            if ($named === '' && $isShorter) {
+                $named = implode(', ', array_keys($values));
+            }
             $label = $type === Finding::INCOMPLETE
                 ? $escape($translate('FeinwerkCampaignScore_EmptyValue'))
                 : self::shortened($named !== '' ? $named : (string) $rows[$position]->getColumn('label'), $valueLength, $escape);

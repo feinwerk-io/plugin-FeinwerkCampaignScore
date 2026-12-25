@@ -116,9 +116,10 @@ class FeinwerkCampaignScore extends \Piwik\Plugin
             $processedReports = \Piwik\Plugins\FeinwerkCampaignScore\Ui\ScoreAlert::apply(
                 $processedReports,
                 [\Piwik\Piwik::class, 'translate'],
-                // a percent sign for people (HTML, PDF); CSV and TSV keep the plain numbers
+                // whole percent as on the score card for people (HTML, PDF), so the points of "Why it changed" add up; CSV and
+                // TSV keep the plain numbers
                 \Piwik\Plugins\FeinwerkCampaignScore\Ui\ScoreAlert::forPeople($report) ? static function ($percent) use ($formatter): string {
-                    return (string) $formatter->formatPercent($percent, 1);
+                    return (string) $formatter->formatPercent((int) round((float) $percent), 0);
                 } : null,
                 static function ($number) use ($formatter): string {
                     return (string) $formatter->formatNumber($number);
@@ -126,7 +127,10 @@ class FeinwerkCampaignScore extends \Piwik\Plugin
                 \Piwik\Plugins\FeinwerkCampaignScore\Ui\ScoreAlert::forPeople($report) ? static function ($points) use ($formatter): string {
                     return (string) $formatter->formatNumber($points, 1, 0);
                 } : null,
-                \Piwik\Plugins\FeinwerkCampaignScore\Ui\ScoreAlert::valueLength($report)
+                \Piwik\Plugins\FeinwerkCampaignScore\Ui\ScoreAlert::valueLength($report),
+                static function (\Piwik\DataTable $score): ?\Piwik\Plugins\FeinwerkCampaignScore\Check\Result {
+                    return \Piwik\Plugins\FeinwerkCampaignScore\Data\AnalysisRegistry::ofTable($score)['result'] ?? null;
+                }
             );
         } catch (\Throwable $e) {
             // the email goes out as Matomo builds it
