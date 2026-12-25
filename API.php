@@ -206,7 +206,13 @@ class API extends \Piwik\Plugin\API
             return $table;
         };
 
-        return ResultTables::withoutComparison(ResultTables::output($entries, $build));
+        $table = ResultTables::withoutComparison(ResultTables::output($entries, $build));
+        if ($table instanceof DataTable) {
+            // for an email report with the findings alone, which says when everything is clean; not part of the answer
+            $table->setMetadata(AnalysisRegistry::TABLE_METADATA, AnalysisRegistry::key($this->oneSite($idSite), $period, $date, $segment));
+        }
+
+        return $table;
     }
 
     /**

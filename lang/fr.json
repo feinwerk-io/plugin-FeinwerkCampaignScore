@@ -21,6 +21,7 @@
         "AddMediumConfirm": "Ajouter « %s » aux supports habituels de ce site web ?",
         "AddMediumConfirmAs": "Ajouter « %1$s » comme %2$s aux supports habituels de ce site web ?",
         "AddMediumConfirmText": "Il est alors considéré comme habituel dans toutes les campagnes de ce site web. Vous pouvez le retirer dans les paramètres du site web, sous « Supports habituels en plus ».",
+        "AddMediumConfirmTextMany": "Ils sont alors considérés comme habituels dans toutes les campagnes de ce site web. Vous pouvez les retirer dans les paramètres du site web, sous « Supports habituels en plus ».",
         "AddMediumSpelling": "Le Campaign Score n'augmente que lorsque les liens de campagne utilisent %2$s : d'ici là, « %1$s » reste signalé.",
         "AddMediumDoneOne": "%s compte désormais parmi les supports habituels de ce site web.",
         "AddMediumDone": "%s comptent désormais parmi les supports habituels de ce site web.",

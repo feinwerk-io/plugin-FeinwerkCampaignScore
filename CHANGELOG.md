@@ -1,5 +1,11 @@
 # Changelog
 
+## 6.56.0
+
+- An email report with only the findings says "No findings, all campaign visits are clean" on a clean website, no longer "There is no data for this report."
+- The line under the score names the field of a source or medium: "crm (Campaign medium) is new", also in the email report. Its points stay beside the last word where a long name takes two lines.
+- Adding several mediums to the usual ones at once: the confirmation speaks of all of them.
+
 ## 6.55.0
 
 - After "Add to usual mediums" a line above the findings says so: "facebook-ads now counts as a usual medium of this website.", with "Take back" beside it. It shows on the page that follows the click; later the website settings list the medium.

@@ -106,8 +106,8 @@ final class ScoreAlert
      *        they read "+ 13.2" as on screen (HTML, PDF), null keeps the plain numbers (CSV, TSV)
      * @param int|null $valueLength the most characters of a finding's value before its problem (PDF_VALUE_LENGTH for a
      *        PDF), null for the whole value
-     * @param (callable(DataTable): ?Result)|null $resultOf the result the score of this table comes from: why it changed, and
-     *        which fields were checked
+     * @param (callable(DataTable): ?Result)|null $resultOf the result the table of the score or the findings comes from: why the
+     *        score changed, which fields were checked, and whether everything is clean
      * @return array<int, array<string, mixed>>
      */
     public static function apply(array $processedReports, callable $translate, ?callable $formatScore, callable $formatNumber, ?callable $formatPoints = null, ?int $valueLength = null, ?callable $resultOf = null): array
@@ -134,6 +134,15 @@ final class ScoreAlert
                 }
             }
         }
+        // the score of the period, from the table of either section
+        $source = $processedReports[$scoreIndex ?? $findingsIndex ?? -1]['reportData'] ?? null;
+        $result = $resultOf !== null && $source instanceof DataTable ? $resultOf($source) : null;
+        // a clean website, for people: the findings say it in place of Matomo's "There is no data for this report.", which
+        // would read as if something were wrong, also in an email without the score
+        $isClean = $formatScore !== null && $result !== null && self::isClean($result);
+        if ($isClean && $findingsIndex !== null) {
+            $processedReports[$findingsIndex] = self::withCleanRow($processedReports[$findingsIndex], $result, $translate, $valueLength !== null);
+        }
         if ($scoreIndex === null) {
             return $processedReports;
         }
@@ -156,7 +165,7 @@ final class ScoreAlert
         $previous = $row ? $number($row->getColumn('previous_score')) : null;
         $counted = $row ? $number($row->getColumn('new_findings')) : null;
         $missing = [];
-        $result = $row && $resultOf !== null ? $resultOf($processedReports[$scoreIndex]['reportData']) : null;
+        $result = $row ? $result : null;
         // no previous period: Matomo fills both with 0. The result tells it from a previous score that really was 0; without
         // it, that one comes with new findings or is not worth a line
         if ($result !== null ? $result->previousScore === null : !$previous && !$counted) {
@@ -187,15 +196,9 @@ final class ScoreAlert
             ] + $row->getColumns());
             $missing[] = 'point_findings';
         }
-        // a clean website, for people: "New findings: 0" is no row, and the findings say it in place of Matomo's "There is no
-        // data for this report.", which would read as if something were wrong. Not by the rounded score: a few unclean visits
-        // among many make no finding where Matomo's report has their value under "Others"
-        if ($formatScore !== null && $score !== null && $result !== null && $result->findings === []
-            && $result->checkedVisits > 0 && $result->cleanVisits === $result->checkedVisits) {
+        // a clean website, for people: "New findings: 0" is no row
+        if ($isClean) {
             $missing[] = 'new_findings';
-            if ($findingsIndex !== null) {
-                $processedReports[$findingsIndex] = self::withCleanRow($processedReports[$findingsIndex], $result, $translate, $valueLength !== null);
-            }
         }
         // out of the names and the row: Matomo prints every column of the row with its name from 'columns'
         foreach ($row ? $missing : [] as $column) {
@@ -302,6 +305,15 @@ final class ScoreAlert
         $row->setColumns($columns);
 
         return $processed;
+    }
+
+    /**
+     * Whether every visit that was checked is clean. Not by the rounded score: a few unclean visits among many make no finding
+     * where Matomo's report has their value under "Others".
+     */
+    private static function isClean(Result $result): bool
+    {
+        return $result->findings === [] && $result->checkedVisits > 0 && $result->cleanVisits === $result->checkedVisits;
     }
 
     /**

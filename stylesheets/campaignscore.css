@@ -396,10 +396,14 @@
 }
 
 .fwcs-card__cause a {
-    display: inline-block;
-    padding: 3px 0;
-    line-height: 18px;
-    margin-bottom: -3px;
+    /* inline: after a long name on two lines the points follow its last word; 24px to click without higher lines, and
+       room at the sides for the focus ring, on every line */
+    display: inline;
+    padding: 5px 2px;
+    margin: 0 -2px;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+    line-height: 21px;
     color: var(--theme-color-link, #1976d2);
     text-decoration: underline;
 }
@@ -2557,9 +2561,9 @@ body:has(.fwcs-card .fwcs-idpattern--card) .fwcs-findings .fwcs-row-single {
     outline-offset: 2px;
 }
 
-/* the lines above and below are closer there */
+/* inside its own room: the line above is closer there */
 .fwcs-card__cause a:focus-visible {
-    outline-offset: 0;
+    outline-offset: -2px;
 }
 
 /* and in its own room around a lower score, also because the line under a website's name cuts off what reaches further out */

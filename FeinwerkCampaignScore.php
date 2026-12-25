@@ -128,8 +128,8 @@ class FeinwerkCampaignScore extends \Piwik\Plugin
                     return (string) $formatter->formatNumber($points, 1, 0);
                 } : null,
                 \Piwik\Plugins\FeinwerkCampaignScore\Ui\ScoreAlert::valueLength($report),
-                static function (\Piwik\DataTable $score): ?\Piwik\Plugins\FeinwerkCampaignScore\Check\Result {
-                    return \Piwik\Plugins\FeinwerkCampaignScore\Data\AnalysisRegistry::ofTable($score)['result'] ?? null;
+                static function (\Piwik\DataTable $table): ?\Piwik\Plugins\FeinwerkCampaignScore\Check\Result {
+                    return \Piwik\Plugins\FeinwerkCampaignScore\Data\AnalysisRegistry::ofTable($table)['result'] ?? null;
                 }
             );
         } catch (\Throwable $e) {
@@ -190,7 +190,7 @@ class FeinwerkCampaignScore extends \Piwik\Plugin
         foreach (['AcceptRowAction', 'TypoAccept', 'TypoConfirm', 'TypoConfirmText', 'AcceptConfirm', 'AcceptConfirmText', 'AcceptUndoReport', 'AcceptUndoSettings', 'AcceptFailed',
             // several values in a row: which of them are correct
             'AcceptChoose', 'AcceptChooseText',
-            'AddMediumConfirm', 'AddMediumConfirmAs', 'AddMediumConfirmText', 'AddMediumSpelling', 'AddMediumDoneOne', 'AddMediumDone', 'AddMediumUndo', 'AddMediumUndoFailed', 'AddMediumFailed', 'EmailReportManage', 'EmailReportDone',
+            'AddMediumConfirm', 'AddMediumConfirmAs', 'AddMediumConfirmText', 'AddMediumConfirmTextMany', 'AddMediumSpelling', 'AddMediumDoneOne', 'AddMediumDone', 'AddMediumUndo', 'AddMediumUndoFailed', 'AddMediumFailed', 'EmailReportManage', 'EmailReportDone',
             'EmailReportFailed', 'IdPatternConfirm', 'IdPatternConfirmText', 'IdPatternConfirmTextNamed', 'IdPatternConfirmScore', 'IdPatternConfirmDrop',
             'IdPatternConfirmNames', 'IdPatternConfirmNamesOne', 'IdPatternConfirmNamesGeneric', 'IdPatternFailed',
             // the dialogs' buttons say what they do
