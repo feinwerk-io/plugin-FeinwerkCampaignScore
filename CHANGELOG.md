@@ -1,5 +1,13 @@
 # Changelog
 
+## 5.57.0
+
+- Email report: the heading also shows a rise of 5 points or more: "Campaign Score: 83% (+5)".
+- Email report: a clean website says so: "No findings, all campaign visits are clean", in place of "There is no data for this report."
+- Email report: "Still to fix" says in words when nothing is left: "nothing, it no longer arrives", in place of "0 of 1 that costs points".
+- Email report: a previous period with a score of 0% is no longer left out.
+- All websites, in narrow columns and on phones: a shorter name for one order: "Most visits first".
+
 ## 5.56.0
 
 - All websites, in narrow columns and on phones: "Largest fall first" can be chosen right away; it compares with the previous period and sorts in one step.

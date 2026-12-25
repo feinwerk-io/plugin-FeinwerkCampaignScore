@@ -16,7 +16,8 @@ use Piwik\Plugins\FeinwerkCampaignScore\Check\Result;
 /**
  * The alert on a score drop inside Matomo's email report: when the score of the period fell by DROP_POINTS or more
  * against the period before, the score's section moves to the top of the email and its heading says so in one short line
- * (the score before is a row of its table); new findings are marked in the findings list. The section's scores
+ * (the score before is a row of its table), as it does for a rise of as much; new findings are marked in the findings list,
+ * and for people a clean website says that it is one. The section's scores
  * carry their percent sign in HTML and PDF (Matomo's emails add one only to rates), and it has no graph (Matomo's graph
  * draws a period without campaign visits as 0 %). For people it says why the score changed, as the score card does. Every
  * finding names its problem and suggestion. No mail of its own, no setting: only people who chose the Campaign Score email
@@ -112,6 +113,7 @@ final class ScoreAlert
     public static function apply(array $processedReports, callable $translate, ?callable $formatScore, callable $formatNumber, ?callable $formatPoints = null, ?int $valueLength = null, ?callable $resultOf = null): array
     {
         $scoreIndex = null;
+        $findingsIndex = null;
         foreach ($processedReports as $index => $processed) {
             $metadata = $processed['metadata'] ?? [];
             if (($metadata['module'] ?? '') !== 'FeinwerkCampaignScore') {
@@ -121,6 +123,7 @@ final class ScoreAlert
                 $scoreIndex = $index;
             }
             if (($metadata['action'] ?? '') === 'getFindings') {
+                $findingsIndex = $index;
                 self::describe($processed, $translate, $formatPoints !== null, $valueLength);
                 self::markNew($processed, $translate('FeinwerkCampaignScore_NewBadge'), $translate);
                 self::roundPoints($processed, $formatPoints);
@@ -153,9 +156,10 @@ final class ScoreAlert
         $previous = $row ? $number($row->getColumn('previous_score')) : null;
         $counted = $row ? $number($row->getColumn('new_findings')) : null;
         $missing = [];
-        // 0 and no new finding: there was no previous period (Matomo fills both with 0); a previous score that really was
-        // 0 comes with new findings or is not worth a line
-        if (!$previous && !$counted) {
+        $result = $row && $resultOf !== null ? $resultOf($processedReports[$scoreIndex]['reportData']) : null;
+        // no previous period: Matomo fills both with 0. The result tells it from a previous score that really was 0; without
+        // it, that one comes with new findings or is not worth a line
+        if ($result !== null ? $result->previousScore === null : !$previous && !$counted) {
             $previous = null;
             $missing = ['previous_score', 'new_findings'];
         }
@@ -164,24 +168,34 @@ final class ScoreAlert
         }
         // a field that was not checked has no clean share, which Matomo shows as 0, too: source and medium before Marketing
         // Campaigns Reporting was activated
-        $result = $row && $resultOf !== null ? $resultOf($processedReports[$scoreIndex]['reportData']) : null;
         foreach ($result !== null ? ['name', 'source', 'medium'] : [] as $field) {
             if (($result->fieldShares[$field] ?? null) === null) {
                 $missing[] = 'score_' . $field;
             }
         }
         // what is still to fix: without findings that cost points there is nothing to say, and where it is not known
-        // Matomo shows both numbers as 0, too. For people one row that comes first, "2 of 5 that cost points" (0 of 5: none
-        // of them arrives any more); CSV and TSV keep both numbers where they are
+        // Matomo shows both numbers as 0, too. For people one row that comes first, "2 of 5 that cost points", or "nothing,
+        // none of the 5 still arrives"; CSV and TSV keep both numbers where they are
         $points = $row && $checked > 0 ? (int) $number($row->getColumn('point_findings')) : 0;
         if ($points === 0) {
             $missing = array_merge($missing, ['open_findings', 'point_findings']);
         } elseif ($row && $formatScore !== null) {
-            $open = $translate($points === 1 ? 'FeinwerkCampaignScore_EmailOpenOfOne' : 'FeinwerkCampaignScore_EmailOpenOf', [
-                $formatNumber((int) $number($row->getColumn('open_findings'))), $formatNumber($points),
-            ]);
-            $row->setColumns(['open_findings' => $open] + $row->getColumns());
+            $open = (int) $number($row->getColumn('open_findings'));
+            $row->setColumns(['open_findings' => $open === 0
+                ? $translate($points === 1 ? 'FeinwerkCampaignScore_EmailOpenNoneOfOne' : 'FeinwerkCampaignScore_EmailOpenNone', [$formatNumber($points)])
+                : $translate($points === 1 ? 'FeinwerkCampaignScore_EmailOpenOfOne' : 'FeinwerkCampaignScore_EmailOpenOf', [$formatNumber($open), $formatNumber($points)]),
+            ] + $row->getColumns());
             $missing[] = 'point_findings';
+        }
+        // a clean website, for people: "New findings: 0" is no row, and the findings say it in place of Matomo's "There is no
+        // data for this report.", which would read as if something were wrong. Not by the rounded score: a few unclean visits
+        // among many make no finding where Matomo's report has their value under "Others"
+        if ($formatScore !== null && $score !== null && $result !== null && $result->findings === []
+            && $result->checkedVisits > 0 && $result->cleanVisits === $result->checkedVisits) {
+            $missing[] = 'new_findings';
+            if ($findingsIndex !== null) {
+                $processedReports[$findingsIndex] = self::withCleanRow($processedReports[$findingsIndex], $result, $translate, $valueLength !== null);
+            }
         }
         // out of the names and the row: Matomo prints every column of the row with its name from 'columns'
         foreach ($row ? $missing : [] as $column) {
@@ -213,20 +227,20 @@ final class ScoreAlert
         if ($cause !== null) {
             $processedReports[$scoreIndex] = self::withCause($processedReports[$scoreIndex], $cause, $translate, $formatNumber, $valueLength !== null);
         }
-        // for people the heading answers first, the score and, after a drop, the change beside it: "Campaign Score: 78.1 %",
-        // "Campaign Score: 66.7 % (-11)", one short line in every language. Without a score (no campaign visits, or none
-        // that could be checked) the section keeps its name and its table no row, so Matomo writes its own "There is no
-        // data for this report." under it, in HTML and PDF, instead of a table that reads 0. CSV and TSV keep the name
-        // and the table, with the alert heading after a drop
+        // for people the heading answers first, the score and, after a drop or a rise of DROP_POINTS or more, the change
+        // beside it: "Campaign Score: 78 %", "Campaign Score: 67 % (-11)", "Campaign Score: 83 % (+5)", one short line in
+        // every language. Without a score (no campaign visits, or none that could be checked) the section keeps its name and
+        // its table no row, so Matomo writes its own "There is no data for this report." under it, in HTML and PDF, instead
+        // of a table that reads 0. CSV and TSV keep the name and the table, with the alert heading after a drop
         $drop = self::drop($score, $previous);
+        // a rise is a drop the other way round
+        $rise = self::drop($previous, $score);
         if ($formatScore !== null && $score !== null) {
-            $processedReports[$scoreIndex]['metadata']['name'] = self::labelled(
-                $translate('FeinwerkCampaignScore_ScoreMetric'),
-                $drop === null
-                    ? $formatScore($score)
-                    : $translate('FeinwerkCampaignScore_EmailScoreDrop', [$formatScore($score), $formatNumber($drop)]),
-                $translate
-            );
+            $answer = $formatScore($score);
+            if ($drop !== null || $rise !== null) {
+                $answer = $translate($drop !== null ? 'FeinwerkCampaignScore_EmailScoreDrop' : 'FeinwerkCampaignScore_EmailScoreRise', [$answer, $formatNumber($drop ?? $rise)]);
+            }
+            $processedReports[$scoreIndex]['metadata']['name'] = self::labelled($translate('FeinwerkCampaignScore_ScoreMetric'), $answer, $translate);
         } elseif ($formatScore !== null) {
             foreach (['reportData', 'reportMetadata'] as $key) {
                 if (($processedReports[$scoreIndex][$key] ?? null) instanceof DataTable) {
@@ -288,6 +302,33 @@ final class ScoreAlert
         $row->setColumns($columns);
 
         return $processed;
+    }
+
+    /**
+     * The findings section of a clean website: one row that says so, with the checked campaign visits. In a PDF it keeps the
+     * column for the points: a table of two columns starts a new page there.
+     *
+     * @param array<string, mixed> $processed
+     * @param callable(string, array=): string $translate
+     * @return array<string, mixed>
+     */
+    private static function withCleanRow(array $processed, Result $result, callable $translate, bool $isPdf): array
+    {
+        $data = $processed['reportData'] ?? null;
+        if (!$data instanceof DataTable || $data->getRowsCount() > 0) {
+            return $processed;
+        }
+        // Matomo prints a label as HTML
+        $text = $translate($result->uncheckedVisits > 0 ? 'FeinwerkCampaignScore_EmailCleanChecked' : 'FeinwerkCampaignScore_EmailClean');
+        $data->addRow(new DataTable\Row([DataTable\Row::COLUMNS => [
+            'label' => htmlspecialchars($text, ENT_QUOTES, 'UTF-8'), 'nb_visits' => $result->checkedVisits, 'score_gain' => '-',
+        ]]));
+
+        // with a row Matomo would draw the graph of an email with graphs, which has nothing to show
+        $processed['displayGraph'] = false;
+        $processed['displayTable'] = true;
+
+        return $isPdf ? $processed : self::withoutColumn($processed, 'score_gain');
     }
 
     /**
