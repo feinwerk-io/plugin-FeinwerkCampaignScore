@@ -446,7 +446,7 @@
         "ConnectorInstallerButton": "Install and activate",
         "ConnectorInstallerButtonActivate": "Activate",
         "ConnectorInstallerInstalling": "Installing the connector…",
-        "ConnectorInstallerPasswordNote": "As with every plugin install, Matomo first asks for your password if you have not entered it recently.",
+        "ConnectorInstallerPasswordNote": "Matomo first asks for your password if you have not entered it recently.",
         "ConnectorInstallerManual": "This Matomo cannot install plugins from its Marketplace by itself. To install the connector by hand:",
         "ConnectorInstallerManualStep1": "Download the Feinwerk Connector:",
         "ConnectorInstallerManualStep2": "Unzip it and put the folder %s into the plugins directory of your Matomo.",

@@ -391,6 +391,11 @@ final class ScoreAlert
         $escape = static function (string $text): string {
             return htmlspecialchars($text, ENT_QUOTES, 'UTF-8');
         };
+        // HTML: a place to break after each underscore, as on screen, or a long name pushes visits and points out of a phone's
+        // view. An element, not a hidden character: a copied value stays as it is. A PDF would print the tag
+        $breakable = static function (string $escaped) use ($valueLength): string {
+            return $valueLength === null ? str_replace('_', '_<wbr>', $escaped) : $escaped;
+        };
         // Matomo builds the metadata table row by row with the data: the same position is the same finding
         $rows = array_values($data->getRows());
         foreach (array_values($metadata->getRows()) as $position => $row) {
@@ -415,13 +420,13 @@ final class ScoreAlert
             }
             $label = $type === Finding::INCOMPLETE
                 ? $escape($translate('FeinwerkCampaignScore_EmptyValue'))
-                : self::shortened($named !== '' ? $named : (string) $rows[$position]->getColumn('label'), $valueLength, $escape);
+                : $breakable(self::shortened($named !== '' ? $named : (string) $rows[$position]->getColumn('label'), $valueLength, $escape));
             $typosToCheck = $typoState === '' ? FindingTexts::typosToCheck($row->getColumns(), $translate) : '';
             $problem = FindingTexts::type($type, $translate) . ' (' . FindingTexts::field((string) $row->getColumn('field'), $translate) . ')';
             $suggestion = html_entity_decode((string) $row->getColumn('suggestion'), ENT_QUOTES, 'UTF-8');
             $arrival = FindingTexts::arrival($type, (string) $row->getColumn('arrival'), (string) $row->getColumn('last_seen'), $translate);
             // the characters themselves, not entities: the PDF report decodes only &amp;, &lt;, &gt; and quotes
-            $text = $label . ' · ' . $escape($problem) . ($suggestion !== '' ? ' → ' . $escape($suggestion) : '');
+            $text = $label . ' · ' . $escape($problem) . ($suggestion !== '' ? ' → ' . $breakable($escape($suggestion)) : '');
             // in a PDF both states or none: "no longer arriving" alone would read as if the possible typo were gone, too
             $whole = $text . ($arrival !== '' ? ' · ' . $escape($arrival) : '') . ($typosToCheck !== '' ? ' · ' . $escape($typosToCheck) : '');
             // as Matomo measures it: with the mark of a new finding, which markNew() puts before it, and an apostrophe as the
