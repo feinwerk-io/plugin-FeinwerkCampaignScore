@@ -1031,16 +1031,33 @@ div.dataTable.fwcs-findings:not(.isComparing) table.dataTable tr > th:nth-child(
     margin-top: 3px;
 }
 
-/* the offer for IDs beside its sentence where both fit on one line, else on a line of its own under it, never behind the last
-   word of a sentence of two lines */
+/* and the link that follows the button on the next line */
+.fwcs-findings .fwcs-idpattern .fwcs-row-btn:not(:last-child) {
+    margin-bottom: 6px;
+}
+
+/* the offer for IDs and the way back of an added medium beside their sentence where both fit on one line, else on a line of
+   their own under it, never behind the last word of a sentence of two lines */
 .fwcs-card p.fwcs-idpattern--card,
 .fwcs-card p.fwcs-idpattern--hint,
 .fwcs-findings p.fwcs-idpattern--question,
-.fwcs-findings p.fwcs-idpattern--numbers {
+.fwcs-findings p.fwcs-idpattern--numbers,
+.fwcs-findings p.fwcs-idpattern--medium {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
     gap: 3px 6px;
+}
+
+/* a long medium without a place to break never makes the page wider */
+.fwcs-findings .fwcs-idpattern--medium span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+/* the button that gets the focus after a save never sits right at the edge of the screen, its focus ring cut off */
+.fwcs-findings .fwcs-row-btn {
+    scroll-margin: 24px;
 }
 
 .fwcs-findings td .fwcs-row-btn {
@@ -1069,6 +1086,11 @@ div.dataTable.fwcs-findings:not(.isComparing) table.dataTable tr > th:nth-child(
 .fwcs-allsites .fwcs-row-btn:focus-visible {
     outline: 2px solid var(--theme-color-focus-ring, var(--theme-color-link, #1976d2));
     outline-offset: 2px;
+}
+
+/* in a narrow table the button stands right under the suggestion: the ring close to it, so the text stays readable */
+.fwcs-findings .fwcs-kindline .fwcs-only-btn:focus-visible {
+    outline-offset: 0;
 }
 
 /* the line under Matomo's campaign names report (Ui/CampaignsFooter) */

@@ -411,6 +411,13 @@
             takeBackAll(undoButton);
             return;
         }
+        var mediumButton = event.target && event.target.closest ? event.target.closest('.fwcs-medium-undo-btn') : null;
+        if (mediumButton) {
+            event.preventDefault();
+            event.stopPropagation();
+            takeBackMedium(mediumButton);
+            return;
+        }
         var removeButton = event.target && event.target.closest ? event.target.closest('.fwcs-pattern-remove-btn') : null;
         if (removeButton) {
             event.preventDefault();
@@ -735,25 +742,130 @@
         });
     }
 
-    function send(method, values, failedKey) {
+    // button: the one that sends without a dialog before it, waiting until the page loads again or the save fails
+    function send(method, values, failedKey, button) {
         if (busy) {
             return;
         }
+        var ready = button ? waiting(button) : function () {
+            busy = false;
+        };
         busy = true;
         post(method, values).then(function (answer) {
             if (!answer || answer.result === 'error') {
-                busy = false;
+                ready();
                 showError(answer && answer.message ? decode(answer.message) : '', failedKey);
                 return;
             }
             // score card and findings change together: load the page again, the focus then goes back to the line
             // where the click was (its way back, or the offer again)
             rememberPlace(opener, method);
+            if (method === 'addUsualMediums') {
+                rememberMedium(answer.added);
+            }
             window.location.reload();
         }).catch(function () {
-            busy = false;
+            ready();
             showError('', failedKey);
         });
+    }
+
+    // the mediums a click just added: the page loaded after it says so in a line above the findings, with the way back.
+    // That page only: later the website settings list them
+    var MEDIUM_KEY = 'fwcs:mediumadded';
+
+    function rememberMedium(values) {
+        if (!Array.isArray(values) || !values.length) {
+            return;
+        }
+        try {
+            window.sessionStorage.setItem(MEDIUM_KEY, JSON.stringify({
+                idSite: String((window.piwik || {}).idSite || ''),
+                values: values
+            }));
+        } catch (e) {
+            // no storage (private mode, blocked): no line, the website settings list the medium
+        }
+    }
+
+    // takes back what the click before added, at once: it was asked for a moment ago, and the row offers it again
+    function takeBackMedium(button) {
+        if (busy) {
+            return;
+        }
+        var values = valuesOf(button);
+        if (!values.length) {
+            return;
+        }
+        send('removeUsualMediums', values, 'AddMediumUndoFailed', button);
+    }
+
+    function mediumLine(values, id) {
+        var line = document.createElement('p');
+        line.className = 'fwcs-idpattern fwcs-idpattern--medium';
+        var sentence = document.createElement('span');
+        sentence.id = id;
+        sentence.textContent = translate(values.length === 1 ? 'AddMediumDoneOne' : 'AddMediumDone', [listed(values, true)]);
+        var button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'fwcs-medium-undo-btn fwcs-row-btn';
+        button.setAttribute('aria-describedby', id);
+        button.setAttribute('data-values', JSON.stringify(values));
+        button.textContent = translate('AddMediumUndo');
+        line.appendChild(sentence);
+        line.appendChild(document.createTextNode(' '));
+        line.appendChild(button);
+        return line;
+    }
+
+    function showMedium() {
+        var stored = null;
+        try {
+            stored = JSON.parse(window.sessionStorage.getItem(MEDIUM_KEY) || 'null');
+            window.sessionStorage.removeItem(MEDIUM_KEY);
+        } catch (e) {
+            return;
+        }
+        if (!stored || !Array.isArray(stored.values) || !stored.values.length) {
+            return;
+        }
+        var count = 0;
+        var scheduled = false;
+        // first among the lines above the findings; where all findings are of one type, or none are left, there may be no
+        // header yet: then above the table, outside of the box that scrolls it
+        function insert() {
+            scheduled = false;
+            if (String((window.piwik || {}).idSite || '') !== stored.idSite) {
+                return;
+            }
+            var tables = document.querySelectorAll('div.dataTable.fwcs-findings');
+            for (var i = 0; i < tables.length; i++) {
+                if (tables[i].querySelector('.fwcs-idpattern--medium')) {
+                    continue;
+                }
+                var header = tables[i].querySelector('.datatableHeaderMessage');
+                if (!header) {
+                    var below = tables[i].querySelector('.pk-emptyDataTable, .dataTableScroller, table.dataTable');
+                    if (!below) {
+                        continue;
+                    }
+                    header = document.createElement('div');
+                    header.className = 'datatableHeaderMessage';
+                    below.parentNode.insertBefore(header, below);
+                }
+                header.insertBefore(mediumLine(stored.values, 'fwcs-medium-line-' + (++count)), header.querySelector('.fwcs-idpattern'));
+            }
+        }
+        insert();
+        // the report arrives after the page, and a filter, a search or sorting replaces it
+        if (typeof window.MutationObserver === 'function') {
+            new window.MutationObserver(function () {
+                if (!scheduled) {
+                    scheduled = true;
+                    (window.requestAnimationFrame || window.setTimeout)(insert);
+                }
+            }).observe(document.documentElement, {childList: true, subtree: true});
+        }
     }
 
     // the lines for teams that name campaigns by ID, by place: the dashboard widget, the score card on the report page,
@@ -778,11 +890,11 @@
         if (element.closest('.fwcs-findings .fwcs-idpattern')) {
             return 'header';
         }
-        // a row's button that marks its value as correct, and a row's copy of the offer: the way back stands where the
-        // line's would, in the score card or above the findings
+        // a row's button that marks its value as correct or adds its medium, and a row's copy of the offer: the way back
+        // stands where the line's would, in the score card or above the findings
         if (element.closest('.fwcs-findings tr') && element.classList
-            && (element.classList.contains('fwcs-accept-btn') || element.classList.contains('fwcs-accept-all-btn')
-                || element.classList.contains('fwcs-idpattern-btn'))) {
+            && (element.classList.contains('fwcs-accept-btn') || element.classList.contains('fwcs-medium-btn')
+                || element.classList.contains('fwcs-accept-all-btn') || element.classList.contains('fwcs-idpattern-btn'))) {
             return 'header';
         }
         return null;
@@ -794,7 +906,16 @@
         acceptValues: ['fwcs-accepted-undo-btn'],
         removeAcceptedValues: ['fwcs-accept-all-btn', 'fwcs-idpattern-btn'],
         useIdPattern: ['fwcs-pattern-remove-btn'],
-        removeNamePattern: ['fwcs-idpattern-btn', 'fwcs-accept-all-btn']
+        removeNamePattern: ['fwcs-idpattern-btn', 'fwcs-accept-all-btn'],
+        addUsualMediums: ['fwcs-medium-undo-btn'],
+        removeUsualMediums: []
+    };
+    // after a way back without an offer that follows: the first button in the rows of the findings, where the values are
+    // back; after a medium its own kind first
+    var ROWS = {
+        removeAcceptedValues: ['.fwcs-row-btn'],
+        removeNamePattern: ['.fwcs-row-btn'],
+        removeUsualMediums: ['.fwcs-medium-btn', '.fwcs-row-btn']
     };
 
     function rememberPlace(element, method) {
@@ -840,6 +961,24 @@
         return null;
     }
 
+    function rowButton(place, kinds) {
+        // the dashboard's score widget: the findings can be anywhere on the page, or on none
+        for (var k = 0; place !== 'widget' && k < kinds.length; k++) {
+            var buttons = document.querySelectorAll('.fwcs-findings tbody ' + kinds[k]);
+            for (var i = 0; i < buttons.length; i++) {
+                if (buttons[i].offsetParent !== null) {
+                    return buttons[i];
+                }
+            }
+        }
+        return null;
+    }
+
+    function inView(element) {
+        var box = element.getBoundingClientRect();
+        return box.top >= 0 && box.bottom <= window.innerHeight;
+    }
+
     // after the reload: the button that follows the save, once Matomo has loaded the widget or report; for 20 s it
     // also follows a line that a later report hides, replaces or takes over, unless something else has the focus
     function focusPlace() {
@@ -853,10 +992,12 @@
         var parts = String(stored || '').split('|');
         var place = parts[0];
         var next = NEXT.hasOwnProperty(parts[1] || '') ? NEXT[parts[1]] : [];
+        var rows = ROWS.hasOwnProperty(parts[1] || '') ? ROWS[parts[1]] : [];
         if (!place || !TARGETS.hasOwnProperty(place)) {
             return;
         }
         var focused = null;
+        var pulls = 0;
         var tries = 0;
         var timer = null;
         var i;
@@ -881,13 +1022,20 @@
                 return;
             }
             // a card that comes after the findings takes over, a hidden button hands on
-            var button = nextButton(place, next);
+            var button = (next.length || !rows.length ? nextButton(place, next) : null) || rowButton(place, rows);
             if (button && button !== active) {
                 focused = button;
+                pulls = 0;
                 button.focus();
+            } else if (button && !inView(button) && pulls < 2) {
+                // the browser put the page back to where it was before the reload, or something above it loaded later.
+                // Twice at most: a screen reader or voice control scrolls without any of the events above
+                pulls++;
+                button.scrollIntoView({block: 'nearest'});
             }
         }, 250);
     }
 
+    showMedium();
     focusPlace();
 })();

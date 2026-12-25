@@ -304,6 +304,12 @@ class MeasurableSettings extends \Piwik\Settings\Measurable\MeasurableSettings
         $removed = [];
         $notFound = [];
         foreach (MediumList::parse(implode("\n", array_map('strval', $values))) as $medium) {
+            if (isset($extra[$medium])) {
+                // exactly this entry: another spelling beside it is an entry of its own and stays
+                unset($extra[$medium]);
+                $removed[] = $medium;
+                continue;
+            }
             $found = false;
             foreach (array_map('strval', array_keys($extra)) as $listed) {
                 // the list may hold what somebody typed ("fb ads"), the request the clean spelling ("fb-ads")
