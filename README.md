@@ -157,8 +157,8 @@ buttons:
   values are listed in the website settings under *Campaign values marked as correct*, where you can remove them and
   add others (at most 500 per website). Such a value counts as clean in every field.
 - *Add to usual mediums* (admins, for an unusual medium): the medium counts as usual for the website from now on, in its
-  clean spelling (Facebook Ads becomes facebook-ads). It is listed in the website settings under *Additional usual
-  campaign mediums*.
+  clean spelling (Facebook Ads becomes facebook-ads). A line above the findings then says so, with *Take back*. Later
+  you find it in the website settings under *Additional usual campaign mediums*.
 
 **Downloads** with the score card (only for a period with campaign visits):
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## 6.55.0
+
+- After "Add to usual mediums" a line above the findings says so: "facebook-ads now counts as a usual medium of this website.", with "Take back" beside it. It shows on the page that follows the click; later the website settings list the medium.
+- After "Take back" the keyboard focus stands on the first button of the findings, no longer at the top of the page.
+- "Take back" above the findings: its focus ring no longer covers the link on the next line.
+
 ## 6.54.0
 
 - "Add to usual mediums": the confirmation says what it does to the score: "Campaign Score of this period afterwards: 74% (now 67%)." Where the campaign links write the medium in another spelling, it says that the score rises only once they use the clean one.
