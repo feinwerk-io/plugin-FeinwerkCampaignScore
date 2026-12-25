@@ -1531,8 +1531,8 @@ body:has(.fwcs-card .fwcs-idpattern--card) .fwcs-findings .fwcs-filter__sum--off
     margin: 0 0 4px auto;
 }
 
-/* above the table: the link that compares or with what was compared, and in a narrow box the choice of the order at the right
-   of it, on a line of its own where both do not fit */
+/* above the table: the link that compares or with what was compared, and in a narrow box the choice of the order on a line of
+   its own, right above the list: so neither moves when another order has a longer or shorter name */
 .fwcs-allsites__bar {
     display: flex;
     flex-wrap: wrap;
@@ -1561,6 +1561,7 @@ body:has(.fwcs-card .fwcs-idpattern--card) .fwcs-findings .fwcs-filter__sum--off
 
 .fwcs-allsites.fwcs-allsites--narrow .fwcs-allsites__sortby {
     display: block;
+    flex: 0 0 100%;
 }
 
 /* the browser's own list of the columns, unseen, over the name of the chosen one: opened with a click there, a tap or the keyboard */

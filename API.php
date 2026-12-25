@@ -106,9 +106,15 @@ class API extends \Piwik\Plugin\API
         $entries = $this->analyze($idSite, $period, $date, $segment, $several);
         $arrivals = !$several && $withArrival ? $this->arrivals($idSite, $entries) : null;
 
-        return ResultTables::output($entries, static function (Result $result) use ($several, $arrivals): DataTable {
+        $table = ResultTables::output($entries, static function (Result $result) use ($several, $arrivals): DataTable {
             return ResultTables::score($result, !$several, $arrivals);
         });
+        if ($table instanceof DataTable) {
+            // for the email report, which says why the score changed; not part of the answer
+            $table->setMetadata(AnalysisRegistry::TABLE_METADATA, AnalysisRegistry::key($this->oneSite($idSite), $period, $date, $segment, $several));
+        }
+
+        return $table;
     }
 
     /**

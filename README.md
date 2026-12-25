@@ -90,7 +90,8 @@ button that leads to them. Where none of the values that cost points in the peri
 last 7 days, for example in a past month, the card and the dashboard widget say so. The findings follow the score card; below them,
 **Campaign Score over time** shows the score as a graph. *Send me the
 Campaign Score every week by email* creates a Matomo email report with the score and the findings; when the score fell
-by 5 points or more, the email opens with that news and marks the new findings. The line "Still to fix" gives the findings
+by 5 points or more, the email opens with that news and marks the new findings. "Why it changed" names what made the change
+to the previous period, as the score card does: "new year deals! is new -26 · 4711 gone +17". The line "Still to fix" gives the findings
 that cost points and whose value still arrives or may still arrive, for example "2 of 5 that cost points" ("0 of 5":
 none of these findings arrives any more); it is missing on a website without campaign visits in the last 7 days.
 
@@ -178,8 +179,9 @@ with access to more than one website also get **Campaign Score of all websites**
 visits, those with unclean values and the findings of every website for the selected day, week, month or year, at the end of the report page and as a
 dashboard widget. With more than ten websites it loads on a click, with more than 100 it shows the 100 websites with
 the most visits. The website with the most visits with unclean values stands first; a click on a column heading sorts by that
-column, a second click turns the order round. In a narrow column and on a phone, where the table is a list without headings, *Sort by*
-above it offers the same from four websites on and says which website comes first, such as "lowest score" or "largest fall". Websites without campaign visits in the
+column, a second click turns the order round. In a narrow column and on a phone, where the table is a list without headings, a choice
+above it offers the same from four websites on and says which website comes first, such as "Lowest score first" or "Largest fall first", which also
+compares with the previous period where that is not done yet. Websites without campaign visits in the
 period are folded into one line at the end of the table that opens them. With up to ten websites, and up to 1,000 campaign names in the previous period together, the table shows the
 change to that period at once. Otherwise, and with a segment or where Matomo archives reports when they are viewed,
 *Compare with the previous period* sits above the table. A lower score is a link to its cause: the new findings of that website, or, where the findings from before got worse, all of them, the largest first.

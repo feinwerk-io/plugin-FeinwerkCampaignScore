@@ -222,6 +222,8 @@ final class ScoreCard
             // the checked field and what Marketing Campaigns Reporting adds, in one sentence
             'fieldsHint' => !$withSourceMedium && !$mcrActivated ? $translate('FeinwerkCampaignScore_ScoreFieldsHint') : null,
             'problems' => $problems,
+            // all clean and nothing to list: the score says it, the widget needs no empty list
+            'allClean' => $hasData && $findings === [] && (int) round($value) === 100,
         ];
     }
 

@@ -9,6 +9,8 @@
 
 namespace Piwik\Plugins\FeinwerkCampaignScore\Data;
 
+use Piwik\DataTable;
+
 /**
  * The analyses of single periods the API computed in this request (data, result and convention), so the previews of the
  * findings header and the score widget reuse them instead of reading the reports again. One key function for the API's
@@ -16,6 +18,9 @@ namespace Piwik\Plugins\FeinwerkCampaignScore\Data;
  */
 final class AnalysisRegistry
 {
+    /** the table metadata with the key of the analysis a score was made from: Matomo's email reports keep it (Ui/ScoreAlert) */
+    public const TABLE_METADATA = 'fwcs_analysis';
+
     /** @var array<string, array{data: \Piwik\Plugins\FeinwerkCampaignScore\Check\CampaignData, result: \Piwik\Plugins\FeinwerkCampaignScore\Check\Result, convention: \Piwik\Plugins\FeinwerkCampaignScore\Check\Convention}> */
     private static $entries = [];
 
@@ -45,6 +50,19 @@ final class AnalysisRegistry
     public static function get(string $key): ?array
     {
         return self::$entries[$key] ?? null;
+    }
+
+    /**
+     * The analysis behind the table of a score that getScore made in this request, also after Matomo built a processed
+     * report of it; null for another table.
+     *
+     * @return array{data: mixed, result: mixed, convention: mixed}|null
+     */
+    public static function ofTable(DataTable $table): ?array
+    {
+        $key = $table->getMetadata(self::TABLE_METADATA);
+
+        return is_string($key) ? self::get($key) : null;
     }
 
     public static function clear(): void
