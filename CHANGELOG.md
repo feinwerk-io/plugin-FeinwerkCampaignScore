@@ -1,5 +1,15 @@
 # Changelog
 
+## 6.48.0
+
+- Score card and score widget: a click on the number of findings that are fixed or gone shows which ones they were.
+- Score card and score widget: the line under the change says what a finding costs more or less of: "4711 costs fewer points +11".
+- Score card: where one finding with a short name is left to fix, the next step names it: "Fixing new year deals! brings up to +7.4 points."
+- All websites: a click on a column heading sorts by it, for example by the change to the previous period; a second click turns the order round.
+- All websites, in narrow columns and on phones: a website without unclean values says so ("444 visits, all clean"), and in a quarter of a dashboard the line is shorter ("73 of 1,023 unclean").
+- Score card, score widget and findings: the button for campaign names that are only digits stands beside its sentence where both fit on one line, else under it.
+- API `getScore`: `fixed_list` and `gone_list`, the findings that are fixed or gone since the previous period, each with its type, field and values.
+
 ## 6.47.0
 
 - Score card and score widget: the line under the change names findings that are gone, for example with a campaign that ended: "3 findings gone +13 · 2 new findings -7 · the rest +4". Before, they were part of "the rest".

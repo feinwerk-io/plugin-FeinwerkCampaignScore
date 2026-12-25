@@ -364,7 +364,8 @@
 /* the basis line after the change, what is new and the fixed line above it */
 .fwcs-card__delta + .fwcs-card__basis,
 .fwcs-card__cause + .fwcs-card__basis,
-.fwcs-card__fixed + .fwcs-card__basis {
+.fwcs-card__fixed + .fwcs-card__basis,
+.fwcs-card__names + .fwcs-card__basis {
     margin-top: 6px;
 }
 
@@ -442,7 +443,7 @@
     padding-left: 10px;
 }
 
-.fwcs-parts > span + span::before {
+.fwcs-parts > span ~ span::before {
     content: "\00b7";
     position: absolute;
     left: 3px;
@@ -457,7 +458,7 @@
 
 /* on the line of the text: the link there makes its part taller, so the top of the part is too high for the dot; at the same
    place, 3px into the part's distance */
-.fwcs-card__cause.fwcs-parts > span + span::before {
+.fwcs-card__cause.fwcs-parts > span ~ span::before {
     position: static;
     display: inline-block;
     width: 7px;
@@ -646,6 +647,11 @@ div.dataTable.fwcs-findings:not(.isComparing) table.dataTable tr > th:nth-child(
     gap: 12px;
 }
 
+/* the score stays where it is when the names in the text beside it open */
+.fwcs-card--widget .fwcs-card__head {
+    align-items: flex-start;
+}
+
 /* narrower dashboard columns (four at 1024px): the sparkline goes under the score instead of past the widget's edge;
    the report page keeps score and sparkline in one row */
 .fwcs-card--widget .fwcs-card__scoreline {
@@ -681,20 +687,60 @@ div.dataTable.fwcs-findings:not(.isComparing) table.dataTable tr > th:nth-child(
     text-align: right;
 }
 
-/* the column the order of the websites follows: the small triangle of Matomo's sorted columns */
-.fwcs-allsites__table .fwcs-allsites__sorted::before {
-    content: "";
-    display: inline-block;
-    margin-right: 5px;
-    vertical-align: middle;
-    border: 4px solid transparent;
-    border-top: 5px solid var(--theme-color-brand, #43a047);
-    border-bottom: 0;
+/* a heading sorts the websites: a button in the look of the heading, 24px high without making the row higher, 2px at the
+   sides for the focus ring */
+.fwcs-allsites__table .fwcs-allsites__sort {
+    margin: -4px -2px;
+    padding: 4px 2px;
+    min-height: 24px;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: inherit;
+    hyphens: inherit;
+    cursor: pointer;
 }
 
-/* just above the width of the list (600 to 760px, javascripts/findings.js): the names get the room that would stand empty
+.fwcs-allsites__table .fwcs-allsites__sort:hover {
+    text-decoration: underline;
+}
+
+.fwcs-allsites__table .fwcs-allsites__sort:focus:not(:focus-visible) {
+    outline: none;
+}
+
+.fwcs-allsites__table .fwcs-allsites__sort:focus-visible {
+    outline: 2px solid var(--theme-color-focus-ring, var(--theme-color-link, #1976d2));
+    outline-offset: 0;
+}
+
+/* the column the order of the websites follows: the small triangle of Matomo's sorted columns, before a number's heading,
+   after the names' */
+.fwcs-allsites__table th[aria-sort]:not(:first-child) .fwcs-allsites__sort::before,
+.fwcs-allsites__table th[aria-sort]:first-child .fwcs-allsites__sort::after {
+    /* a character without a width that never ends a line, and the triangle drawn beside it: it stays on the line of the word */
+    content: "\2060";
+    padding-left: 13px;
+    background: conic-gradient(from 321.3deg at 50% 100%, var(--theme-color-brand, #43a047) 77.4deg, transparent 0) 0 50% / 8px 5px no-repeat;
+    /* high contrast modes drop drawn backgrounds */
+    forced-color-adjust: none;
+}
+
+.fwcs-allsites__table th[aria-sort]:first-child .fwcs-allsites__sort::after {
+    padding-left: 0;
+    padding-right: 13px;
+    background-position: 100% 50%;
+}
+
+.fwcs-allsites__table th[aria-sort="ascending"]:not(:first-child) .fwcs-allsites__sort::before,
+.fwcs-allsites__table th[aria-sort="ascending"]:first-child .fwcs-allsites__sort::after {
+    background-image: conic-gradient(from 141.3deg at 50% 0, var(--theme-color-brand, #43a047) 77.4deg, transparent 0);
+}
+
+/* just above the width of the list (600 to 760px, javascripts/findings.js), with the change in a column of its own: the names get the room that would stand empty
    between the numbers */
-.fwcs-allsites.fwcs-allsites--snug .fwcs-allsites__table th:first-child {
+.fwcs-allsites.fwcs-allsites--snug .fwcs-allsites__table--compared th:first-child {
     width: 28%;
 }
 
@@ -774,7 +820,17 @@ div.dataTable.fwcs-findings:not(.isComparing) table.dataTable tr > th:nth-child(
 }
 
 .fwcs-allsites__visits-line,
-.fwcs-allsites__change {
+.fwcs-allsites__change,
+.fwcs-allsites__short {
+    display: none;
+}
+
+/* with very little room the number of visits goes without the word, so it stays on one line */
+.fwcs-allsites.fwcs-allsites--tight .fwcs-allsites__short {
+    display: inline;
+}
+
+.fwcs-allsites.fwcs-allsites--tight .fwcs-allsites__long {
     display: none;
 }
 
@@ -923,19 +979,16 @@ div.dataTable.fwcs-findings:not(.isComparing) table.dataTable tr > th:nth-child(
     margin-top: 3px;
 }
 
-/* little room: the offer for IDs on a line of its own under its sentence instead of behind its last word (p: above the 3px) */
-.fwcs-findings--narrow p.fwcs-idpattern .fwcs-accept-all-btn,
-.fwcs-findings--narrow p.fwcs-idpattern .fwcs-idpattern-btn {
-    display: block;
-    margin-top: 6px;
-}
-
-@media (max-width: 600px) {
-    .fwcs-findings p.fwcs-idpattern .fwcs-accept-all-btn,
-    .fwcs-findings p.fwcs-idpattern .fwcs-idpattern-btn {
-        display: block;
-        margin-top: 6px;
-    }
+/* the offer for IDs beside its sentence where both fit on one line, else on a line of its own under it, never behind the last
+   word of a sentence of two lines */
+.fwcs-card p.fwcs-idpattern--card,
+.fwcs-card p.fwcs-idpattern--hint,
+.fwcs-findings p.fwcs-idpattern--question,
+.fwcs-findings p.fwcs-idpattern--numbers {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 3px 6px;
 }
 
 .fwcs-findings td .fwcs-row-btn {
@@ -1009,6 +1062,9 @@ div.dataTable.fwcs-findings:not(.isComparing) table.dataTable tr > th:nth-child(
 }
 
 .fwcs-card__fixed {
+    /* the check mark stays beside a text of two lines */
+    display: flex;
+    gap: 4px;
     margin-top: 4px;
     font-size: 13px;
     color: var(--fwcs-good);
@@ -1544,6 +1600,58 @@ body:has(.fwcs-card:not(.fwcs-card--widget) .fwcs-idpattern--accepted-card) .fwc
 .fwcs-card .fwcs-idpattern--next .fwcs-row-btn {
     padding: 4px 12px;
     font-size: 13px;
+}
+
+/* a number of findings that opens the line with their names: a link's look in the line */
+.fwcs-card .fwcs-names-btn {
+    margin: -4px -2px;
+    padding: 4px 2px;
+    border: 0;
+    background: none;
+    color: var(--theme-color-link, #1976d2);
+    font: inherit;
+    text-align: start;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+/* the size of the links in that line, so nothing moves when the names open and the button stands there alone */
+.fwcs-card .fwcs-card__cause .fwcs-names-btn {
+    margin: 0 -2px -3px;
+    padding: 3px 2px;
+    line-height: 18px;
+}
+
+.fwcs-card .fwcs-card__fixed .fwcs-names-btn {
+    color: inherit;
+}
+
+.fwcs-card .fwcs-names-btn:focus:not(:focus-visible) {
+    outline: none;
+}
+
+.fwcs-card .fwcs-names-btn:focus-visible {
+    outline: 2px solid var(--theme-color-focus-ring, var(--theme-color-link, #1976d2));
+    /* inside its padding: whole at the left end of the line and clear of the names below */
+    outline-offset: -2px;
+}
+
+.fwcs-card .fwcs-card__names {
+    margin: 0 0 0 -10px;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--theme-color-text-lighter, #646464);
+    overflow-wrap: anywhere;
+}
+
+.fwcs-card .fwcs-card__names[hidden] {
+    display: none;
+}
+
+/* in the line under the change: a line of its own right below what it names, the parts after it go on below */
+.fwcs-card .fwcs-card__cause > .fwcs-card__names {
+    flex: 0 0 100%;
+    margin-left: 0;
 }
 
 /* the next step's button on a line of its own under the sentence, so the sentence keeps its line height in every
@@ -2199,24 +2307,28 @@ body:has(.fwcs-card .fwcs-idpattern--card) .fwcs-findings .fwcs-row-single {
 
 /* dark mode: the focus rings of the plugin's own controls in the lighter blue of the primary button, one ring colour on
    its own buttons (Matomo's ring colour reaches about 3:1 on the dark card, this one about 8:1) */
+[data-theme-mode="dark"] .fwcs-allsites__table .fwcs-allsites__sort:focus-visible,
 [data-theme-mode="dark"] .fwcs-findings .fwcs-row-btn:focus-visible,
 [data-theme-mode="dark"] .fwcs-card .fwcs-idpattern .fwcs-row-btn:focus-visible,
 [data-theme-mode="dark"] .fwcs-allsites .fwcs-row-btn:focus-visible,
 [data-theme-mode="dark"] .fwcs-card .fwcs-card__email-btn:focus-visible,
 [data-theme-mode="dark"] .fwcs-filter__chip:focus-visible,
 [data-theme-mode="dark"] .fwcs-allsites .fwcs-allsites__more:focus-visible,
+[data-theme-mode="dark"] .fwcs-card .fwcs-names-btn:focus-visible,
 [data-theme-mode="dark"] .modal.fwcs-modal .fwcs-choices input:focus-visible + span,
 [data-theme-mode="dark"] .fwcs-allsites .fwcs-allsites__compare:focus-visible {
     outline-color: #8fc0f5;
 }
 
 @media (prefers-color-scheme: dark) {
+    [data-theme-mode="auto"] .fwcs-allsites__table .fwcs-allsites__sort:focus-visible,
     [data-theme-mode="auto"] .fwcs-findings .fwcs-row-btn:focus-visible,
     [data-theme-mode="auto"] .fwcs-card .fwcs-idpattern .fwcs-row-btn:focus-visible,
     [data-theme-mode="auto"] .fwcs-allsites .fwcs-row-btn:focus-visible,
     [data-theme-mode="auto"] .fwcs-card .fwcs-card__email-btn:focus-visible,
     [data-theme-mode="auto"] .fwcs-filter__chip:focus-visible,
     [data-theme-mode="auto"] .fwcs-allsites .fwcs-allsites__more:focus-visible,
+    [data-theme-mode="auto"] .fwcs-card .fwcs-names-btn:focus-visible,
     [data-theme-mode="auto"] .modal.fwcs-modal .fwcs-choices input:focus-visible + span,
     [data-theme-mode="auto"] .fwcs-allsites .fwcs-allsites__compare:focus-visible {
         outline-color: #8fc0f5;

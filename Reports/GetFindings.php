@@ -288,7 +288,7 @@ class GetFindings extends Report
                 $stopped = Arrival::hasStopped((string) $row->getMetadata('arrival'));
                 // points of the past: quiet, so the column does not read as sorted wrongly
                 $classes = $stopped ? ['fwcs-row--stopped'] : [];
-                // the rows a click on "1 finding costs less now" in the score card marks (javascripts/findings.js)
+                // the rows a click on "1 finding costs fewer points now" in the score card marks (javascripts/findings.js)
                 $change = FindingTexts::changeOf($gain, $row->getMetadata('previous_score_gain'));
                 if ($change !== 0.0) {
                     $classes[] = $change > 0 ? 'fwcs-row--more' : 'fwcs-row--less';

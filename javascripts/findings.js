@@ -472,6 +472,23 @@
 })();
 
 /*
+ * The number of findings that are fixed or gone in the score card opens a line with their names, and closes it again: they
+ * are in no table any more (templates/_scoreCard.twig).
+ */
+(function () {
+    'use strict';
+
+    document.addEventListener('click', function (event) {
+        var button = event.target && event.target.closest ? event.target.closest('.fwcs-names-btn') : null;
+        var names = button ? document.getElementById(button.getAttribute('aria-controls') || '') : null;
+        if (names) {
+            names.hidden = !names.hidden;
+            button.setAttribute('aria-expanded', names.hidden ? 'false' : 'true');
+        }
+    });
+})();
+
+/*
  * The link of the score card on a dashboard opens the report page with findingType in its address, and Matomo takes it from
  * there again whenever the period changes. Another choice on the page (a filter chip, the card's link or button) ends that:
  * the parameter leaves the address, without a new entry in the browser's history. Matomo's page compares website, period,

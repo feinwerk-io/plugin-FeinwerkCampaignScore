@@ -145,6 +145,10 @@ class GetAllSites extends Widget
                     'uncleanVisits' => (int) $row->getColumn('unclean_visits'),
                     // unknown where no visit could be checked
                     'unclean' => $score === false ? '' : $formatter->formatNumber((int) $row->getColumn('unclean_visits')),
+                    'allClean' => self::allClean($row->getColumns()),
+                    // what a click on a heading sorts by (javascripts/allsites.js), '' last
+                    'scoreValue' => $score === false ? '' : (float) $score,
+                    'changeValue' => $change ?? '',
                     'findings' => $formatter->formatNumber((int) $row->getColumn('findings')),
                     'findingsCount' => (int) $row->getColumn('findings'),
                     'change' => $change === null ? '' : self::change((float) $change, [$formatter, 'formatNumber']),
@@ -198,6 +202,7 @@ class GetAllSites extends Widget
             'compareUrl' => $compareUrl,
             'comparedNote' => $comparedNote,
             'isSorted' => self::isSorted($sites),
+            'isSortable' => count($sites) > 1,
         ]);
     }
 
@@ -295,6 +300,18 @@ class GetAllSites extends Widget
     public static function isSorted(array $sites): bool
     {
         return count($sites) > 1 && array_sum(array_column($sites, 'uncleanVisits')) > 0;
+    }
+
+    /**
+     * Whether every campaign visit of a website was checked and has clean values only. Pure.
+     *
+     * @param array<string, mixed> $columns a row of getScoresForAllSites
+     */
+    public static function allClean(array $columns): bool
+    {
+        $visits = (int) ($columns['campaign_visits'] ?? 0);
+
+        return $visits > 0 && (int) ($columns['checked_visits'] ?? 0) === $visits && (int) ($columns['unclean_visits'] ?? 0) === 0;
     }
 
     /**

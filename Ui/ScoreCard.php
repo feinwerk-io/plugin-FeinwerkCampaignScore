@@ -197,6 +197,9 @@ final class ScoreCard
             'goneCount' => (int) ($score['gone_findings'] ?? 0),
             'gonePoints' => (float) ($score['gone_findings_points'] ?? 0),
             'goneValue' => (string) ($score['gone_value'] ?? ''),
+            // which ones, behind a click on their number
+            'fixedNames' => $hasData ? self::names($score['fixed_list'] ?? [], $fixed, $translate, $formatNumber) : [],
+            'goneNames' => $hasData ? self::names($score['gone_list'] ?? [], (int) ($score['gone_findings'] ?? 0), $translate, $formatNumber) : [],
             'delta' => $delta,
             'deltaPoints' => $deltaPoints,
             'deltaExact' => $deltaPoints !== null ? $value - (float) $score['previous_score'] : null,
@@ -220,25 +223,60 @@ final class ScoreCard
         ];
     }
 
+    /** how many fixed or gone findings the card names after a click; one more is named, too, instead of "and 1 more" */
+    private const NAMES_MAX = 10;
+
+    /**
+     * The findings of the previous period that are fixed or gone, by the values that were to correct: "black friday deals!",
+     * "e-mail (Campaign medium)", "Campaign medium (not set)" for a missing value, then "and 12 more".
+     *
+     * @param mixed $listed fixed_list or gone_list of getScore: type, field and values, HTML-encoded as Matomo stores them
+     * @param int $count how many there are in all
+     * @param callable(string, mixed...): string $translate
+     * @param callable(int|float): string $formatNumber
+     * @return list<string>
+     */
+    private static function names($listed, int $count, callable $translate, callable $formatNumber): array
+    {
+        $names = [];
+        foreach (is_array($listed) ? $listed : [] as $finding) {
+            $type = (string) ($finding['type'] ?? '');
+            $field = (string) ($finding['field'] ?? '');
+            $values = implode(', ', array_map('strval', (array) ($finding['values'] ?? [])));
+            if ($type === Finding::INCOMPLETE) {
+                $names[] = FindingTexts::field($field, $translate) . ' ' . $translate('FeinwerkCampaignScore_EmptyValue');
+            } else {
+                // the problem, which can name the field elsewhere, does not stand here
+                $names[] = $field !== 'name' ? $values . ' (' . FindingTexts::field($field, $translate) . ')' : $values;
+            }
+        }
+        if ($names === [] || $count <= self::NAMES_MAX + 1) {
+            return $names;
+        }
+
+        return array_merge(array_slice($names, 0, self::NAMES_MAX), [$translate('FeinwerkCampaignScore_CardListMore', $formatNumber($count - self::NAMES_MAX))]);
+    }
+
     /**
      * What caused the change of the score, in the line under it. A lower score: the new findings ("5 new findings -13 · 2 fixed
      * +3 · the rest +1"), or where they are not the cause, the findings from before that cost more now ("1 finding costs
-     * more now -3 · the rest +1"). A higher one: the two largest of the findings that are fixed, those that are only gone,
+     * more points now -3 · the rest +1"). A higher one: the two largest of the findings that are fixed, those that are only gone,
      * those that cost less now and the new ones ("3 findings gone +13 · 2 new findings -7 · the rest +4"). The rest is the
      * change without them, in the same whole points, so the line adds up. A single finding from before is named ("winter sale
-     * fixed +7 · 4711 costs less +11"), without its points where it is the whole change: they stand right above. Null
+     * fixed +7 · 4711 costs fewer points +11"), without its points where it is the whole change: they stand right above. Null
      * without a change or without such findings.
      *
      * @param array<string, mixed> $card variables()
      * @param list<array<string, mixed>> $findings all findings of the period (columns plus metadata)
      * @param callable(string, mixed...): string $translate
      * @param callable(int|float): string $formatNumber
-     * @return array{parts: list<array{text: string, points: string, direction: string, type: string|null, rows: string, last: int}>, rest: array{before: string, points: string, after: string, direction: string}|null, fixed: bool}|null
+     * @return array{parts: list<array{text: string, points: string, direction: string, type: string|null, rows: string, last: int, names: list<string>}>, rest: array{before: string, points: string, after: string, direction: string}|null, fixed: bool}|null
      *         text: may hold a campaign value, HTML-encoded as Matomo stores it; points: '' where the text says it without;
      *         direction: down, up or same, for their colour; type: the value of findingType that shows these findings, ''
      *         for all, null where the table has none of them (fixed, gone); rows: more or less for the rows that cost more
      *         or less than in the previous period (FindingTexts::changeOf()), else ''; last: the place of the last of them
-     *         among all findings, from 0; rest: null where nothing is left; fixed: one part names the fixed findings
+     *         among all findings, from 0; names: which findings a number counts that are in no table any more (fixed,
+     *         gone), [] where the text has the name; rest: null where nothing is left; fixed: one part names the fixed findings
      */
     public static function changeCause(array $card, array $findings, callable $translate, callable $formatNumber): ?array
     {
@@ -263,7 +301,7 @@ final class ScoreCard
         $rest = $little ? 0 : $rest;
         $alone = count($parts) === 1;
         $result = [];
-        // "1 finding fixed · 2 cost less": the second part does without the word where the first one has it
+        // "1 finding fixed · 2 cost fewer points": the second part does without the word where the first one has it
         $counted = false;
         foreach ($parts as $i => $part) {
             $name = $part['count'] === 1 ? self::shortName($part['value']) : '';
@@ -283,6 +321,7 @@ final class ScoreCard
                 'type' => $part['type'],
                 'rows' => ['Worse' => 'more', 'Less' => 'less'][$part['kind']] ?? '',
                 'last' => $part['last'],
+                'names' => $name === '' ? ($card[['Fixed' => 'fixedNames', 'Gone' => 'goneNames'][$part['kind']] ?? ''] ?? []) : [],
             ];
         }
 
@@ -689,7 +728,8 @@ final class ScoreCard
 
     /**
      * The next step in the score card on the report page: what fixing the NEXT_STEP largest
-     * findings brings, in the widget's unit; null without findings or points. The findings in getFindings' order (by
+     * findings brings, in the widget's unit; a single one by its name (HTML-encoded as Matomo stores it) where that is
+     * short; null without findings or points. The findings in getFindings' order (by
      * points). Pure.
      *
      * @param list<array<string, mixed>> $findings
@@ -706,8 +746,15 @@ final class ScoreCard
             return null;
         }
 
-        return count($top) === 1
-            ? $translate('FeinwerkCampaignScore_CardNextStepOne', FindingTexts::points($points, $formatOneDecimal, ''))
-            : $translate('FeinwerkCampaignScore_CardNextStep', $formatNumber(count($top)), FindingTexts::points($points, $formatOneDecimal, ''));
+        if (count($top) === 1) {
+            $name = self::shortName(self::valueOf($top[0]));
+            $gain = FindingTexts::points($points, $formatOneDecimal, '');
+
+            return $name !== ''
+                ? $translate('FeinwerkCampaignScore_CardNextStepNamed', $name, $gain)
+                : $translate('FeinwerkCampaignScore_CardNextStepOne', $gain);
+        }
+
+        return $translate('FeinwerkCampaignScore_CardNextStep', $formatNumber(count($top)), FindingTexts::points($points, $formatOneDecimal, ''));
     }
 }

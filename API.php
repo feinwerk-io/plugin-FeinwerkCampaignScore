@@ -74,8 +74,12 @@ class API extends \Piwik\Plugin\API
      * other findings of the previous period that cost points and whose values have no visits any more, as with a campaign
      * that ended; none of a field with visits in rows grouped as "Others", which may hold the value), gone_findings_points
      * (as above) and new_findings (findings that were not there in the previous period); all five for a
-     * single period with a previous period only. Row metadata: fixed_value and gone_value (the campaign value, HTML-encoded
-     * as in Matomo's reports, where it is exactly one fixed or gone finding with one value to correct; else missing).
+     * single period with a previous period only. Row metadata: fixed_value and gone_value (the campaign value where it
+     * is exactly one fixed or gone finding with one value to correct; else missing),
+     * fixed_list and gone_list (which findings those are, most points in the previous period first, at most 100 each: type
+     * and field as in getFindings, values: list of the values to correct, empty for a missing value; missing without
+     * such findings and always in the formats CSV and TSV). These values are plain text in JSON and XML and HTML-encoded, as in
+     * Matomo's reports, for callers inside Matomo.
      * For a single period also point_findings (findings that cost points) and open_findings (those of them that are
      * still to be fixed: all but the ones whose value stopped arriving, arrival "stopped" in getFindings; 0 with
      * point_findings above 0 means that none of these findings arrives any more, while visits with values that Matomo's

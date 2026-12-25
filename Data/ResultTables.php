@@ -87,10 +87,25 @@ final class ResultTables
         $table->addRow(new Row([Row::COLUMNS => $columns, Row::METADATA => array_filter([
             'fixed_value' => $withFindings ? $result->fixedValue : null,
             'gone_value' => $withFindings ? $result->goneValue : null,
-        ], static function (?string $value): bool {
-            return $value !== null && $value !== '';
+            'fixed_list' => $withFindings ? self::listed($result->fixedList) : [],
+            'gone_list' => $withFindings ? self::listed($result->goneList) : [],
+        ], static function ($value): bool {
+            return $value !== null && $value !== '' && $value !== [];
         })]));
         return $table;
+    }
+
+    /**
+     * Findings of the previous period with what they were about, the values to correct as in the label of getFindings.
+     *
+     * @param list<Finding> $findings
+     * @return list<array{type: string, field: string, values: list<string>}>
+     */
+    private static function listed(array $findings): array
+    {
+        return array_map(static function (Finding $finding): array {
+            return ['type' => $finding->type, 'field' => $finding->field, 'values' => $finding->valuesToFix()];
+        }, $findings);
     }
 
     /**

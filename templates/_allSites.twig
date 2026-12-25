@@ -9,21 +9,24 @@
         <span class="fwcs-card__delta--{{ site.changeDirection }}"{% if site.changeDirection == 'same' %} title="{{ site.changeText }}"{% endif %}>{{ text }}</span>
     {%- endif -%}
 {% endmacro %}
+{# a heading, with several websites as a button that sorts by it #}
+{% macro heading(text, isSortable) %}{% if isSortable %}<button type="button" class="fwcs-allsites__sort">{{ text }}</button>{% else %}{{ text }}{% endif %}{% endmacro %}
 {% macro siteRow(site, compare) %}
     {% import _self as fwcsParts %}
     {# compared with the previous period: the change in a column of its own, so the scores stay in line ("-" where the website
        had no score then), and with little room under the score #}
     {% set changed = compare and site.change is not same as('') %}
+    {# data-sort: what a click on a heading sorts by, without it the text of the cell #}
     <tr>
         {# little room (javascripts/findings.js): a list of two lines, the visits with unclean values among the campaign visits
-           (only these where none could be checked) and the findings as a quiet line under the name instead of their columns #}
-        <td>{% if site.url %}<a href="{{ site.url }}">{{ site.name|rawSafeDecoded }}</a>{% else %}<span>{{ site.name|rawSafeDecoded }}</span>{% endif %}{% if site.campaignVisits|default(0) > 0 %}<span class="fwcs-allsites__visits-line fwcs-parts"><span>{% if site.unclean|default is not same as('') %}{{ (site.campaignVisits == 1 ? 'FeinwerkCampaignScore_AllSitesUncleanLineOne' : 'FeinwerkCampaignScore_AllSitesUncleanLine')|translate(site.unclean, site.visits) }}{% else %}{{ (site.campaignVisits == 1 ? 'FeinwerkCampaignScore_AllSitesVisitsLineOne' : 'FeinwerkCampaignScore_AllSitesVisitsLine')|translate(site.visits) }}{% endif %} </span><span>{{ (site.findingsCount|default(0) == 1 ? 'FeinwerkCampaignScore_AllSitesFindingsLineOne' : 'FeinwerkCampaignScore_AllSitesFindingsLine')|translate(site.findings) }}</span></span>{% endif %}</td>
-        <td class="fwcs-allsites__num">{% if site.score %}<span class="fwcs-card__score--{{ site.level }}">{{ site.score }}</span>{% if changed %} <span class="fwcs-allsites__change">{{ fwcsParts.change(site, site.change) }}</span>{% endif %}{% endif %}</td>
-        {% if compare %}<td class="fwcs-allsites__num fwcs-allsites__delta">{% if changed %}{{ fwcsParts.change(site, site.change) }}{% elseif site.score %}<span title="{{ 'FeinwerkCampaignScore_AllSitesNoEarlierScore'|translate }}">-</span>{% endif %}</td>{% endif %}
+           (with very little room without the word "visits"; that all are clean, or only the visits where none could be checked) and the findings as a quiet line under the name instead of their columns #}
+        <td>{% if site.url %}<a href="{{ site.url }}">{{ site.name|rawSafeDecoded }}</a>{% else %}<span>{{ site.name|rawSafeDecoded }}</span>{% endif %}{% if site.campaignVisits|default(0) > 0 %}<span class="fwcs-allsites__visits-line fwcs-parts"><span>{% if site.allClean|default %}{{ (site.campaignVisits == 1 ? 'FeinwerkCampaignScore_AllSitesCleanLineOne' : 'FeinwerkCampaignScore_AllSitesCleanLine')|translate(site.visits) }}{% elseif site.unclean|default is not same as('') %}<span class="fwcs-allsites__long">{{ (site.campaignVisits == 1 ? 'FeinwerkCampaignScore_AllSitesUncleanLineOne' : 'FeinwerkCampaignScore_AllSitesUncleanLine')|translate(site.unclean, site.visits) }}</span><span class="fwcs-allsites__short">{{ 'FeinwerkCampaignScore_AllSitesUncleanShort'|translate(site.unclean, site.visits) }}</span>{% else %}{{ (site.campaignVisits == 1 ? 'FeinwerkCampaignScore_AllSitesVisitsLineOne' : 'FeinwerkCampaignScore_AllSitesVisitsLine')|translate(site.visits) }}{% endif %} </span>{% if not site.allClean|default or site.findingsCount|default(0) > 0 %}<span>{{ (site.findingsCount|default(0) == 1 ? 'FeinwerkCampaignScore_AllSitesFindingsLineOne' : 'FeinwerkCampaignScore_AllSitesFindingsLine')|translate(site.findings) }}</span>{% endif %}</span>{% endif %}</td>
+        <td class="fwcs-allsites__num" data-sort="{{ site.scoreValue|default }}">{% if site.score %}<span class="fwcs-card__score--{{ site.level }}">{{ site.score }}</span>{% if changed %} <span class="fwcs-allsites__change">{{ fwcsParts.change(site, site.change) }}</span>{% endif %}{% endif %}</td>
+        {% if compare %}<td class="fwcs-allsites__num fwcs-allsites__delta" data-sort="{{ site.changeValue|default('') }}">{% if changed %}{{ fwcsParts.change(site, site.change) }}{% elseif site.score %}<span title="{{ 'FeinwerkCampaignScore_AllSitesNoEarlierScore'|translate }}">-</span>{% endif %}</td>{% endif %}
 
-        <td class="fwcs-allsites__num fwcs-allsites__visits">{{ site.visits }}</td>
-        <td class="fwcs-allsites__num fwcs-allsites__unclean">{{ site.unclean|default }}</td>
-        <td class="fwcs-allsites__num fwcs-allsites__findings">{{ site.findings }}</td>
+        <td class="fwcs-allsites__num fwcs-allsites__visits" data-sort="{{ site.campaignVisits|default(0) }}">{{ site.visits }}</td>
+        <td class="fwcs-allsites__num fwcs-allsites__unclean" data-sort="{{ site.unclean|default is same as('') ? '' : site.uncleanVisits|default(0) }}">{{ site.unclean|default }}</td>
+        <td class="fwcs-allsites__num fwcs-allsites__findings" data-sort="{{ site.findingsCount|default(0) }}">{{ site.findings }}</td>
     </tr>
 {% endmacro %}
 {% import _self as fwcsAllSites %}
@@ -60,14 +63,15 @@
         <table class="fwcs-allsites__table{% if sites|default is empty %} fwcs-allsites__table--none{% endif %}{% if compare|default %} fwcs-allsites__table--compared{% endif %}">
             <thead>
                 <tr>
-                    <th>{{ 'FeinwerkCampaignScore_ColumnWebsite'|translate }}</th>
-                    <th class="fwcs-allsites__num">{{ 'FeinwerkCampaignScore_ScoreMetric'|translate }}</th>
-                    {% if compare|default %}<th class="fwcs-allsites__num fwcs-allsites__delta">{{ 'FeinwerkCampaignScore_ColumnChange'|translate }}</th>{% endif %}
+                    {# a click on a heading sorts by it (javascripts/allsites.js), data-first: in which direction first #}
+                    <th data-first="ascending">{{ fwcsAllSites.heading('FeinwerkCampaignScore_ColumnWebsite'|translate, isSortable|default) }}</th>
+                    <th class="fwcs-allsites__num" data-first="ascending">{{ fwcsAllSites.heading('FeinwerkCampaignScore_ScoreMetric'|translate, isSortable|default) }}</th>
+                    {% if compare|default %}<th class="fwcs-allsites__num fwcs-allsites__delta" data-first="ascending">{{ fwcsAllSites.heading('FeinwerkCampaignScore_ColumnChange'|translate, isSortable|default) }}</th>{% endif %}
 
-                    <th class="fwcs-allsites__num fwcs-allsites__visits">{{ 'FeinwerkCampaignScore_ColumnCampaignVisits'|translate }}</th>
+                    <th class="fwcs-allsites__num fwcs-allsites__visits" data-first="descending">{{ fwcsAllSites.heading('FeinwerkCampaignScore_ColumnCampaignVisits'|translate, isSortable|default) }}</th>
                     {# the order of the websites follows this column: marked as Matomo marks a sorted one #}
-                    <th class="fwcs-allsites__num fwcs-allsites__unclean{% if isSorted|default %} fwcs-allsites__sorted{% endif %}"{% if isSorted|default %} aria-sort="descending"{% endif %}>{{ 'FeinwerkCampaignScore_ColumnUncleanVisits'|translate }}</th>
-                    <th class="fwcs-allsites__num fwcs-allsites__findings">{{ 'FeinwerkCampaignScore_ColumnFindings'|translate }}</th>
+                    <th class="fwcs-allsites__num fwcs-allsites__unclean" data-first="descending"{% if isSorted|default %} aria-sort="descending"{% endif %}>{{ fwcsAllSites.heading('FeinwerkCampaignScore_ColumnUncleanVisits'|translate, isSortable|default) }}</th>
+                    <th class="fwcs-allsites__num fwcs-allsites__findings" data-first="descending">{{ fwcsAllSites.heading('FeinwerkCampaignScore_ColumnFindings'|translate, isSortable|default) }}</th>
                 </tr>
             </thead>
             <tbody>

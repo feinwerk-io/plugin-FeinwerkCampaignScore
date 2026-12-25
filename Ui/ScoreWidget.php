@@ -176,6 +176,8 @@ final class ScoreWidget
                 : $view->reportUrl . ($part['type'] !== '' ? '&findingType=' . $part['type'] : '');
         }
         $view->cause = $cause;
+        // the lines that open below it with the names of what is fixed or gone
+        $view->namesId = 'fwcs-names-' . bin2hex(random_bytes(4));
         // teams that name campaigns by ID and the values marked as correct: computed before the guide
         $view->idHint = $idUi['hint'];
         $view->idQuestion = $idUi['card'];

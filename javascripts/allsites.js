@@ -25,6 +25,52 @@
         $button.attr('aria-expanded', open ? 'false' : 'true').text($button.attr(open ? 'data-show' : 'data-hide') || '');
     });
 
+    // a click on a heading sorts the websites by it: first the ones that need work, the largest numbers or from A to Z
+    // (data-first of the heading), a second click turns it round. Cells without a value stay at the end, equal ones keep
+    // their order; the line that opens the websites without campaign visits stays where it is
+    $(document).on('click', '.fwcs-allsites__sort', function () {
+        var heading = $(this).closest('th')[0];
+        var now = heading.getAttribute('aria-sort');
+        sortBy(heading, now ? (now === 'ascending' ? 'descending' : 'ascending') : (heading.getAttribute('data-first') || 'descending'));
+    });
+
+    function sortBy(heading, order) {
+        var table = $(heading).closest('table')[0];
+        var turn = order === 'ascending' ? 1 : -1;
+        var column = heading.cellIndex;
+
+        function value(row) {
+            var cell = row.cells[column];
+            if (!cell) {
+                return '';
+            }
+            // the website's name without the small line below it, which narrow lists show
+            var name = cell.querySelector('a, span');
+            return cell.hasAttribute('data-sort') ? cell.getAttribute('data-sort') : $.trim(name ? name.textContent : cell.textContent);
+        }
+
+        $(table).find('th[aria-sort]').removeAttr('aria-sort');
+        heading.setAttribute('aria-sort', order);
+        $(table).children('tbody').each(function () {
+            var body = this;
+            var fold = $(body).children('.fwcs-allsites__fold')[0] || null;
+            $(body).children('tr').not('.fwcs-allsites__fold').get().map(function (row, place) {
+                var cell = row.cells[column];
+                var text = value(row);
+                return {row: row, place: place, value: cell && cell.hasAttribute('data-sort') && text !== '' ? parseFloat(text) : text};
+            }).sort(function (a, b) {
+                if (a.value === '' || b.value === '') {
+                    return (a.value === '' ? 1 : 0) - (b.value === '' ? 1 : 0) || a.place - b.place;
+                }
+                var by = typeof a.value === 'number' ? a.value - b.value
+                    : a.value.localeCompare(b.value, document.documentElement.lang || undefined, {numeric: true, sensitivity: 'base'});
+                return by * turn || a.place - b.place;
+            }).forEach(function (entry) {
+                body.insertBefore(entry.row, fold);
+            });
+        });
+    }
+
     // the table on a click (many websites), and the trend per website on a second click (fwcs_compare)
     $(document).on('click', '.fwcs-allsites__load, .fwcs-allsites__compare', function (event) {
         var $button = $(this);
@@ -49,7 +95,13 @@
                 fail();
                 return;
             }
+            // compared with the previous period the websites keep the order chosen before (the table has one more column then)
+            var before = $box.find('th[aria-sort]')[0];
             $box.replaceWith($table);
+            var same = before ? $table.find('th').filter(function () { return this.className === before.className; })[0] : null;
+            if (same && $(same).children('.fwcs-allsites__sort').length > 0) {
+                sortBy(same, before.getAttribute('aria-sort'));
+            }
             // the keyboard focus moves to the new table instead of the start of the page; after a mouse click without
             // Matomo's frame (it marks every focus)
             $table.attr('tabindex', '-1');
