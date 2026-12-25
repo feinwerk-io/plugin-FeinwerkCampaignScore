@@ -1,7 +1,8 @@
 {
     "FeinwerkCampaignScore": {
         "AcceptConfirm": "Mark \"%s\" as correct for this website?",
-        "AcceptConfirmText": "It then counts as clean and is no longer a finding. You can take this back in the Campaign Score report with \"Take back\" or in the website settings under \"Campaign values marked as correct\".",
+        "AcceptConfirmText": "It then counts as clean and is no longer a finding. You can take this back in the Campaign Score report with \"Take back\".",
+        "AcceptConfirmTextSettings": "It then counts as clean and is no longer a finding. You can take this back in the website settings under \"Campaign values marked as correct\".",
         "AcceptChoose": "Which values are correct for this website?",
         "AcceptChooseText": "The values you tick then count as clean and are no longer findings. You can take this back in the Campaign Score report with \"Take back\" or in the website settings under \"Campaign values marked as correct\".",
         "AcceptNoteSpelling": "Another spelling of %s",

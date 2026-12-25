@@ -187,7 +187,7 @@ class FeinwerkCampaignScore extends \Piwik\Plugin
     /** Texts of the scripts (javascripts/accept.js and others). */
     public function getClientSideTranslationKeys(&$translationKeys)
     {
-        foreach (['AcceptRowAction', 'AcceptConfirm', 'AcceptConfirmText', 'AcceptFailed',
+        foreach (['AcceptRowAction', 'TypoAccept', 'AcceptConfirm', 'AcceptConfirmText', 'AcceptConfirmTextSettings', 'AcceptFailed',
             // several values in a row: which of them are correct
             'AcceptChoose', 'AcceptChooseText',
             'AddMediumConfirm', 'AddMediumConfirmAs', 'AddMediumConfirmText', 'AddMediumFailed', 'EmailReportManage', 'EmailReportDone',

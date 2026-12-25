@@ -1,7 +1,8 @@
 {
     "FeinwerkCampaignScore": {
         "AcceptConfirm": "¿Marcar «%s» como correcto para este sitio web?",
-        "AcceptConfirmText": "El valor contará como limpio y ya no se señalará como hallazgo. Puede deshacerlo en el informe Campaign Score con «Deshacer» o en la configuración del sitio web, en «Valores de campaña correctos».",
+        "AcceptConfirmText": "El valor contará como limpio y ya no se señalará como hallazgo. Puede deshacerlo en el informe Campaign Score con «Deshacer».",
+        "AcceptConfirmTextSettings": "El valor contará como limpio y ya no se señalará como hallazgo. Puede deshacerlo en la configuración del sitio web, en «Valores de campaña correctos».",
         "AcceptChoose": "¿Qué valores son correctos para este sitio web?",
         "AcceptChooseText": "Los valores marcados contarán como limpios y ya no se señalarán como hallazgos. Puede deshacerlo en el informe Campaign Score con «Deshacer» o en la configuración del sitio web, en «Valores de campaña correctos».",
         "AcceptNoteSpelling": "Otra escritura de %s",

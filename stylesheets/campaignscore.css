@@ -59,9 +59,9 @@
     min-width: 0;
 }
 
-/* the report page (beside the guide or alone, as for view-only users): one column in the middle of the card, the
-   same at every width and with or without a sparkline; the score with its sparkline in the first row, the text below,
-   both from the column's left edge. The dashboard widget keeps its row */
+/* the report page beside the guide, and alone in a narrow window: one column in the middle of the card, the same at every
+   width and with or without a sparkline; the score with its sparkline in the first row, the text below, both from the
+   column's left edge. Alone in a wide window: two columns (below). The dashboard widget keeps its row */
 .fwcs-card:not(.fwcs-card--widget) .fwcs-card__head {
     flex-direction: column;
     flex-wrap: nowrap;
@@ -106,6 +106,38 @@
     /* the column's width, so text and score row start at the same place */
     flex: none;
     width: 100%;
+}
+
+/* the whole width for the card (view-only users, promotions off, or after the guide's x, when the script takes its place
+   away): the score at the left under the title, what it means and the links at the right, so the findings start higher */
+@media (min-width: 1001px) {
+    .fwcs-card--alone:not(.fwcs-card--empty),
+    .fwcs-split:not(:has(> .fwcs-split__side)) .fwcs-card:not(.fwcs-card--empty) {
+        padding-left: 0;
+        padding-right: 0;
+    }
+
+    .fwcs-card.fwcs-card--alone .fwcs-card__head,
+    .fwcs-split:not(:has(> .fwcs-split__side)) .fwcs-card .fwcs-card__head {
+        display: grid;
+        grid-template-columns: 340px minmax(0, 760px);
+        gap: 0 32px;
+        align-items: start;
+        width: 100%;
+        margin: 0;
+    }
+
+    .fwcs-card--alone .fwcs-card__downloads,
+    .fwcs-card--alone .fwcs-card__email,
+    .fwcs-split:not(:has(> .fwcs-split__side)) .fwcs-card__downloads,
+    .fwcs-split:not(:has(> .fwcs-split__side)) .fwcs-card__email {
+        /* side by side where they fit, else one under the other as in the narrow card */
+        display: inline-flex;
+        flex-flow: row wrap;
+        vertical-align: bottom;
+        gap: 0 24px;
+        margin-right: 24px;
+    }
 }
 
 /* without the guide beside it (view-only users, promotions off): an empty card centred as beside the guide */

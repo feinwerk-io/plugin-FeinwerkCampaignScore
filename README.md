@@ -150,12 +150,12 @@ buttons:
 
 - *Visits log* (Matomo's segmented visitor log) shows the visits with exactly these values, so you find the links that
   produce them.
-- *Mark as correct* (admins of the website): the value counts as clean from now on and is no longer a finding.
-  Matomo asks for confirmation first; in a row with several values you tick the ones that are correct (a possible typo
-  beside other spellings is ticked alone), and the list says why they are there. Where only a possible typo is left to
-  check, the button reads *Not a typo*. These values are listed in the website settings under
-  *Campaign values marked as correct*, where you can remove them and add others (at most 500 per website). Such a value
-  counts as clean in every field.
+- *Mark as correct* (admins of the website): the value counts as clean from now on and is no longer a finding. Matomo
+  asks for confirmation first and, for one value, says what the score of the period is afterwards; in a row with
+  several values you tick the ones that are correct (a possible typo beside other spellings is ticked alone), and the
+  list says why they are there. Where only a possible typo is left to check, the button reads *Not a typo*. These
+  values are listed in the website settings under *Campaign values marked as correct*, where you can remove them and
+  add others (at most 500 per website). Such a value counts as clean in every field.
 - *Add to usual mediums* (admins, for an unusual medium): the medium counts as usual for the website from now on, in its
   clean spelling (Facebook Ads becomes facebook-ads). It is listed in the website settings under *Additional usual
   campaign mediums*.
@@ -164,14 +164,14 @@ buttons:
 
 - *Download correction list (CSV)*: one line per value to fix, with field, problem, visits and suggestion, to work
   through or to pass on to the team. Opens in Excel, Numbers and LibreOffice.
-- *Export as naming convention for Feinwerk Campaigns*: the clean values of the period as a file that Feinwerk
-  Campaigns can take over as a starting convention. It holds only values and their visit counts, nothing about
-  visitors, and is not sent anywhere: you download it and decide what to do with it. For admins it is the first step of
-  the guide to Feinwerk Campaigns beside the score card (see "Tips from Feinwerk"); once that guide is hidden, the
-  export is a link under the score again. In Feinwerk Campaigns, *Suggest a naming convention*
-  (https://app.campaigns.feinwerk.io/convention/suggest, the guide's second step) takes the file: you review its values,
-  and only the ones you select are added; nothing existing is changed or deleted, and the file is deleted after at most
-  30 minutes.
+- *Export as naming convention for Feinwerk Campaigns* (admins of at least one website): the clean values of the
+  period as a file that Feinwerk Campaigns can take over as a starting convention. It holds only values and their
+  visit counts, nothing about visitors, and is not sent anywhere: you download it and decide what to do with it. It is
+  the first step of the guide to Feinwerk Campaigns beside the score card (see "Tips from Feinwerk"); once that guide
+  is hidden, the export is a link under the score again. In Feinwerk Campaigns, *Suggest a naming convention*
+  (https://app.campaigns.feinwerk.io/convention/suggest, the guide's second step) takes the file: you review its
+  values, and only the ones you select are added; nothing existing is changed or deleted, and the file is deleted
+  after at most 30 minutes.
 
 **Dashboard widgets:** under **Dashboard → Add a widget → Acquisition** you find *Campaign Score* (the score, the three
 largest problems with their fix or, while the value still arrives, what to do, and a link to the full report; where nothing
