@@ -18,7 +18,7 @@ use Piwik\DataTable;
  */
 final class AnalysisRegistry
 {
-    /** the table metadata with the key of the analysis a score was made from: Matomo's email reports keep it (Ui/ScoreAlert) */
+    /** the table metadata with the key of the analysis a score or the findings were made from: Matomo's email reports keep it (Ui/ScoreAlert) */
     public const TABLE_METADATA = 'fwcs_analysis';
 
     /** @var array<string, array{data: \Piwik\Plugins\FeinwerkCampaignScore\Check\CampaignData, result: \Piwik\Plugins\FeinwerkCampaignScore\Check\Result, convention: \Piwik\Plugins\FeinwerkCampaignScore\Check\Convention}> */
@@ -53,7 +53,7 @@ final class AnalysisRegistry
     }
 
     /**
-     * The analysis behind the table of a score that getScore made in this request, also after Matomo built a processed
+     * The analysis behind a table that getScore or getFindings made in this request, also after Matomo built a processed
      * report of it; null for another table.
      *
      * @return array{data: mixed, result: mixed, convention: mixed}|null

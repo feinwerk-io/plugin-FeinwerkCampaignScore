@@ -371,7 +371,7 @@
             ? translate('AddMediumConfirmAs', [written, shown])
             : translate('AddMediumConfirm', [shown]);
         withPreview(tr, button, 'addUsualMediums', values, 'AddMediumFailed', function (answer) {
-            var text = withScore(answer, translate('AddMediumConfirmText'));
+            var text = withScore(answer, translate(values.length === 1 ? 'AddMediumConfirmText' : 'AddMediumConfirmTextMany'));
             if (text.length === 1 && needsRespelling(tr)) {
                 // usual then, but still not in the clean spelling: a finding until the links change
                 text.push(translate('AddMediumSpelling', [written, shown]));

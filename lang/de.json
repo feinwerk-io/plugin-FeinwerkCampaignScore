@@ -21,6 +21,7 @@
         "AddMediumConfirm": "„%s“ zu den üblichen Medien dieser Website hinzufügen?",
         "AddMediumConfirmAs": "„%1$s“ als %2$s zu den üblichen Medien dieser Website hinzufügen?",
         "AddMediumConfirmText": "Es gilt dann in allen Kampagnen dieser Website als übliches Medium. Sie können es in den Einstellungen der Website unter „Weitere übliche Kampagnenmedien“ wieder entfernen.",
+        "AddMediumConfirmTextMany": "Diese Medien gelten dann in allen Kampagnen dieser Website als üblich. In den Einstellungen der Website können Sie sie unter „Weitere übliche Kampagnenmedien“ wieder entfernen.",
         "AddMediumSpelling": "Der Campaign Score steigt erst, wenn die Kampagnenlinks %2$s verwenden: Bis dahin bleibt „%1$s“ ein Befund.",
         "AddMediumDoneOne": "%s gilt jetzt als übliches Medium dieser Website.",
         "AddMediumDone": "%s gelten jetzt als übliche Medien dieser Website.",

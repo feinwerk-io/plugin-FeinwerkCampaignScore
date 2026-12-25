@@ -83,7 +83,8 @@ spelling is in use. Where the score changed, a line says what the change comes f
 A lower score: the new findings ("5 new findings -13 · the rest +2"), with a link that shows only these, or, where findings
 from before got worse, those ("2 findings cost more points now -7"). A higher score: what was fixed, what is gone (a campaign that
 ended), what costs less now and what is new, the two largest of them ("3 findings gone +13 · 2 new findings -7 · the rest +4").
-A single finding has its name there: "winter sale → winter-sale fixed +7 · 4711 costs fewer points +11", "new year deals! is new -33". A click on findings that cost
+A single finding has its name there: "winter sale → winter-sale fixed +7 · 4711 costs fewer points +11", "new year deals! is new -33"; a source or medium with its field:
+"crm (Campaign medium) is new -10". A click on findings that cost
 more or fewer points now marks their rows in the table; a click on the number of those that are fixed or gone shows which ones they
 were, the fixed ones with what they became ("winter_sale → winter-sale"). Without the bars per field, the card names the next step: what fixing the top 3 findings brings (a single one with its name, if that is short), with a
 button that leads to them. Where none of the values that cost points in the period shown has arrived in the
@@ -91,7 +92,7 @@ last 7 days, for example in a past month, the card and the dashboard widget say 
 **Campaign Score over time** shows the score as a graph. *Send me the
 Campaign Score every week by email* creates a Matomo email report with the score and the findings; when the score fell
 by 5 points or more, the email opens with that news and marks the new findings. The heading gives the score and, from 5 points on, its
-change, a rise as well: "Campaign Score: 83% (+5)". For a clean website the email says so. "Why it changed" names what made the change
+change, a rise as well: "Campaign Score: 83% (+5)". For a clean website the email says so, also when it contains the findings alone. "Why it changed" names what made the change
 to the previous period, as the score card does: "new year deals! is new -26 · 4711 gone +17". The line "Still to fix" gives the findings
 that cost points and whose value still arrives or may still arrive, for example "2 of 5 that cost points" or "nothing, none
 of the 5 still arrives"; it is missing on a website without campaign visits in the last 7 days.

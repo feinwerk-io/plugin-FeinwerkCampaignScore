@@ -253,7 +253,7 @@ final class ScoreCard
             $names[] = $type === Finding::INCOMPLETE
                 ? ['value' => FindingTexts::field($field, $translate) . ' ' . $translate('FeinwerkCampaignScore_EmptyValue'), 'clean' => '', 'field' => '']
                 // the problem, which can name the field elsewhere, does not stand here
-                : ['value' => $values, 'clean' => (string) ($finding['suggestion'] ?? ''), 'field' => $field !== 'name' ? FindingTexts::field($field, $translate) : ''];
+                : ['value' => $values, 'clean' => (string) ($finding['suggestion'] ?? ''), 'field' => self::otherField($field, $translate)];
         }
         if ($names === [] || $count <= self::NAMES_MAX + 1) {
             return $names;
@@ -287,7 +287,7 @@ final class ScoreCard
      * more points now -3 · the rest +1"). A higher one: the two largest of the findings that are fixed, those that are only gone,
      * those that cost less now and the new ones ("3 findings gone +13 · 2 new findings -7 · the rest +4"). The rest is the
      * change without them, in the same whole points, so the line adds up. A single finding is named ("winter sale →
-     * winter-sale fixed +7 · 4711 costs fewer points +11", "new year deals! is new -33"), without its points where it is the
+     * winter-sale fixed +7 · 4711 costs fewer points +11", "crm (Campaign medium) is new -33"), without its points where it is the
      * whole change: they stand right above. Null without a change or without such findings.
      *
      * @param array<string, mixed> $card variables()
@@ -332,7 +332,12 @@ final class ScoreCard
             $name = $part['count'] === 1 ? self::shortName($part['value']) : '';
             $key = 'FeinwerkCampaignScore_Card' . $part['kind'];
             if ($name !== '') {
-                $text = $translate($key . ($part['kind'] === 'Less' && !$alone ? 'ShortNamed' : 'Named'), $name);
+                // "crm (Campaign medium) is new": the problem, which can name the field elsewhere, does not stand here
+                $field = $part['kind'] === 'Gone' ? (string) ($card['goneNames'][0]['field'] ?? '') : self::otherField($part['field'], $translate);
+                $text = $translate(
+                    $key . ($part['kind'] === 'Less' && !$alone ? 'ShortNamed' : 'Named'),
+                    $name . ($field !== '' ? ' (' . htmlspecialchars($field, ENT_QUOTES, 'UTF-8') . ')' : '')
+                );
             } else {
                 $key .= $counted && $part['kind'] !== 'New' ? 'Short' : '';
                 $text = $part['count'] === 1 ? $translate($key . 'One') : $translate($key, $formatNumber($part['count']));
@@ -364,8 +369,9 @@ final class ScoreCard
      *
      * @param array<string, mixed> $card
      * @param list<array<string, mixed>> $findings
-     * @return list<array{kind: string, count: int, points: float, type: string|null, value: string, last: int}> value: of the last
-     *         one of the kind, for its name where it is the only one; last: the place of the last one among $findings
+     * @return list<array{kind: string, count: int, points: float, type: string|null, value: string, field: string, last: int}> value
+     *         and field: of the last one of the kind, for its name where it is the only one (field: '' for the fixed and gone
+     *         ones, which are not among $findings); last: the place of the last one among $findings
      */
     private static function causes(int $change, array $card, array $findings): array
     {
@@ -373,23 +379,24 @@ final class ScoreCard
             return [];
         }
         $part = static function (string $kind, ?string $type): array {
-            return ['kind' => $kind, 'count' => 0, 'points' => 0.0, 'type' => $type, 'value' => '', 'last' => 0];
+            return ['kind' => $kind, 'count' => 0, 'points' => 0.0, 'type' => $type, 'value' => '', 'field' => '', 'last' => 0];
         };
         $new = $part('New', Finding::FILTER_NEW);
         $worse = $part('Worse', '');
         $less = $part('Less', '');
-        $add = static function (array $to, float $points, string $value, int $place): array {
-            return ['count' => $to['count'] + 1, 'points' => $to['points'] + $points, 'value' => $value, 'last' => $place] + $to;
+        $add = static function (array $to, float $points, array $finding, int $place): array {
+            return ['count' => $to['count'] + 1, 'points' => $to['points'] + $points, 'value' => self::valueOf($finding),
+                'field' => (string) ($finding['field'] ?? ''), 'last' => $place] + $to;
         };
         foreach (array_values($findings) as $place => $finding) {
             $gain = (float) ($finding['score_gain'] ?? 0);
             $more = FindingTexts::changeOf($gain, $finding['previous_score_gain'] ?? null);
             if ((int) ($finding['new'] ?? 0) === 1) {
-                $new = $add($new, -$gain, self::valueOf($finding), $place);
+                $new = $add($new, -$gain, $finding, $place);
             } elseif ($more > 0) {
-                $worse = $add($worse, -$more, self::valueOf($finding), $place);
+                $worse = $add($worse, -$more, $finding, $place);
             } elseif ($more < 0) {
-                $less = $add($less, -$more, self::valueOf($finding), $place);
+                $less = $add($less, -$more, $finding, $place);
             }
         }
         if ($new['count'] === count($findings)) {
@@ -461,6 +468,16 @@ final class ScoreCard
         }
 
         return [$parts, $rest];
+    }
+
+    /**
+     * The field a value belongs to, as people read it; '' for a campaign name, which goes without saying.
+     *
+     * @param callable(string, mixed...): string $translate
+     */
+    private static function otherField(string $field, callable $translate): string
+    {
+        return $field !== '' && $field !== 'name' ? FindingTexts::field($field, $translate) : '';
     }
 
     /** the longest campaign value the card's line names (characters): longer ones would take lines of their own */

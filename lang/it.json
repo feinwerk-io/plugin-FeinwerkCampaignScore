@@ -21,6 +21,7 @@
         "AddMediumConfirm": "Aggiungere «%s» ai mezzi abituali di questo sito web?",
         "AddMediumConfirmAs": "Aggiungere «%1$s» come %2$s ai mezzi abituali di questo sito web?",
         "AddMediumConfirmText": "Sarà poi considerato un mezzo abituale in tutte le campagne di questo sito web. Può rimuoverlo nelle impostazioni del sito web, alla voce «Mezzi abituali aggiuntivi».",
+        "AddMediumConfirmTextMany": "Saranno poi considerati mezzi abituali in tutte le campagne di questo sito web. Può rimuoverli nelle impostazioni del sito web, alla voce «Mezzi abituali aggiuntivi».",
         "AddMediumSpelling": "Il Campaign Score sale solo quando i link delle campagne usano %2$s: fino ad allora «%1$s» resta un'anomalia.",
         "AddMediumDoneOne": "%s è ora considerato un mezzo abituale di questo sito web.",
         "AddMediumDone": "%s sono ora considerati mezzi abituali di questo sito web.",

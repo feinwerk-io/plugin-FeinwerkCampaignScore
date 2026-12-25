@@ -21,6 +21,7 @@
         "AddMediumConfirm": "Add \"%s\" to the usual mediums of this website?",
         "AddMediumConfirmAs": "Add \"%1$s\" as %2$s to the usual mediums of this website?",
         "AddMediumConfirmText": "It then counts as a usual medium in every campaign of this website. You can remove it in the website settings under \"Additional usual campaign mediums\".",
+        "AddMediumConfirmTextMany": "They then count as usual mediums in every campaign of this website. You can remove them in the website settings under \"Additional usual campaign mediums\".",
         "AddMediumSpelling": "The Campaign Score rises only once the campaign links use %2$s: until then \"%1$s\" remains a finding.",
         "AddMediumDoneOne": "%s now counts as a usual medium of this website.",
         "AddMediumDone": "%s now count as usual mediums of this website.",
