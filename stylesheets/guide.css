@@ -110,6 +110,11 @@
     padding-bottom: 24px;
 }
 
+/* without the banner beside it nothing to centre in: the same space below the card as for users who never see one */
+.fwcs-split:not(:has(> .fwcs-split__side)) > .fwcs-split__main > .card-content > .fwcs-card {
+    padding-bottom: 12px;
+}
+
 /* the empty card: the sentence and the hint as one centred block */
 .fwcs-split__main > .card-content > .fwcs-card > .fwcs-card__nodata,
 .fwcs-split__main > .card-content > .fwcs-card > .fwcs-card__target,
@@ -142,9 +147,10 @@
         grid-template-columns: minmax(0, 1fr);
     }
 
-    /* no banner beside the card: it needs no room to be centred in */
+    /* no banner beside the card, also while it still stands below it: the same space as without one, so nothing moves
+       when the script takes its place away */
     .fwcs-split__main > .card-content > .fwcs-card {
-        padding-bottom: 0;
+        padding-bottom: 12px;
     }
 }
 

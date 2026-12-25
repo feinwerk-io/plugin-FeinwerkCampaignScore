@@ -1,8 +1,9 @@
 {
     "FeinwerkCampaignScore": {
         "AcceptConfirm": "¿Marcar «%s» como correcto para este sitio web?",
-        "AcceptConfirmText": "El valor contará como limpio y ya no se señalará como hallazgo. Puede deshacerlo en el informe Campaign Score con «Deshacer».",
-        "AcceptConfirmTextSettings": "El valor contará como limpio y ya no se señalará como hallazgo. Puede deshacerlo en la configuración del sitio web, en «Valores de campaña correctos».",
+        "AcceptConfirmText": "El valor contará como limpio y ya no se señalará como hallazgo.",
+        "AcceptUndoReport": "Puede deshacerlo en el informe Campaign Score con «Deshacer».",
+        "AcceptUndoSettings": "Puede deshacerlo en la configuración del sitio web, en «Valores de campaña correctos».",
         "AcceptChoose": "¿Qué valores son correctos para este sitio web?",
         "AcceptChooseText": "Los valores marcados contarán como limpios y ya no se señalarán como hallazgos. Puede deshacerlo en el informe Campaign Score con «Deshacer» o en la configuración del sitio web, en «Valores de campaña correctos».",
         "AcceptNoteSpelling": "Otra escritura de %s",
@@ -20,6 +21,7 @@
         "AddMediumConfirm": "¿Añadir «%s» a los medios habituales de este sitio web?",
         "AddMediumConfirmAs": "¿Añadir «%1$s» como %2$s a los medios habituales de este sitio web?",
         "AddMediumConfirmText": "Entonces cuenta como medio habitual en todas las campañas de este sitio web. Puede quitarlo en la configuración del sitio web, en «Medios habituales adicionales».",
+        "AddMediumSpelling": "El Campaign Score solo sube cuando los enlaces de campaña usan %2$s: hasta entonces, «%1$s» sigue siendo un hallazgo.",
         "AddMediumFailed": "No se ha podido añadir el medio. Inténtelo de nuevo.",
         "AcceptRowActionTooltip": "Contar a partir de ahora como correcto para este sitio web",
         "AlertDrop": "Campaign Score: -%s puntos",
@@ -422,6 +424,8 @@
         "TypoLastSeen": "vista por última vez el %s",
         "TypoAccept": "No es una errata",
         "TypoAcceptFor": "No es una errata: %s",
+        "TypoConfirm": "¿Está «%s» bien escrito?",
+        "TypoConfirmText": "Con «No es una errata», el valor contará como limpio y ya no se señalará como hallazgo.",
         "PromoConnectorTitle": "Feinwerk Connector",
         "PromoConnectorText": "Plugins for Matomo exclusivos de Feinwerk, gratuitos, freemium y premium:",
         "PromoConnectorLink": "Instalar el Feinwerk Connector desde el Marketplace de Matomo",

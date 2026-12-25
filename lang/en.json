@@ -1,8 +1,9 @@
 {
     "FeinwerkCampaignScore": {
         "AcceptConfirm": "Mark \"%s\" as correct for this website?",
-        "AcceptConfirmText": "It then counts as clean and is no longer a finding. You can take this back in the Campaign Score report with \"Take back\".",
-        "AcceptConfirmTextSettings": "It then counts as clean and is no longer a finding. You can take this back in the website settings under \"Campaign values marked as correct\".",
+        "AcceptConfirmText": "It then counts as clean and is no longer a finding.",
+        "AcceptUndoReport": "You can take this back in the Campaign Score report with \"Take back\".",
+        "AcceptUndoSettings": "You can take this back in the website settings under \"Campaign values marked as correct\".",
         "AcceptChoose": "Which values are correct for this website?",
         "AcceptChooseText": "The values you tick then count as clean and are no longer findings. You can take this back in the Campaign Score report with \"Take back\" or in the website settings under \"Campaign values marked as correct\".",
         "AcceptNoteSpelling": "Another spelling of %s",
@@ -20,6 +21,7 @@
         "AddMediumConfirm": "Add \"%s\" to the usual mediums of this website?",
         "AddMediumConfirmAs": "Add \"%1$s\" as %2$s to the usual mediums of this website?",
         "AddMediumConfirmText": "It then counts as a usual medium in every campaign of this website. You can remove it in the website settings under \"Additional usual campaign mediums\".",
+        "AddMediumSpelling": "The Campaign Score rises only once the campaign links use %2$s: until then \"%1$s\" remains a finding.",
         "AddMediumFailed": "The medium could not be added. Please try again.",
         "AcceptRowActionTooltip": "Count as correct for this website from now on",
         "AlertDrop": "Campaign Score: -%s points",
@@ -422,6 +424,8 @@
         "TypoLastSeen": "last seen %s",
         "TypoAccept": "Not a typo",
         "TypoAcceptFor": "Not a typo: %s",
+        "TypoConfirm": "Is \"%s\" spelled correctly?",
+        "TypoConfirmText": "With \"Not a typo\" it counts as clean and is no longer a finding.",
         "PromoConnectorTitle": "Feinwerk Connector",
         "PromoConnectorText": "Exclusive Plugins for Matomo by Feinwerk, free, freemium and premium:",
         "PromoConnectorLink": "Install the Feinwerk Connector from the Matomo Marketplace",

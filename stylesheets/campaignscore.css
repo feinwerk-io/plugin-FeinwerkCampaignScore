@@ -138,6 +138,21 @@
         gap: 0 24px;
         margin-right: 24px;
     }
+
+    /* the next step: its button beside the sentence, as in the line for campaign names that are IDs; below it where the
+       sentence needs the line */
+    .fwcs-card--alone p.fwcs-idpattern--next,
+    .fwcs-split:not(:has(> .fwcs-split__side)) .fwcs-card p.fwcs-idpattern--next {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px 8px;
+    }
+
+    .fwcs-card.fwcs-card--alone p.fwcs-idpattern--next .fwcs-row-btn,
+    .fwcs-split:not(:has(> .fwcs-split__side)) .fwcs-card p.fwcs-idpattern--next .fwcs-row-btn {
+        margin-top: 0;
+    }
 }
 
 /* without the guide beside it (view-only users, promotions off): an empty card centred as beside the guide */

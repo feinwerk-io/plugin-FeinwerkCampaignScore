@@ -331,6 +331,7 @@ class GetFindings extends Report
                             $usual = self::usualMediums($accept, $separator);
                             // the dialog names and the request sends the spelling that goes into the list
                             $row->setMetadata('usual_medium', $usual);
+                            $row->setMetadata('usual_medium_respell', !$stopped && self::linksNeedRespelling($accept, $separator));
                             $shown = implode(', ', $usual);
                         }
                         // a row the page's offer for IDs covers: its button, and this one value alone with a small
@@ -341,7 +342,7 @@ class GetFindings extends Report
                             $medium ? $mediumTitle : $acceptTitle,
                             Piwik::translate($medium ? 'FeinwerkCampaignScore_AddMediumActionFor' : 'FeinwerkCampaignScore_AcceptRowActionFor', [$shown]),
                             ($medium ? 'fwcs-medium-btn' : 'fwcs-accept-btn') . ($stopped ? ' fwcs-only-btn' : ''),
-                            $medium ? [] : $pageQuery
+                            $pageQuery
                         ), $translate, $stopped);
                         $inlineFix = $plain;
                         if ($covered) {
@@ -499,6 +500,24 @@ class GetFindings extends Report
             $clean = ValueRules::cleanSpelling((string) $value, $separator);
             return $clean !== '' ? $clean : MediumList::form((string) $value);
         }, $values)));
+    }
+
+    /**
+     * Whether an unusual medium, once added in its clean spelling, stays a finding until the campaign links use that
+     * spelling ("Facebook Ads" for facebook-ads). Not for several spellings in one row, of which one can be the clean
+     * one, nor for a value without a clean spelling (other scripts). Pure.
+     *
+     * @param array<mixed> $values the row's values as stored
+     */
+    public static function linksNeedRespelling(array $values, string $separator): bool
+    {
+        if (count($values) !== 1) {
+            return false;
+        }
+        $value = (string) reset($values);
+        $clean = ValueRules::cleanSpelling($value, $separator);
+
+        return $clean !== '' && $clean !== html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
     }
 
     /**

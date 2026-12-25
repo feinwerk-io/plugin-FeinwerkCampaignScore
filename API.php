@@ -518,7 +518,7 @@ class API extends \Piwik\Plugin\API
         try {
             // the score afterwards from the text that would be saved (values as stored and as typed compare alike there)
             $merged = MeasurableSettings::mergeAccepted((string) $settings->accepted->getValue(), $list);
-            $preview = $this->valuesPreview($idSite, $merged, $period, $date, $segment);
+            $preview = $this->scorePreview($idSite, ['accepted' => $merged], $period, $date, $segment);
             $answer = $settings->accept($list, $dryRun);
         } catch (\LengthException $e) {
             // more accepted values than a website can keep: the translated limit
@@ -530,21 +530,22 @@ class API extends \Piwik\Plugin\API
     }
 
     /**
-     * The score of one period now and with the given text of values marked as correct, from the same report data
-     * (acceptValues, removeAcceptedValues). Nulls without a period and date, for several periods, or without a score.
+     * The score of one period now and with other settings of the website, from the same report data (acceptValues,
+     * removeAcceptedValues, addUsualMediums). Nulls without a period and date, for several periods, or without a score.
      *
+     * @param array<string, mixed> $siteOverride the settings that would be saved, as ConventionFactory::forSite takes them
      * @param mixed $period
      * @param mixed $date
      * @param mixed $segment
      * @return array{score: float|null, score_after: float|null}
      */
-    private function valuesPreview(int $idSite, string $acceptedText, $period, $date, $segment): array
+    private function scorePreview(int $idSite, array $siteOverride, $period, $date, $segment): array
     {
         $entry = $this->previewEntry($idSite, $period, $date, $segment);
 
         return $entry === null
             ? ['score' => null, 'score_after' => null]
-            : IdPatternPreview::compare($entry['result'], $entry['data'], ConventionFactory::forSite($idSite, ['accepted' => $acceptedText]));
+            : IdPatternPreview::compare($entry['result'], $entry['data'], ConventionFactory::forSite($idSite, $siteOverride));
     }
 
     /**
@@ -585,7 +586,7 @@ class API extends \Piwik\Plugin\API
 
         $settings = new MeasurableSettings($idSite);
         [$remaining] = MeasurableSettings::withoutAccepted((string) $settings->accepted->getValue(), $list);
-        $preview = $this->valuesPreview($idSite, $remaining, $period, $date, $segment);
+        $preview = $this->scorePreview($idSite, ['accepted' => $remaining], $period, $date, $segment);
         $answer = $settings->removeAccepted($list, $dryRun);
         $this->resetAnalyses();
 
@@ -606,11 +607,18 @@ class API extends \Piwik\Plugin\API
      *                                the website's separator)
      * @param int|bool|string $dryRun 1 or true: only report what would change, save nothing; 0 or false: save; default 0.
      *                              Any other value answers with HTTP 400
-     * @return array{additional_mediums: int, added: list<string>, already: list<string>, dry_run: bool}
-     *         additional_mediums: the number of the website's additional mediums afterwards; added: the mediums that are
-     *         new; already: mediums that were usual before (in the list in force); dry_run: whether nothing was saved
+     * @param string|false $period for the preview of the score: day, week, month, year or range, as in getScore; default
+     *                             false (no preview). Any other value answers with HTTP 400
+     * @param string|false $date for the preview: the date of the period, as in getScore; default false (no preview). A
+     *                           date Matomo cannot read answers with HTTP 400
+     * @param string|false $segment for the preview: a Matomo segment definition (URL-encoded); default false (all visits)
+     * @return array{additional_mediums: int, added: list<string>, already: list<string>, dry_run: bool, score: float|null,
+     *         score_after: float|null} additional_mediums: the number of the website's additional mediums afterwards;
+     *         added: the mediums that are new; already: mediums that were usual before (in the list in force); dry_run:
+     *         whether nothing was saved; score: the Campaign Score of the period now (0 to 100), score_after: with these
+     *         mediums as usual ones; both null without a period and date, for several periods, or without a score
      */
-    public function addUsualMediums($idSite, $values, $dryRun = 0)
+    public function addUsualMediums($idSite, $values, $dryRun = 0, $period = false, $date = false, $segment = false)
     {
         $idSite = $this->oneSite($idSite);
         Piwik::checkUserHasAdminAccess($idSite);
@@ -624,18 +632,21 @@ class API extends \Piwik\Plugin\API
         $dryRun = self::dryRun($dryRun);
         $convention = ConventionFactory::forSite($idSite);
 
-        $this->resetAnalyses();
-        try {
-            $list = self::cleanMediums($list, $convention->separator);
-            return (new MeasurableSettings($idSite))->addMediums(
-                $list,
-                // what counts already: the list in force and, with the default list, its kinds ("paid_social")
-                array_merge($convention->mediums->values(), array_values(array_filter($list, [$convention->mediums, 'isUsual']))),
-                $dryRun
-            ) + ['dry_run' => $dryRun];
-        } catch (\LengthException $e) {
-            throw new BadRequestException($e->getMessage());
+        $settings = new MeasurableSettings($idSite);
+        $list = self::cleanMediums($list, $convention->separator);
+        // what counts already: the list in force and, with the default list, its kinds ("paid_social")
+        $inForce = array_merge($convention->mediums->values(), array_values(array_filter($list, [$convention->mediums, 'isUsual'])));
+        // the score afterwards from the list that would be saved
+        [$mediums] = MeasurableSettings::withMediums((string) $settings->extraMediums->getValue(), $inForce, $list);
+        // a full list is refused before any report is read
+        if (count(MediumList::parse($mediums)) > MeasurableSettings::MAX_EXTRA_MEDIUMS) {
+            throw new BadRequestException(Piwik::translate('FeinwerkCampaignScore_ErrorTooManyMediums', [MeasurableSettings::MAX_EXTRA_MEDIUMS]));
         }
+        $preview = $this->scorePreview($idSite, ['extraMediums' => $mediums], $period, $date, $segment);
+        $answer = $settings->addMediums($list, $inForce, $dryRun);
+        $this->resetAnalyses();
+
+        return $answer + ['dry_run' => $dryRun] + $preview;
     }
 
     /**
