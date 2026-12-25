@@ -83,7 +83,7 @@ final class ScoreWidget
         $formatter = NumberFormatter::getInstance();
         $embedded = FeedbackBar::isEmbedded(Piwik::getModule(), Common::getRequestVar('disableLink', 0, 'int'));
         $card = ScoreCard::variables(
-            $scoreRow ? $scoreRow->getColumns() : [],
+            $scoreRow ? $scoreRow->getColumns() + (array) $scoreRow->getMetadata() : [],
             $listed,
             PluginManager::getInstance()->isPluginActivated(CampaignReader::MCR),
             static function (string $key, ...$args): string {

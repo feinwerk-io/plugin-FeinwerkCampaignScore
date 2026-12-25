@@ -23,6 +23,11 @@ final class Result
      * @param int|null $fixedFindings findings of the previous period that are fixed now (the clean spelling is in use,
      *        or a missing value is filled); null without a previous period to compare with
      * @param float|null $fixedPoints the score points (not rounded) these cost in the previous period; null as above
+     * @param string|null $fixedValue the value of the fixed finding where it is one with one value to fix, else null
+     * @param int|null $goneFindings the other findings of the previous period that cost points and whose values have no
+     *        visits any more (a campaign that ended), without fields with "Others"; null as above
+     * @param float|null $gonePoints the score points (not rounded) these cost in the previous period; null as above
+     * @param string|null $goneValue as $fixedValue, for these
      */
     public function __construct(
         public readonly ?float $score,
@@ -35,7 +40,11 @@ final class Result
         public readonly ?float $previousScore = null,
         public readonly array $fieldShares = [],
         public readonly ?int $fixedFindings = null,
-        public readonly ?float $fixedPoints = null
+        public readonly ?float $fixedPoints = null,
+        public readonly ?string $fixedValue = null,
+        public readonly ?int $goneFindings = null,
+        public readonly ?float $gonePoints = null,
+        public readonly ?string $goneValue = null
     ) {
     }
 }

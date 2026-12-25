@@ -66,10 +66,10 @@
 /*
  * A findings table narrower than 600 px on a wide screen (a dashboard widget) gets the phone layout too: the class
  * fwcs-findings--narrow from the table's own width (stylesheets/campaignscore.css). The same for All websites: with less
- * than 500 px of room for its table (a dashboard column, a phone) the class fwcs-allsites--narrow makes it a list of two
- * lines, with the campaign visits and the findings under the website's name and the change under the score, with less than
- * 190 px (four columns at 1024 px) beside the findings (fwcs-allsites--tight); up to 570 px the names get more of the
- * room in the compared table (fwcs-allsites--snug). Narrower than 240 px (four columns at 1024 px) the score widget
+ * than 600 px of room for its table (a dashboard column, a phone) the class fwcs-allsites--narrow makes it a list of two
+ * lines, with the visits and the findings under the website's name and the change under the score, with less than
+ * 190 px (four columns at 1024 px) beside the findings (fwcs-allsites--tight); up to 760 px the names get more of the
+ * room in the table (fwcs-allsites--snug). Narrower than 240 px (four columns at 1024 px) the score widget
  * shows its largest finding only (fwcs-card--narrow) and the findings table saves room so the points stay in view
  * (fwcs-findings--tight; what a finding cost before wraps from 300 px down, fwcs-findings--small). Container queries would do this in CSS, but Matomo 5's LESS compiler stops at them.
  */
@@ -77,8 +77,8 @@
     'use strict';
 
     var NARROW = 600;
-    var NARROW_SITES = 500;
-    var SNUG_SITES = 570;
+    var NARROW_SITES = 600;
+    var SNUG_SITES = 760;
     var TIGHT_SITES = 190;
     var SMALL = 300;
     var TIGHT = 240;
@@ -222,12 +222,25 @@
     var WAIT_TRIES = 150;
     var CLICK_KEY = 'fwcs:shownew';
     var CLICK_MS = 60000;
+    // Matomo's own numbers of rows for a table
+    var ROWS = [10, 25, 50, 100];
 
-    // the first rows of a findings table (subtable rows do not count), marked for FLASH_MS
-    function mark(findings, count) {
-        var rows = Array.prototype.filter.call(findings.querySelectorAll('tbody tr'), function (tr) {
-            return !tr.classList.contains('subDataTableContainer');
-        }).slice(0, count);
+    // the rows of a findings table the button or link is about, marked for FLASH_MS: the first ones (data-rows; subtable rows
+    // do not count), or those that cost more or less than in the previous period (data-fwcs-rows, the row's class). Where
+    // the first of them lies below the window's edge, it comes into view instead of the table's heading
+    function mark(findings, button) {
+        var changed = button.getAttribute('data-fwcs-rows');
+        var rows = changed === 'more' || changed === 'less'
+            ? Array.prototype.slice.call(findings.querySelectorAll('tbody tr.fwcs-row--' + changed))
+            : Array.prototype.filter.call(findings.querySelectorAll('tbody tr'), function (tr) {
+                return !tr.classList.contains('subDataTableContainer');
+            }).slice(0, parseInt(button.getAttribute('data-rows') || '0', 10));
+        if (changed && rows.length) {
+            var card = findings.closest('.card') || findings.closest('.widget') || findings;
+            if (rows[0].getBoundingClientRect().bottom - card.getBoundingClientRect().top > window.innerHeight) {
+                rows[0].scrollIntoView({ behavior: isCalm() ? 'auto' : 'smooth', block: 'center' });
+            }
+        }
         rows.forEach(function (tr) {
             tr.classList.remove('fwcs-flash');
             void tr.offsetWidth;
@@ -238,6 +251,25 @@
                 tr.classList.remove('fwcs-flash');
             });
         }, FLASH_MS);
+    }
+
+    // how many rows the table has to show for all rows the link names (data-fwcs-last: the place of the last of them, from 0,
+    // by points), 100 at most; 0: it shows enough
+    function rowsMissing(button, param) {
+        var shown = parseInt(param.filter_limit || '0', 10);
+        var last = parseInt(button.getAttribute('data-fwcs-last') || '0', 10);
+        if (!button.getAttribute('data-fwcs-rows') || !(shown > 0) || !(last >= shown)) {
+            return 0;
+        }
+        var needed = ROWS.filter(function (rows) {
+            return rows > last;
+        })[0] || ROWS[ROWS.length - 1];
+
+        return needed > shown ? needed : 0;
+    }
+
+    function isCalm() {
+        return !!window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     }
 
     // the findings table once Matomo has set it up, as long as the button is on the page; opened: the button was a link to the
@@ -308,7 +340,8 @@
     function remember(link) {
         try {
             if (REPORT_PAGE.test(link.hash || '')) {
-                window.sessionStorage.setItem(CLICK_KEY, (link.getAttribute('data-fwcs-type') || '') + '|' + Date.now());
+                window.sessionStorage.setItem(CLICK_KEY, [link.getAttribute('data-fwcs-type') || '', Date.now(),
+                    link.getAttribute('data-fwcs-rows') || '', link.getAttribute('data-fwcs-last') || ''].join('|'));
             }
         } catch (e) {
             // no storage (private mode, blocked): the page simply starts at the top
@@ -323,9 +356,11 @@
         } catch (e) {
             return;
         }
-        if (clicked.length === 2 && Math.abs(Date.now() - parseInt(clicked[1], 10)) < CLICK_MS) {
+        if (clicked.length === 4 && Math.abs(Date.now() - parseInt(clicked[1], 10)) < CLICK_MS) {
             var link = document.createElement('a');
             link.setAttribute('data-fwcs-type', clicked[0]);
+            link.setAttribute('data-fwcs-rows', clicked[2]);
+            link.setAttribute('data-fwcs-last', clicked[3]);
             whenLoaded(link, WAIT_TRIES, true);
         }
     })();
@@ -348,13 +383,12 @@
     }
 
     function show(button, findings) {
-        var calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         // the report's card with its heading in view, the focus on the heading (it reads the report's name); without a
         // card or heading the table itself, named for screen readers
         var card = findings.closest('.card') || findings.closest('.widget') || findings;
         var heading = card !== findings ? card.querySelector('.card-title, h2, .widgetName') : null;
         var target = heading || findings;
-        card.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
+        card.scrollIntoView({ behavior: isCalm() ? 'auto' : 'smooth', block: 'start' });
         if (!target.hasAttribute('tabindex')) {
             target.setAttribute('tabindex', '-1');
         }
@@ -369,8 +403,8 @@
         }
         target.focus({ preventScroll: true });
         // the rows the sentence counts, marked for a moment. Sorted otherwise
-        // or on another page, the table is shown by points from its first row first; with a filter chip
-        // pressed the counted rows are not all there: nothing is marked rather than other rows
+        // or on another page, or with fewer rows than that takes, the table is shown by points from its first row first; with
+        // a filter chip pressed the counted rows are not all there: nothing is marked rather than other rows
         var dataTable = window.jQuery ? window.jQuery(findings).data('uiControlObject') : null;
         var param = dataTable && dataTable.param ? dataTable.param : {};
         // a filter chip or a search narrows the rows: the reload shows all findings again, or those the link is about
@@ -382,9 +416,10 @@
             && (!param.filter_sort_column || param.filter_sort_column === 'score_gain')
             && (!param.filter_sort_order || param.filter_sort_order === 'desc')
             && !(parseInt(param.filter_offset || '0', 10) > 0);
-        if (shows && byPoints) {
+        var missing = rowsMissing(button, param);
+        if (shows && byPoints && !missing) {
             focusChip(findings);
-            mark(findings, count);
+            mark(findings, button);
         } else if (shows && dataTable && typeof dataTable.reloadAjaxDataTable === 'function'
             && !findings.hasAttribute('data-fwcs-reloading')
         ) {
@@ -399,6 +434,7 @@
                 filter_sort_column: dataTable.param.filter_sort_column,
                 filter_sort_order: dataTable.param.filter_sort_order,
                 filter_offset: dataTable.param.filter_offset,
+                filter_limit: dataTable.param.filter_limit,
                 findingType: dataTable.param.findingType,
                 filter_pattern: dataTable.param.filter_pattern,
                 filter_pattern_recursive: dataTable.param.filter_pattern_recursive
@@ -408,6 +444,9 @@
             dataTable.param.filter_sort_column = 'score_gain';
             dataTable.param.filter_sort_order = 'desc';
             dataTable.param.filter_offset = 0;
+            if (missing) {
+                dataTable.param.filter_limit = missing;
+            }
             // Matomo leaves empty parameters out of the request: '' for all findings, without a search
             dataTable.param.findingType = type;
             dataTable.param.filter_pattern = '';
@@ -418,7 +457,7 @@
                 var reloaded = holder ? holder.querySelector('.fwcs-findings') : null;
                 if (reloaded) {
                     focusChip(reloaded);
-                    mark(reloaded, count);
+                    mark(reloaded, button);
                 }
             });
             Object.keys(keep).forEach(function (key) {
