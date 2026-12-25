@@ -1,8 +1,9 @@
 {
     "FeinwerkCampaignScore": {
         "AcceptConfirm": "„%s“ für diese Website als korrekt markieren?",
-        "AcceptConfirmText": "Der Wert gilt dann als sauber und ist kein Befund mehr. Rückgängig machen Sie das im Bericht Campaign Score mit „Zurücknehmen“.",
-        "AcceptConfirmTextSettings": "Der Wert gilt dann als sauber und ist kein Befund mehr. Rückgängig machen Sie das in den Einstellungen der Website unter „Als korrekt markierte Kampagnenwerte“.",
+        "AcceptConfirmText": "Der Wert gilt dann als sauber und ist kein Befund mehr.",
+        "AcceptUndoReport": "Rückgängig machen Sie das im Bericht Campaign Score mit „Zurücknehmen“.",
+        "AcceptUndoSettings": "Rückgängig machen Sie das in den Einstellungen der Website unter „Als korrekt markierte Kampagnenwerte“.",
         "AcceptChoose": "Welche Werte sind für diese Website korrekt?",
         "AcceptChooseText": "Die angekreuzten Werte gelten dann als sauber und sind keine Befunde mehr. Sie können das im Bericht Campaign Score mit „Zurücknehmen“ oder in den Einstellungen der Website unter „Als korrekt markierte Kampagnenwerte“ rückgängig machen.",
         "AcceptNoteSpelling": "Andere Schreibweise von %s",
@@ -20,6 +21,7 @@
         "AddMediumConfirm": "„%s“ zu den üblichen Medien dieser Website hinzufügen?",
         "AddMediumConfirmAs": "„%1$s“ als %2$s zu den üblichen Medien dieser Website hinzufügen?",
         "AddMediumConfirmText": "Es gilt dann in allen Kampagnen dieser Website als übliches Medium. Sie können es in den Einstellungen der Website unter „Weitere übliche Kampagnenmedien“ wieder entfernen.",
+        "AddMediumSpelling": "Der Campaign Score steigt erst, wenn die Kampagnenlinks %2$s verwenden: Bis dahin bleibt „%1$s“ ein Befund.",
         "AddMediumFailed": "Das Medium konnte nicht hinzugefügt werden. Bitte versuchen Sie es erneut.",
         "AcceptRowActionTooltip": "Für diese Website künftig als korrekt zählen",
         "AlertDrop": "Campaign Score: -%s Punkte",
@@ -422,6 +424,8 @@
         "TypoLastSeen": "zuletzt am %s",
         "TypoAccept": "Kein Tippfehler",
         "TypoAcceptFor": "Kein Tippfehler: %s",
+        "TypoConfirm": "Ist „%s“ richtig geschrieben?",
+        "TypoConfirmText": "Mit „Kein Tippfehler“ gilt der Wert als sauber und ist kein Befund mehr.",
         "PromoConnectorTitle": "Feinwerk Connector",
         "PromoConnectorText": "Exklusive Plugins for Matomo von Feinwerk, kostenlos, Freemium und Premium:",
         "PromoConnectorLink": "Feinwerk Connector im Matomo Marketplace installieren",

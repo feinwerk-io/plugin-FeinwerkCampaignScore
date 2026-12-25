@@ -339,7 +339,8 @@ switch the aliases off.
   the website only. With `period`, `date` and optional `segment` it also reports `score` and `score_after`.
 - `FeinwerkCampaignScore.addUsualMediums` and `removeUsualMediums`: add mediums to a website's usual mediums or take
   them back (`idSite`, `values`; stored in the clean spelling, Facebook Ads becomes facebook-ads); admins of the website
-  only.
+  only. `addUsualMediums` with `period`, `date` and optional `segment` also reports `score` and `score_after` of that
+  period.
 - `FeinwerkCampaignScore.useIdPattern`: sets the website's pattern for campaign names to `^[0-9]+$`, for teams that
   name every campaign by ID (`idSite`; with `dryRun=1`, `period`, `date` and optional `segment` it only reports
   `score`, `score_with_id_pattern` (0 to 100), `id_names`, how many campaign names the pattern makes clean, and
@@ -382,7 +383,7 @@ website afterwards (`accepted`) and the values that changed: `added` and `alread
 `not_found` (not accepted), and with a period `score` and `score_after` (0 to 100). Examples for the request body:
 
     module=API&method=FeinwerkCampaignScore.removeAcceptedValues&idSite=1&values=e-mail
-    module=API&method=FeinwerkCampaignScore.addUsualMediums&idSite=1&values=Facebook Ads&dryRun=1
+    module=API&method=FeinwerkCampaignScore.addUsualMediums&idSite=1&values=Facebook Ads&dryRun=1&period=month&date=yesterday
     module=API&method=FeinwerkCampaignScore.removeUsualMediums&idSite=1&values=facebook-ads
     module=API&method=FeinwerkCampaignScore.useIdPattern&idSite=1&dryRun=1&period=month&date=yesterday
     module=API&method=FeinwerkCampaignScore.removeNamePattern&idSite=1&dryRun=1&period=month&date=yesterday

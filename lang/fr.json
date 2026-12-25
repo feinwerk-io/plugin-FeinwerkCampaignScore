@@ -1,8 +1,9 @@
 {
     "FeinwerkCampaignScore": {
         "AcceptConfirm": "Marquer « %s » comme correct pour ce site web ?",
-        "AcceptConfirmText": "La valeur est alors considérée comme propre et n'est plus signalée. Vous pouvez retirer ce marquage dans le rapport Campaign Score avec « Retirer le marquage ».",
-        "AcceptConfirmTextSettings": "La valeur est alors considérée comme propre et n'est plus signalée. Vous pouvez retirer ce marquage dans les paramètres du site web, sous « Valeurs de campagne correctes ».",
+        "AcceptConfirmText": "La valeur est alors considérée comme propre et n'est plus signalée.",
+        "AcceptUndoReport": "Vous pouvez retirer ce marquage dans le rapport Campaign Score avec « Retirer le marquage ».",
+        "AcceptUndoSettings": "Vous pouvez retirer ce marquage dans les paramètres du site web, sous « Valeurs de campagne correctes ».",
         "AcceptChoose": "Quelles valeurs sont correctes pour ce site web ?",
         "AcceptChooseText": "Les valeurs cochées sont alors considérées comme propres et ne sont plus signalées. Vous pouvez retirer ce marquage dans le rapport Campaign Score avec « Retirer le marquage » ou dans les paramètres du site web, sous « Valeurs de campagne correctes ».",
         "AcceptNoteSpelling": "Autre écriture de %s",
@@ -20,6 +21,7 @@
         "AddMediumConfirm": "Ajouter « %s » aux supports habituels de ce site web ?",
         "AddMediumConfirmAs": "Ajouter « %1$s » comme %2$s aux supports habituels de ce site web ?",
         "AddMediumConfirmText": "Il est alors considéré comme habituel dans toutes les campagnes de ce site web. Vous pouvez le retirer dans les paramètres du site web, sous « Supports habituels en plus ».",
+        "AddMediumSpelling": "Le Campaign Score n'augmente que lorsque les liens de campagne utilisent %2$s : d'ici là, « %1$s » reste signalé.",
         "AddMediumFailed": "Le support n'a pas pu être ajouté. Veuillez réessayer.",
         "AcceptRowActionTooltip": "Considérer désormais comme correct pour ce site web",
         "AlertDrop": "Campaign Score : -%s points",
@@ -422,6 +424,8 @@
         "TypoLastSeen": "vue pour la dernière fois le %s",
         "TypoAccept": "Pas une faute de frappe",
         "TypoAcceptFor": "Pas une faute de frappe : %s",
+        "TypoConfirm": "L'orthographe de « %s » est-elle correcte ?",
+        "TypoConfirmText": "Avec « Pas une faute de frappe », la valeur est considérée comme propre et n'est plus signalée.",
         "PromoConnectorTitle": "Feinwerk Connector",
         "PromoConnectorText": "Des Plugins for Matomo exclusifs de Feinwerk, gratuits, freemium et premium :",
         "PromoConnectorLink": "Installer le Feinwerk Connector depuis le Marketplace de Matomo",

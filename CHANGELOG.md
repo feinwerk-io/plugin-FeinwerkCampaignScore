@@ -1,5 +1,13 @@
 # Changelog
 
+## 5.59.0
+
+- "Add to usual mediums": the confirmation says what it does to the score: "Campaign Score of this period afterwards: 74% (now 67%)." Where the campaign links write the medium in another spelling, it says that the score rises only once they use the clean one.
+- "Not a typo": the confirmation asks whether the value is spelled correctly, so its button answers the question.
+- After marking a single value as correct, the keyboard focus stands on "Take back", as after marking several at once.
+- Score card over the whole width: "Go to the finding" stands beside its sentence, and the space below the card is the same for all users.
+- API: `addUsualMediums` takes `period`, `date` and `segment` and then reports `score` and `score_after` of that period.
+
 ## 5.58.0
 
 - Report page: where the score card has the whole width (users with view access, or after hiding the guide to Feinwerk Campaigns), the score stands at the left and what it means at the right, so the findings start higher.

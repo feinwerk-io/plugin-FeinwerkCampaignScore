@@ -291,39 +291,52 @@
         // what they do (a dialog keeps the labels of its class)
         var ask = function (text) {
             dialog(typo ? 'fwcs-accept-typo-confirm' : 'fwcs-accept-confirm',
-                choose ? translate('AcceptChoose') : translate('AcceptConfirm', [ticked().map(decode).join(', ')]),
+                choose ? translate('AcceptChoose') : translate(typo ? 'TypoConfirm' : 'AcceptConfirm', [ticked().map(decode).join(', ')]),
                 [['yes', translate(typo ? 'TypoAccept' : 'AcceptRowAction')], ['no', translateCore('General_Cancel')]], {
                     yes: function () {
                         send('acceptValues', ticked(), 'AcceptFailed');
                     }
                 }, text, choose ? choices : null);
         };
+        // what the click does and the way back, in one paragraph. "Take back" in the report takes back all values marked
+        // as correct: the way back for this one only while it is the only one, else the website settings
+        var consequence = function (only) {
+            return translate(typo ? 'TypoConfirmText' : 'AcceptConfirmText') + ' ' + translate(only ? 'AcceptUndoReport' : 'AcceptUndoSettings');
+        };
         if (choices.length > 1) {
-            ask(translate(choose ? 'AcceptChooseText' : 'AcceptConfirmTextSettings'));
+            ask(choose ? translate('AcceptChooseText') : consequence(false));
             return;
         }
+        withPreview(tr, button, 'acceptValues', ticked(), 'AcceptFailed', function (answer) {
+            ask(withScore(answer, consequence(answer !== null && answer.accepted === 1)));
+        });
+    }
+
+    // a question that names the score the click reaches: the dry run for the period on screen first (the button is busy
+    // meanwhile), then ask(answer); ask(null) without an answer (a proxy's time limit): the click works all the same
+    function withPreview(tr, button, method, values, failedKey, ask) {
         var ready = waiting(button);
         openerRow = tr;
-        post('acceptValues', ticked(), dryRunOf(button)).then(function (answer) {
+        post(method, values, dryRunOf(button)).then(function (answer) {
             ready();
             if (!answer || answer.result === 'error') {
-                showError(answer && answer.message ? decode(answer.message) : '', 'AcceptFailed');
+                showError(answer && answer.message ? decode(answer.message) : '', failedKey);
                 return;
             }
-            // "Take back" in the report takes back all values marked as correct: the way back for this one only while it
-            // is the only one, else the website settings
-            var text = [translate(answer.accepted === 1 ? 'AcceptConfirmText' : 'AcceptConfirmTextSettings')];
-            // no sentence where the score stays, such as for a possible typo or a keyword
-            var score = Math.round(answer.score) !== Math.round(answer.score_after) ? scoreSentence(answer.score, answer.score_after, '') : null;
-            if (score) {
-                text.unshift(score);
-            }
-            ask(text);
+            ask(answer);
         }, function () {
-            // no answer (a proxy's time limit): the question without the score, the value can be marked all the same
             ready();
-            ask(translate('AcceptConfirmTextSettings'));
+            ask(null);
         });
+    }
+
+    // the text of a question with the score sentence above it; none where the score stays in whole percent, such as for a
+    // possible typo or a keyword
+    function withScore(answer, text) {
+        var score = answer && Math.round(answer.score) !== Math.round(answer.score_after)
+            ? scoreSentence(answer.score, answer.score_after, '')
+            : null;
+        return score ? [score, text] : [text];
     }
 
     // an unusual medium that is right for this website: into its additional usual mediums (API addUsualMediums)
@@ -336,26 +349,40 @@
         }
     }
 
-    function mediumRow(tr) {
+    // whether the added medium stays a finding until the campaign links use its clean spelling
+    function needsRespelling(tr) {
+        try {
+            return JSON.parse($(tr).attr('data-row-metadata') || '{}').usual_medium_respell === true;
+        } catch (e) {
+            return false;
+        }
+    }
+
+    function mediumRow(tr, button) {
         // the clean spelling that goes into the list (Reports/GetFindings.php, metadata usual_medium)
         var values = usualMediumOfRow(tr);
         if (!values.length || busy) {
             return;
         }
-        openerRow = tr;
-        opener = openerRow && document.activeElement && openerRow.contains(document.activeElement) ? document.activeElement : null;
         var shown = values.map(decode).join(', ');
         // the row's spelling and the one that goes into the list, when they differ
         var written = valuesOfRow(tr).map(decode).join(', ');
         var question = written && written !== shown
             ? translate('AddMediumConfirmAs', [written, shown])
             : translate('AddMediumConfirm', [shown]);
-        dialog('fwcs-medium-confirm', question,
-            [['yes', translate('AddMediumAction')], ['no', translateCore('General_Cancel')]], {
-                yes: function () {
-                    send('addUsualMediums', values, 'AddMediumFailed');
-                }
-            }, translate('AddMediumConfirmText'));
+        withPreview(tr, button, 'addUsualMediums', values, 'AddMediumFailed', function (answer) {
+            var text = withScore(answer, translate('AddMediumConfirmText'));
+            if (text.length === 1 && needsRespelling(tr)) {
+                // usual then, but still not in the clean spelling: a finding until the links change
+                text.push(translate('AddMediumSpelling', [written, shown]));
+            }
+            dialog('fwcs-medium-confirm', question,
+                [['yes', translate('AddMediumAction')], ['no', translateCore('General_Cancel')]], {
+                    yes: function () {
+                        send('addUsualMediums', values, 'AddMediumFailed');
+                    }
+                }, text);
+        });
     }
 
     // the buttons in the rows (Reports/GetFindings.php).
@@ -399,7 +426,7 @@
         event.preventDefault();
         event.stopPropagation();
         if (button.classList.contains('fwcs-medium-btn')) {
-            mediumRow(tr);
+            mediumRow(tr, button);
         } else {
             acceptRow(tr, button);
         }
@@ -751,9 +778,11 @@
         if (element.closest('.fwcs-findings .fwcs-idpattern')) {
             return 'header';
         }
-        // a row's copy of the offer: its way back stands where the line's would, in the score card or above the findings
+        // a row's button that marks its value as correct, and a row's copy of the offer: the way back stands where the
+        // line's would, in the score card or above the findings
         if (element.closest('.fwcs-findings tr') && element.classList
-            && (element.classList.contains('fwcs-accept-all-btn') || element.classList.contains('fwcs-idpattern-btn'))) {
+            && (element.classList.contains('fwcs-accept-btn') || element.classList.contains('fwcs-accept-all-btn')
+                || element.classList.contains('fwcs-idpattern-btn'))) {
             return 'header';
         }
         return null;
