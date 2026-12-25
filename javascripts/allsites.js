@@ -34,6 +34,14 @@
         sortBy(heading, now ? (now === 'ascending' ? 'descending' : 'ascending') : (heading.getAttribute('data-first') || 'descending'));
     });
 
+    // the same choice above the list of a narrow box, which has no headings
+    $(document).on('change', '.fwcs-allsites__sortby select', function () {
+        var heading = $(this).closest('.fwcs-allsites').find('.fwcs-allsites__table th')[this.selectedIndex];
+        if (heading) {
+            sortBy(heading, heading.getAttribute('data-first') || 'descending');
+        }
+    });
+
     function sortBy(heading, order) {
         var table = $(heading).closest('table')[0];
         var turn = order === 'ascending' ? 1 : -1;
@@ -51,6 +59,11 @@
 
         $(table).find('th[aria-sort]').removeAttr('aria-sort');
         heading.setAttribute('aria-sort', order);
+        var choice = $(heading).closest('.fwcs-allsites').find('.fwcs-allsites__sortby select')[0];
+        if (choice) {
+            choice.selectedIndex = column;
+            $(choice).siblings('.fwcs-allsites__chosen').text(choice.options[column] ? choice.options[column].text : '');
+        }
         $(table).children('tbody').each(function () {
             var body = this;
             var fold = $(body).children('.fwcs-allsites__fold')[0] || null;

@@ -77,7 +77,8 @@ class API extends \Piwik\Plugin\API
      * single period with a previous period only. Row metadata: fixed_value and gone_value (the campaign value where it
      * is exactly one fixed or gone finding with one value to correct; else missing),
      * fixed_list and gone_list (which findings those are, most points in the previous period first, at most 100 each: type
-     * and field as in getFindings, values: list of the values to correct, empty for a missing value; missing without
+     * and field as in getFindings, values: list of the values to correct, empty for a missing value; in fixed_list also
+     * suggestion: the clean spelling that is in use now, empty for a missing value; missing without
      * such findings and always in the formats CSV and TSV). These values are plain text in JSON and XML and HTML-encoded, as in
      * Matomo's reports, for callers inside Matomo.
      * For a single period also point_findings (findings that cost points) and open_findings (those of them that are

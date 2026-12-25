@@ -11,6 +11,9 @@
 {% endmacro %}
 {# a heading, with several websites as a button that sorts by it #}
 {% macro heading(text, isSortable) %}{% if isSortable %}<button type="button" class="fwcs-allsites__sort">{{ text }}</button>{% else %}{{ text }}{% endif %}{% endmacro %}
+{# the same as a choice for the list of a narrow box, which has no headings: the columns in the order of the headings, by
+   their place among them (javascripts/allsites.js); the native list lies unseen over the name of the chosen one #}
+{% macro sortBy(columns, chosen) %}<label class="fwcs-allsites__sortby"><span>{{ 'FeinwerkCampaignScore_AllSitesSortBy'|translate }}</span> <span class="fwcs-allsites__choice"><select class="browser-default" autocomplete="off">{% for column in columns %}<option value="{{ loop.index0 }}"{% if column == chosen %} selected{% endif %}>{{ ('FeinwerkCampaignScore_' ~ column)|translate }}</option>{% endfor %}</select><span class="fwcs-allsites__chosen" aria-hidden="true">{{ ('FeinwerkCampaignScore_' ~ chosen)|translate }}</span></span></label>{% endmacro %}
 {% macro siteRow(site, compare) %}
     {% import _self as fwcsParts %}
     {# compared with the previous period: the change in a column of its own, so the scores stay in line ("-" where the website
@@ -48,6 +51,8 @@
             {# no website with campaign visits: said first, the websites only on request #}
             <div class="fwcs-card__meta">{{ 'FeinwerkCampaignScore_ScoreNoData'|translate }}</div>
         {% endif %}
+        {# above the table, with the choice of the order at the right of it in a narrow box #}
+        <div class="fwcs-allsites__bar{% if isChoosable|default %} fwcs-allsites__bar--choice{% endif %}">
         {% if compareUrl|default %}
             {# the trend per website on request, above the table where Matomo puts a report's controls; it reads the
                period before of every website (javascripts/allsites.js) #}
@@ -59,6 +64,9 @@
         {% endif %}
         {# in the place of the link: compared with what #}
         {% if comparedNote|default %}<div class="fwcs-card__meta fwcs-allsites__compared">{{ comparedNote }}</div>{% endif %}
+
+        {% if isChoosable|default %}{{ fwcsAllSites.sortBy(compare|default ? ['ColumnWebsite', 'ScoreMetric', 'ColumnChange', 'ColumnCampaignVisits', 'ColumnUncleanVisits', 'ColumnFindings'] : ['ColumnWebsite', 'ScoreMetric', 'ColumnCampaignVisits', 'ColumnUncleanVisits', 'ColumnFindings'], 'ColumnUncleanVisits') }}{% endif %}
+        </div>
         <div class="fwcs-allsites__scroll">
         <table class="fwcs-allsites__table{% if sites|default is empty %} fwcs-allsites__table--none{% endif %}{% if compare|default %} fwcs-allsites__table--compared{% endif %}">
             <thead>

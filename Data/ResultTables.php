@@ -87,7 +87,7 @@ final class ResultTables
         $table->addRow(new Row([Row::COLUMNS => $columns, Row::METADATA => array_filter([
             'fixed_value' => $withFindings ? $result->fixedValue : null,
             'gone_value' => $withFindings ? $result->goneValue : null,
-            'fixed_list' => $withFindings ? self::listed($result->fixedList) : [],
+            'fixed_list' => $withFindings ? self::listed($result->fixedList, true) : [],
             'gone_list' => $withFindings ? self::listed($result->goneList) : [],
         ], static function ($value): bool {
             return $value !== null && $value !== '' && $value !== [];
@@ -99,12 +99,14 @@ final class ResultTables
      * Findings of the previous period with what they were about, the values to correct as in the label of getFindings.
      *
      * @param list<Finding> $findings
-     * @return list<array{type: string, field: string, values: list<string>}>
+     * @param bool $areFixed with suggestion, the clean spelling that is in use now ('' for a missing value)
+     * @return list<array{type: string, field: string, values: list<string>, suggestion?: string}>
      */
-    private static function listed(array $findings): array
+    private static function listed(array $findings, bool $areFixed = false): array
     {
-        return array_map(static function (Finding $finding): array {
-            return ['type' => $finding->type, 'field' => $finding->field, 'values' => $finding->valuesToFix()];
+        return array_map(static function (Finding $finding) use ($areFixed): array {
+            return ['type' => $finding->type, 'field' => $finding->field, 'values' => $finding->valuesToFix()]
+                + ($areFixed ? ['suggestion' => (string) $finding->suggestion] : []);
         }, $findings);
     }
 

@@ -1,5 +1,13 @@
 # Changelog
 
+## 5.54.0
+
+- Score card and score widget: an arrow shows that the number of findings that are fixed or gone opens their names; the fixed ones stand there with what they became: "winter_sale → winter-sale".
+- Score card and score widget: a single new or fixed finding has its name in the line: "new year deals! is new -33", "newsleter-january fixed since the previous period".
+- Score card: the name in the next step stands out, and for a single finding the button says "Go to the finding".
+- All websites, in narrow columns and on phones: with four websites or more the order can be chosen above the list ("Sort by"), as with the column headings of the wide table.
+- API `getScore`: the findings in `fixed_list` have `suggestion`, the clean spelling that is in use now.
+
 ## 5.53.0
 
 - Score card and score widget: a click on the number of findings that are fixed or gone shows which ones they were.
