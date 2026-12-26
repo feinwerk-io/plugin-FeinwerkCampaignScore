@@ -395,11 +395,6 @@
     overflow-wrap: anywhere;
 }
 
-/* "no longer arriving" stays in one piece: on a phone it goes to the next line as a whole */
-.fwcs-card__state {
-    white-space: nowrap;
-}
-
 .fwcs-card__cause a {
     /* inline: after a long name on two lines the points follow its last word; 24px to click without higher lines, and
        room at the sides for the focus ring, on every line */

@@ -10,6 +10,7 @@
 namespace Piwik\Plugins\FeinwerkCampaignScore\Ui;
 
 use Piwik\DataTable;
+use Piwik\Plugins\FeinwerkCampaignScore\Check\Arrival;
 use Piwik\Plugins\FeinwerkCampaignScore\Check\Finding;
 use Piwik\Plugins\FeinwerkCampaignScore\Check\Result;
 
@@ -36,6 +37,8 @@ final class ScoreAlert
     public const PDF_VALUE_LENGTH = 40;
     /** Matomo's cut: whether the value still arrives, the last part of the label, is left out where it would be cut */
     private const PDF_LABEL_LENGTH = 135;
+    /** the second line of a finding in the HTML email, readable on the grey of every second row, too */
+    private const DETAILS_STYLE = 'font-size: 13px; color: #5c5c5c;';
 
     /** the column of the share of all visits that Matomo adds to a report with visits */
     private const PERCENT_OF_TOTAL = 'nb_visits_percent_of_total';
@@ -374,8 +377,10 @@ final class ScoreAlert
     /**
      * For people (HTML, PDF) every finding says what is wrong and what to do, as the widget does: "black friday deals! ·
      * Format (Campaign name) → black-friday-deals", "(not set) · Missing value (Campaign medium)"; the email has no
-     * columns for problem, field and suggestion. A clean spelling that is in use stands once, after the arrow. Matomo prints the label as HTML (it comes escaped from the API), so the
-     * added texts are escaped. CSV and TSV keep the plain values, a missing one reads "(not set): Campaign medium".
+     * columns for problem, field and suggestion. In HTML the value stands alone on the first line, to be found at a
+     * glance, the rest in small below it. A clean spelling that is in use stands once, after the arrow. Whether the value
+     * still arrives only where it does not, as in the findings table: almost every finding does. Matomo prints the label
+     * as HTML (it comes escaped from the API), so the added texts are escaped. CSV and TSV keep the plain values, a missing one reads "(not set): Campaign medium".
      *
      * @param array<string, mixed> $processed
      * @param callable(string, array=): string $translate
@@ -424,16 +429,23 @@ final class ScoreAlert
             $typosToCheck = $typoState === '' ? FindingTexts::typosToCheck($row->getColumns(), $translate) : '';
             $problem = FindingTexts::type($type, $translate) . ' (' . FindingTexts::field((string) $row->getColumn('field'), $translate) . ')';
             $suggestion = html_entity_decode((string) $row->getColumn('suggestion'), ENT_QUOTES, 'UTF-8');
-            $arrival = FindingTexts::arrival($type, (string) $row->getColumn('arrival'), (string) $row->getColumn('last_seen'), $translate);
+            $state = (string) $row->getColumn('arrival');
+            $arrival = $state === Arrival::ARRIVING ? '' : FindingTexts::arrival($type, $state, (string) $row->getColumn('last_seen'), $translate);
             // the characters themselves, not entities: the PDF report decodes only &amp;, &lt;, &gt; and quotes
-            $text = $label . ' · ' . $escape($problem) . ($suggestion !== '' ? ' → ' . $breakable($escape($suggestion)) : '');
+            $details = $escape($problem) . ($suggestion !== '' ? ' → ' . $breakable($escape($suggestion)) : '');
+            $states = ($arrival !== '' ? ' · ' . $escape($arrival) : '') . ($typosToCheck !== '' ? ' · ' . $escape($typosToCheck) : '');
+            if ($valueLength === null) {
+                $rows[$position]->setColumn('label', $label . '<br><span style="' . self::DETAILS_STYLE . '">' . $details . $states . '</span>');
+                continue;
+            }
             // in a PDF both states or none: "no longer arriving" alone would read as if the possible typo were gone, too
-            $whole = $text . ($arrival !== '' ? ' · ' . $escape($arrival) : '') . ($typosToCheck !== '' ? ' · ' . $escape($typosToCheck) : '');
+            $text = $label . ' · ' . $details;
+            $whole = $text . $states;
             // as Matomo measures it: with the mark of a new finding, which markNew() puts before it, and an apostrophe as the
             // entity it still is then
             $printed = (int) $row->getColumn('new') === 1
                 ? self::labelled($translate('FeinwerkCampaignScore_NewBadge'), $whole, $translate) : $whole;
-            $rows[$position]->setColumn('label', $valueLength !== null && mb_strlen($printed, 'UTF-8') > self::PDF_LABEL_LENGTH ? $text : $whole);
+            $rows[$position]->setColumn('label', mb_strlen($printed, 'UTF-8') > self::PDF_LABEL_LENGTH ? $text : $whole);
         }
     }
 

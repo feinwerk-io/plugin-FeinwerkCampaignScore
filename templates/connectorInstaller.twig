@@ -3,7 +3,8 @@
    Marketplace installer, then activate), activate (one button), console (files there, plugin administration off: the
    command), manual, php, wordpress (instructions, no button).
    installerError: Matomo's reason after a failed click (raw only where Matomo marks it as HTML). Matomo's own card and
-   button classes, so light and dark follow Matomo; its copy button on the command. The status region (fwci__status) is filled by
+   button classes, so light and dark follow Matomo; its copy button on the command. The script puts the focus on the box
+   of the message; the role stands inside it, because some screen readers skip a focused alert. The status region (fwci__status) is filled by
    javascripts/connectorinstaller.js after the click, for screen readers. #}
 {% extends 'admin.twig' %}
 
@@ -16,12 +17,12 @@
         <p>{{ 'FeinwerkCampaignScore_ConnectorInstallerIntro'|translate }}</p>
 
         {% if installerClickAgain %}
-            <div class="alert alert-info fwci__again" role="status">{{ 'FeinwerkCampaignScore_ConnectorInstallerClickAgain'|translate }}</div>
+            <div class="alert alert-info fwci__again"><div role="status">{{ 'FeinwerkCampaignScore_ConnectorInstallerClickAgain'|translate }}</div></div>
         {% endif %}
         {% if installerError %}
-            <div class="alert alert-danger fwci__error" role="alert">
+            <div class="alert alert-danger fwci__error"><div role="alert">
                 {% if installerError.html %}{{ installerError.message|raw }}{% else %}{{ installerError.message }}{% endif %}
-            </div>
+            </div></div>
         {% endif %}
 
         {% if installerState == 'install' or installerState == 'activate' %}

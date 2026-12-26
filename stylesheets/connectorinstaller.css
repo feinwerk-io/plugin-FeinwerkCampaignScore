@@ -11,6 +11,12 @@
     margin-bottom: 4px;
 }
 
+/* the message has the focus after a failed click (javascripts/connectorinstaller.js); it is no control, so no ring */
+.fwci .fwci__error:focus,
+.fwci .fwci__again:focus {
+    outline: none;
+}
+
 /* the console command with Matomo's copy button: it wraps beside the button instead of running under it on a phone */
 .fwci .fwci__command pre {
     white-space: pre-wrap;

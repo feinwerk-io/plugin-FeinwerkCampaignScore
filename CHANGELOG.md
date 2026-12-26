@@ -1,5 +1,11 @@
 # Changelog
 
+## 6.58.0
+
+- Email report: each finding shows its value first, its problem and suggestion on a second, smaller line. That a value still arrives is no longer said, almost every one does; the exceptions are, for example "no longer arriving".
+- The line under the score says "no longer arriving" with the green check mark of the findings table: "crm (Campaign medium) is new -9 · ✓ no longer arriving".
+- Page that installs the Feinwerk Connector: after a failed installation the message has the keyboard focus, so screen readers read it out.
+
 ## 6.57.0
 
 - Email report: long names break at their underscores, so the columns with visits and points stay in view on a phone.
