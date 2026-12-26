@@ -516,7 +516,7 @@ final class FindingTexts
     }
 
     /**
-     * Whether a finding on the screen names its field: not the campaign name, which goes without saying, almost every finding
+     * Whether a finding names its field, on screen and in the email: not the campaign name, which goes without saying, almost every finding
      * is about it, and not where the problem names it already ("Unusual medium", "Source alias"). Always for a missing value,
      * which shows no value to go by.
      *
@@ -569,12 +569,12 @@ final class FindingTexts
     }
 
     /**
-     * A state that needs nothing any more with its check mark, for the HTML email: "✓ no longer arriving". Plain text, in
-     * one piece by no-break spaces, which every mail program knows; one with a date is too long for that on a phone.
+     * The name of a field with a soft hyphen where German writes it as one long word ("Kampagnenmedium"), for the HTML email:
+     * it shows only where a phone has no room for the whole word. Not for campaign values, which people copy.
      */
-    public static function ticked(string $state, bool $inOnePiece = true): string
+    public static function breakableField(string $field): string
     {
-        return "✓\u{00A0}" . ($inOnePiece ? str_replace(' ', "\u{00A0}", $state) : $state);
+        return (string) preg_replace('/^Kampagnen(?=\p{Ll})/u', "Kampagnen\u{00AD}", $field);
     }
 
     /** A day in the user's language, in one piece ("Nov 9, 2026"). */
