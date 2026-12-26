@@ -39,6 +39,10 @@ final class ScoreAlert
     private const PDF_LABEL_LENGTH = 135;
     /** the second line of a finding in the HTML email, readable on the grey of every second row, too */
     private const DETAILS_STYLE = 'font-size: 13px; color: #5c5c5c;';
+    /** in that line the value to use instead: as dark as the value above it */
+    private const SUGGESTION_STYLE = 'color: #0d0d0d;';
+    /** and that a value stopped arriving: the green of the findings table */
+    private const STOPPED_STYLE = 'color: #2e7d32;';
 
     /** the column of the share of all visits that Matomo adds to a report with visits */
     private const PERCENT_OF_TOTAL = 'nb_visits_percent_of_total';
@@ -109,11 +113,12 @@ final class ScoreAlert
      *        they read "+ 13.2" as on screen (HTML, PDF), null keeps the plain numbers (CSV, TSV)
      * @param int|null $valueLength the most characters of a finding's value before its problem (PDF_VALUE_LENGTH for a
      *        PDF), null for the whole value
-     * @param (callable(DataTable): ?Result)|null $resultOf the result the table of the score or the findings comes from: why the
-     *        score changed, which fields were checked, and whether everything is clean
+     * @param (callable(DataTable): ?array<string, mixed>)|null $analysisOf the analysis the table of the score or the findings
+     *        comes from (Data/AnalysisRegistry::ofTable()): its result says why the score changed, which fields were checked and
+     *        whether everything is clean, its arrivals whether the values still arrive
      * @return array<int, array<string, mixed>>
      */
-    public static function apply(array $processedReports, callable $translate, ?callable $formatScore, callable $formatNumber, ?callable $formatPoints = null, ?int $valueLength = null, ?callable $resultOf = null): array
+    public static function apply(array $processedReports, callable $translate, ?callable $formatScore, callable $formatNumber, ?callable $formatPoints = null, ?int $valueLength = null, ?callable $analysisOf = null): array
     {
         $scoreIndex = null;
         $findingsIndex = null;
@@ -139,7 +144,9 @@ final class ScoreAlert
         }
         // the score of the period, from the table of either section
         $source = $processedReports[$scoreIndex ?? $findingsIndex ?? -1]['reportData'] ?? null;
-        $result = $resultOf !== null && $source instanceof DataTable ? $resultOf($source) : null;
+        $analysis = $analysisOf !== null && $source instanceof DataTable ? $analysisOf($source) : null;
+        $result = $analysis['result'] ?? null;
+        $arrivals = $analysis['arrivals'] ?? [];
         // a clean website, for people: the findings say it in place of Matomo's "There is no data for this report.", which
         // would read as if something were wrong, also in an email without the score
         $isClean = $formatScore !== null && $result !== null && self::isClean($result);
@@ -193,6 +200,8 @@ final class ScoreAlert
             $missing = array_merge($missing, ['open_findings', 'point_findings']);
         } elseif ($row && $formatScore !== null) {
             $open = (int) $number($row->getColumn('open_findings'));
+            // the row says already that nothing arrives any more: not once more under the change
+            $arrivals = $open === 0 ? [] : $arrivals;
             $row->setColumns(['open_findings' => $open === 0
                 ? $translate($points === 1 ? 'FeinwerkCampaignScore_EmailOpenNoneOfOne' : 'FeinwerkCampaignScore_EmailOpenNone', [$formatNumber($points)])
                 : $translate($points === 1 ? 'FeinwerkCampaignScore_EmailOpenOfOne' : 'FeinwerkCampaignScore_EmailOpenOf', [$formatNumber($open), $formatNumber($points)]),
@@ -229,7 +238,7 @@ final class ScoreAlert
                 $row->setColumn($column, $formatScore((float) $value));
             }
         }
-        $cause = $formatScore !== null && $score !== null && $previous !== null && $result !== null ? EmailCause::of($result, $translate, $formatNumber) : null;
+        $cause = $formatScore !== null && $score !== null && $previous !== null && $result !== null ? EmailCause::of($result, $translate, $formatNumber, $arrivals, $valueLength === null) : null;
         if ($cause !== null) {
             $processedReports[$scoreIndex] = self::withCause($processedReports[$scoreIndex], $cause, $translate, $formatNumber, $valueLength !== null);
         }
@@ -270,10 +279,11 @@ final class ScoreAlert
      * The section with a row that says why the score changed, after the previous period: "Why it changed: new year deals! is
      * new -26 · 4711 gone +17", in place of the bare number of new findings, which stays only where there are some that the row
      * does not speak of. In a PDF the value has one short line that is not broken: there the text stands in the row's name,
-     * with numbers for the names where it is too long, and the change in points is its value.
+     * where it is too long without whether the cause still arrives, then with numbers for the names, and the change in
+     * points is its value.
      *
      * @param array<string, mixed> $processed
-     * @param array{named: string, counted: string, change: int, withNew: bool} $cause
+     * @param array{stated: string, named: string, counted: string, change: int, withNew: bool} $cause
      * @param callable(string, array=): string $translate
      * @param callable(int|float): string $formatNumber
      * @return array<string, mixed>
@@ -287,15 +297,17 @@ final class ScoreAlert
         }
         // Matomo prints the name of a row as HTML, its value as text
         $name = $translate('FeinwerkCampaignScore_EmailCause');
-        $value = $cause['named'];
+        $value = $cause['stated'];
         if ($isPdf) {
             $escape = static function (string $text) use ($name, $translate): string {
                 return self::labelled(htmlspecialchars($name, ENT_QUOTES, 'UTF-8'), htmlspecialchars($text, ENT_QUOTES, 'UTF-8'), $translate);
             };
             // a no-break space after the plus, as with the points of the findings: Matomo would drop the plus of a number
             $value = ($cause['change'] > 0 ? "+\u{00A0}" : '-') . $formatNumber(abs($cause['change']));
-            $name = $escape($cause['named']);
-            $name = mb_strlen($name, 'UTF-8') > self::PDF_LABEL_LENGTH ? $escape($cause['counted']) : $name;
+            $names = array_map($escape, [$cause['stated'], $cause['named'], $cause['counted']]);
+            $name = array_values(array_filter($names, static function (string $name): bool {
+                return mb_strlen($name, 'UTF-8') <= self::PDF_LABEL_LENGTH;
+            }))[0] ?? $names[2];
         }
         $processed['columns'][self::CAUSE] = $name;
         $columns = [];
@@ -378,9 +390,10 @@ final class ScoreAlert
      * For people (HTML, PDF) every finding says what is wrong and what to do, as the widget does: "black friday deals! ·
      * Format (Campaign name) → black-friday-deals", "(not set) · Missing value (Campaign medium)"; the email has no
      * columns for problem, field and suggestion. In HTML the value stands alone on the first line, to be found at a
-     * glance, the rest in small below it. A clean spelling that is in use stands once, after the arrow. Whether the value
-     * still arrives only where it does not, as in the findings table: almost every finding does. Matomo prints the label
-     * as HTML (it comes escaped from the API), so the added texts are escaped. CSV and TSV keep the plain values, a missing one reads "(not set): Campaign medium".
+     * glance, the rest in small below it, the suggestion dark and "no longer arriving" green with its check mark. A clean
+     * spelling that is in use stands once, after the arrow. Whether the value still arrives only where it does not, as in
+     * the findings table: almost every finding does. Matomo prints the label as HTML (it comes escaped from the API), so
+     * the added texts are escaped. CSV and TSV keep the plain values, a missing one reads "(not set): Campaign medium".
      *
      * @param array<string, mixed> $processed
      * @param callable(string, array=): string $translate
@@ -430,10 +443,17 @@ final class ScoreAlert
             $problem = FindingTexts::type($type, $translate) . ' (' . FindingTexts::field((string) $row->getColumn('field'), $translate) . ')';
             $suggestion = html_entity_decode((string) $row->getColumn('suggestion'), ENT_QUOTES, 'UTF-8');
             $state = (string) $row->getColumn('arrival');
-            $arrival = $state === Arrival::ARRIVING ? '' : FindingTexts::arrival($type, $state, (string) $row->getColumn('last_seen'), $translate);
+            $lastSeen = (string) $row->getColumn('last_seen');
+            $arrival = $state === Arrival::ARRIVING ? '' : $escape(FindingTexts::arrival($type, $state, $lastSeen, $translate));
+            $suggested = $breakable($escape($suggestion));
+            if ($valueLength === null) {
+                $suggested = '<span style="' . self::SUGGESTION_STYLE . '">' . $suggested . '</span>';
+                $arrival = Arrival::hasStopped($state)
+                    ? '<span style="' . self::STOPPED_STYLE . '">' . FindingTexts::ticked($arrival, $lastSeen === '') . '</span>' : $arrival;
+            }
             // the characters themselves, not entities: the PDF report decodes only &amp;, &lt;, &gt; and quotes
-            $details = $escape($problem) . ($suggestion !== '' ? ' → ' . $breakable($escape($suggestion)) : '');
-            $states = ($arrival !== '' ? ' · ' . $escape($arrival) : '') . ($typosToCheck !== '' ? ' · ' . $escape($typosToCheck) : '');
+            $details = $escape($problem) . ($suggestion !== '' ? ' → ' . $suggested : '');
+            $states = ($arrival !== '' ? ' · ' . $arrival : '') . ($typosToCheck !== '' ? ' · ' . $escape($typosToCheck) : '');
             if ($valueLength === null) {
                 $rows[$position]->setColumn('label', $label . '<br><span style="' . self::DETAILS_STYLE . '">' . $details . $states . '</span>');
                 continue;

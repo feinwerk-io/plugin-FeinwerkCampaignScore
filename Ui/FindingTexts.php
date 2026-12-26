@@ -568,6 +568,15 @@ final class FindingTexts
             . ($stopped ? '<span aria-hidden="true">&#10003;</span>&nbsp;' : '') . htmlspecialchars($text, ENT_QUOTES, 'UTF-8') . ' </span>';
     }
 
+    /**
+     * A state that needs nothing any more with its check mark, for the HTML email: "✓ no longer arriving". Plain text, in
+     * one piece by no-break spaces, which every mail program knows; one with a date is too long for that on a phone.
+     */
+    public static function ticked(string $state, bool $inOnePiece = true): string
+    {
+        return "✓\u{00A0}" . ($inOnePiece ? str_replace(' ', "\u{00A0}", $state) : $state);
+    }
+
     /** A day in the user's language, in one piece ("Nov 9, 2026"). */
     private static function day(string $day): string
     {

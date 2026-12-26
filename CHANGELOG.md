@@ -1,5 +1,11 @@
 # Changelog
 
+## 5.64.0
+
+- Email report: "Why it changed" says where the only cause of a lower score no longer arrives, as the score card does: "crm (Campaign medium) is new -9 · ✓ no longer arriving". It leaves that out where "Still to fix" already says that nothing arrives any more.
+- Email report (HTML): the suggested value is as dark as the value itself, and "no longer arriving" is green with its check mark, in one piece.
+- Score card in a very narrow place: long field names break, so the number of findings beside the bars stays in view.
+
 ## 5.63.0
 
 - Email report: each finding shows its value first, its problem and suggestion on a second, smaller line. That a value still arrives is no longer said, almost every one does; the exceptions are, for example "no longer arriving".

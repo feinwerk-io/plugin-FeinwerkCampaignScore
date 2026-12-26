@@ -110,8 +110,11 @@ class API extends \Piwik\Plugin\API
             return ResultTables::score($result, !$several, $arrivals);
         });
         if ($table instanceof DataTable) {
-            // for the email report, which says why the score changed; not part of the answer
+            // for the email report, which says why the score changed and whether the cause still arrives; not part of the answer
             $table->setMetadata(AnalysisRegistry::TABLE_METADATA, AnalysisRegistry::key($this->oneSite($idSite), $period, $date, $segment, $several));
+            if ($arrivals !== null) {
+                AnalysisRegistry::keepArrivals($table, $arrivals);
+            }
         }
 
         return $table;

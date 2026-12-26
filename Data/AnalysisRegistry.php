@@ -21,7 +21,7 @@ final class AnalysisRegistry
     /** the table metadata with the key of the analysis a score or the findings were made from: Matomo's email reports keep it (Ui/ScoreAlert) */
     public const TABLE_METADATA = 'fwcs_analysis';
 
-    /** @var array<string, array{data: \Piwik\Plugins\FeinwerkCampaignScore\Check\CampaignData, result: \Piwik\Plugins\FeinwerkCampaignScore\Check\Result, convention: \Piwik\Plugins\FeinwerkCampaignScore\Check\Convention}> */
+    /** @var array<string, array{data: \Piwik\Plugins\FeinwerkCampaignScore\Check\CampaignData, result: \Piwik\Plugins\FeinwerkCampaignScore\Check\Result, convention: \Piwik\Plugins\FeinwerkCampaignScore\Check\Convention, arrivals?: array<string, array{state: string, last_seen: string}>}> */
     private static $entries = [];
 
     /**
@@ -46,7 +46,20 @@ final class AnalysisRegistry
         self::$entries[$key] = $entry;
     }
 
-    /** @return array{data: mixed, result: mixed, convention: mixed}|null */
+    /**
+     * Keeps whether the values of the findings still arrive with the analysis behind a table, once the API has read it.
+     *
+     * @param array<string, array{state: string, last_seen: string}> $arrivals Data/ArrivalReader::forFindings()
+     */
+    public static function keepArrivals(DataTable $table, array $arrivals): void
+    {
+        $key = $table->getMetadata(self::TABLE_METADATA);
+        if (is_string($key) && isset(self::$entries[$key])) {
+            self::$entries[$key]['arrivals'] = $arrivals;
+        }
+    }
+
+    /** @return array{data: mixed, result: mixed, convention: mixed, arrivals?: array<string, array{state: string, last_seen: string}>}|null */
     public static function get(string $key): ?array
     {
         return self::$entries[$key] ?? null;
@@ -56,7 +69,7 @@ final class AnalysisRegistry
      * The analysis behind a table that getScore or getFindings made in this request, also after Matomo built a processed
      * report of it; null for another table.
      *
-     * @return array{data: mixed, result: mixed, convention: mixed}|null
+     * @return array{data: mixed, result: mixed, convention: mixed, arrivals?: array<string, array{state: string, last_seen: string}>}|null
      */
     public static function ofTable(DataTable $table): ?array
     {

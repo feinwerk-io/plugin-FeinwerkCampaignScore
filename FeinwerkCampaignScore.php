@@ -128,9 +128,7 @@ class FeinwerkCampaignScore extends \Piwik\Plugin
                     return (string) $formatter->formatNumber($points, 1, 0);
                 } : null,
                 \Piwik\Plugins\FeinwerkCampaignScore\Ui\ScoreAlert::valueLength($report),
-                static function (\Piwik\DataTable $table): ?\Piwik\Plugins\FeinwerkCampaignScore\Check\Result {
-                    return \Piwik\Plugins\FeinwerkCampaignScore\Data\AnalysisRegistry::ofTable($table)['result'] ?? null;
-                }
+                [\Piwik\Plugins\FeinwerkCampaignScore\Data\AnalysisRegistry::class, 'ofTable']
             );
         } catch (\Throwable $e) {
             // the email goes out as Matomo builds it
