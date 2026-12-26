@@ -1170,10 +1170,11 @@ div.dataTable.fwcs-findings:not(.isComparing) table.dataTable tr > th:nth-child(
     color: var(--theme-color-text-light, #444);
 }
 
-/* one grid for all rows, so every bar starts and ends at the same place */
+/* one grid for all rows, so every bar starts and ends at the same place; a long field name breaks where the card is
+   narrower than the row */
 .fwcs-lost__list {
     display: grid;
-    grid-template-columns: max-content minmax(40px, 1fr) max-content max-content;
+    grid-template-columns: auto minmax(32px, 1fr) max-content max-content;
     align-items: center;
     gap: 4px 8px;
     margin: 0;
