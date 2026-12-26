@@ -1,5 +1,11 @@
 # Changelog
 
+## 6.60.0
+
+- Email report (HTML) on phones: nothing in the sections of Campaign Score is cut off at the right any more from 320 pixels on. Long campaign names and long field names break where there is no room for them.
+- Email report: "Why it changed" stands in small under its name, with the whole change in points beside it, as in the PDF. A single reason no longer repeats that number.
+- Email report: a finding names its field only where that says something, as in the findings table: "Unusual medium", no longer "Unusual medium (Campaign medium)".
+
 ## 6.59.0
 
 - Email report: "Why it changed" says where the only cause of a lower score no longer arrives, as the score card does: "crm (Campaign medium) is new -9 · ✓ no longer arriving". It leaves that out where "Still to fix" already says that nothing arrives any more.
