@@ -1,5 +1,11 @@
 # Changelog
 
+## 6.61.0
+
+- Email report: "Still to fix" is as short as "Why it changed": "5 of 6" as the value, "Findings that cost points" in small under the name, in the PDF behind it. Where none of them still arrives: "nothing" and "✓ none of the 5 findings still arrives".
+- Email report (HTML): the arrow stays with its suggestion and the dots with the words before them where a line breaks.
+- Page that installs the Feinwerk Connector: after a failed installation, for example behind a firewall, it says so in your language, offers "Try again" and shows the steps by hand. An installation that stopped halfway can be repeated. The copy button keeps the keyboard focus and covers nothing on phones and tablets.
+
 ## 6.60.0
 
 - Email report (HTML) on phones: nothing in the sections of Campaign Score is cut off at the right any more from 320 pixels on. Long campaign names and long field names break where there is no room for them.

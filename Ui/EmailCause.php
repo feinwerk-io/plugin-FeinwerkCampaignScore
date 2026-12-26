@@ -78,7 +78,7 @@ final class EmailCause
         };
         foreach ($cause['parts'] as $part) {
             $name = $part['named'];
-            $text = $name === null ? $part['text'] : $name['before'] . $name['value'] . ($name['clean'] !== '' ? ' → ' . $name['clean'] : '')
+            $text = $name === null ? $part['text'] : $name['before'] . $name['value'] . ($name['clean'] !== '' ? " →\u{00A0}" . $name['clean'] : '')
                 . ($name['field'] !== '' ? ' (' . $name['field'] . ')' : '') . $name['after'];
             // the points stay on the line of the word before them
             $add($text . ($part['points'] !== '' && !$repeats ? "\u{00A0}" . $part['points'] : ''));

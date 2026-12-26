@@ -97,8 +97,8 @@ by 5 points or more, the email opens with that news and marks the new findings. 
 change, a rise as well: "Campaign Score: 83% (+5)". For a clean website the email says so, also when it contains the findings alone. "Why it changed" names what made the change
 to the previous period, as the score card does: "new year deals! is new -26 · 4711 gone +17", and whether the only cause of a
 lower score no longer arrives: "crm (Campaign medium) is new · ✓ no longer arriving", with the whole change in points beside it. The line "Still to fix" gives the findings
-that cost points and whose value still arrives or may still arrive, for example "2 of 5 that cost points" or "nothing, none
-of the 5 still arrives"; it is missing on a website without campaign visits in the last 7 days.
+that cost points and whose value still arrives or may still arrive, for example "2 of 5", or "nothing" where none
+of the 5 still arrives; it is missing on a website without campaign visits in the last 7 days.
 
 **Did the correction work?** A finding about a campaign name, source or medium says when its value was last seen, unless
 that was today or yesterday: "last seen Nov 16, 2026", "not since Nov 9, 2026" (not in the last seven
