@@ -122,6 +122,29 @@ final class ConnectorInstaller
     }
 
     /**
+     * Whether a failed installation left files behind: it stopped while Matomo copied them (disk full), and a plugin.json may
+     * be there without the rest. Then only installing again helps. Pure.
+     *
+     * @param array{failed: string} $result of run()
+     * @param array<string, bool> $env read after the attempt
+     */
+    public static function leftHalfInstalled(array $result, array $env): bool
+    {
+        return $result['failed'] === 'install' && self::usableFiles($env);
+    }
+
+    /**
+     * The same situation with files that cannot simply be activated, so that the page offers the installation. Pure.
+     *
+     * @param array<string, bool> $env
+     * @return array<string, bool>
+     */
+    public static function withoutUsableFiles(array $env): array
+    {
+        return ['compatible' => false] + $env;
+    }
+
+    /**
      * One config section's switch, read like `promotions`: 0, off, no, false and an empty value switch it off.
      *
      * @param array<string, mixed> $section
@@ -238,26 +261,30 @@ final class ConnectorInstaller
 
     /**
      * The click: installs the connector when its files are missing, then activates it. Never throws; a failure comes back
-     * with Matomo's message (as HTML only where Matomo's exception says so, as its own Marketplace does).
+     * with Matomo's message (as HTML only where Matomo's exception says so, as its own Marketplace does) and the step that
+     * failed: after 'install' the page also shows the way by hand.
      *
      * @param callable(): void $install  Matomo's Marketplace installer for the connector
      * @param callable(): void $activate Matomo's plugin manager
-     * @return array{ok: bool, message: string, html: bool}
+     * @return array{ok: bool, message: string, html: bool, failed: string} failed: 'install', 'activate' or ''
      */
     public static function run(bool $present, callable $install, callable $activate): array
     {
+        $step = $present ? 'activate' : 'install';
         try {
             if (!$present) {
                 $install();
+                $step = 'activate';
             }
             $activate();
 
-            return ['ok' => true, 'message' => '', 'html' => false];
+            return ['ok' => true, 'message' => '', 'html' => false, 'failed' => ''];
         } catch (\Throwable $e) {
             return [
                 'ok' => false,
                 'message' => $e->getMessage(),
                 'html' => method_exists($e, 'isHtmlMessage') && (bool) $e->isHtmlMessage(),
+                'failed' => $step,
             ];
         }
     }

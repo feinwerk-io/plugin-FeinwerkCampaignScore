@@ -37,17 +37,22 @@ final class ScoreAlert
     public const PDF_VALUE_LENGTH = 40;
     /** Matomo's cut: whether the value still arrives, the last part of the label, is left out where it would be cut */
     private const PDF_LABEL_LENGTH = 135;
-    /** the small line in the HTML email under a finding and under "Why it changed", readable on the grey of every second row, too */
+    /** the small line in the HTML email under a finding and under a name of the score's section, readable on the grey of every second row, too */
     private const DETAILS_STYLE = 'font-size: 13px; color: #5c5c5c;';
     /** in that line the value to use instead: as dark as the value above it */
     private const SUGGESTION_STYLE = 'color: #0d0d0d; word-break: break-word;';
-    /** and that a value stopped arriving: the green of the findings table, in one piece where a line has room for it */
-    private const STOPPED_STYLE = 'color: #2e7d32; display: inline-block;';
+    /** and that a value stopped arriving: the green of the findings table */
+    private const STOPPED_STYLE = 'color: #2e7d32;';
+    /** in one piece where a line has room for it */
+    private const PIECE_STYLE = 'display: inline-block;';
     /** a long name in a finding or in "Why it changed" breaks inside where a phone has no room for it, or it pushes the numbers out of view */
     private const VALUE_STYLE = 'word-break: break-word;';
 
     /** the column of the share of all visits that Matomo adds to a report with visits */
     private const PERCENT_OF_TOTAL = 'nb_visits_percent_of_total';
+
+    /** the row that says what is still to fix */
+    private const OPEN = 'open_findings';
 
     /** the row that says why the score changed (HTML, PDF) */
     private const CAUSE = 'fwcs_cause';
@@ -195,8 +200,8 @@ final class ScoreAlert
             }
         }
         // what is still to fix: without findings that cost points there is nothing to say, and where it is not known
-        // Matomo shows both numbers as 0, too. For people one row that comes first, "2 of 5 that cost points", or "nothing,
-        // none of the 5 still arrives"; CSV and TSV keep both numbers where they are
+        // Matomo shows both numbers as 0, too. For people one row that comes first: "2 of 5" findings that cost points, or
+        // "nothing", none of the 5 still arrives; CSV and TSV keep both numbers where they are
         $points = $row && $checked > 0 ? (int) $number($row->getColumn('point_findings')) : 0;
         if ($points === 0) {
             $missing = array_merge($missing, ['open_findings', 'point_findings']);
@@ -204,10 +209,18 @@ final class ScoreAlert
             $open = (int) $number($row->getColumn('open_findings'));
             // the row says already that nothing arrives any more: not once more under the change
             $arrivals = $open === 0 ? [] : $arrivals;
-            $row->setColumns(['open_findings' => $open === 0
-                ? $translate($points === 1 ? 'FeinwerkCampaignScore_EmailOpenNoneOfOne' : 'FeinwerkCampaignScore_EmailOpenNone', [$formatNumber($points)])
-                : $translate($points === 1 ? 'FeinwerkCampaignScore_EmailOpenOfOne' : 'FeinwerkCampaignScore_EmailOpenOf', [$formatNumber($open), $formatNumber($points)]),
+            // "5 of 6" stays on one line beside a long name on a phone
+            $row->setColumns([self::OPEN => $open === 0
+                ? $translate('FeinwerkCampaignScore_EmailOpenNone')
+                : str_replace(' ', "\u{00A0}", $translate('FeinwerkCampaignScore_EmailOpenOf', [$formatNumber($open), $formatNumber($points)])),
             ] + $row->getColumns());
+            $stopped = $points === 1 ? $translate('FeinwerkCampaignScore_EmailOpenGoneOne') : $translate('FeinwerkCampaignScore_EmailOpenGone', [$formatNumber($points)]);
+            $processedReports[$scoreIndex]['columns'][self::OPEN] = self::explained(
+                (string) ($processedReports[$scoreIndex]['columns'][self::OPEN] ?? ''),
+                [['text' => $open === 0 ? $stopped : $translate('FeinwerkCampaignScore_MetricPointFindings'), 'isState' => $open === 0]],
+                $valueLength !== null,
+                $translate
+            );
             $missing[] = 'point_findings';
         }
         // a clean website, for people: "New findings: 0" is no row
@@ -243,6 +256,10 @@ final class ScoreAlert
         $cause = $formatScore !== null && $score !== null && $previous !== null && $result !== null ? EmailCause::of($result, $translate, $formatNumber, $arrivals) : null;
         if ($cause !== null) {
             $processedReports[$scoreIndex] = self::withCause($processedReports[$scoreIndex], $cause, $translate, $formatNumber, $valueLength !== null);
+        }
+        // HTML with a name that explains its value
+        if ($row && $formatScore !== null && $valueLength === null && ($points > 0 || $cause !== null)) {
+            $processedReports[$scoreIndex] = self::withRows($processedReports[$scoreIndex], $row, $translate);
         }
         // for people the heading answers first, the score and, after a drop or a rise of DROP_POINTS or more, the change
         // beside it: "Campaign Score: 78 %", "Campaign Score: 67 % (-11)", "Campaign Score: 83 % (+5)", one short line in
@@ -298,26 +315,15 @@ final class ScoreAlert
             unset($processed['columns']['new_findings']);
             $row->deleteColumn('new_findings');
         }
-        // Matomo prints the name of a row as HTML in a PDF and in a table with rows of its own (withRows()), its value as text
-        $escape = static function (string $text): string {
-            return htmlspecialchars($text, ENT_QUOTES, 'UTF-8');
-        };
-        $name = $escape($translate('FeinwerkCampaignScore_EmailCause'));
+        $name = $translate('FeinwerkCampaignScore_EmailCause');
+        $label = self::explained($name, $cause['parts'], $isPdf, $translate);
+        foreach ($isPdf ? [$cause['named'], $cause['counted']] : [] as $shorter) {
+            $label = mb_strlen($label, 'UTF-8') <= self::PDF_LABEL_LENGTH ? $label
+                : self::explained($name, [['text' => $shorter, 'isState' => false]], $isPdf, $translate);
+        }
+        $processed['columns'][self::CAUSE] = $label;
         // a no-break space after the plus, as with the points of the findings: Matomo would drop the plus of a number
         $value = ($cause['change'] > 0 ? "+\u{00A0}" : '-') . $formatNumber(abs($cause['change']));
-        if ($isPdf) {
-            $names = array_map(static function (string $text) use ($name, $escape, $translate): string {
-                return self::labelled($name, $escape($text), $translate);
-            }, [implode(' · ', array_column($cause['parts'], 'text')), $cause['named'], $cause['counted']]);
-            $name = array_values(array_filter($names, static function (string $name): bool {
-                return mb_strlen($name, 'UTF-8') <= self::PDF_LABEL_LENGTH;
-            }))[0] ?? $names[2];
-        } else {
-            $name .= '<br><span style="' . self::DETAILS_STYLE . ' ' . self::VALUE_STYLE . '">' . implode(' · ', array_map(static function (array $part) use ($escape): string {
-                return $part['isState'] ? self::stopped($escape($part['text'])) : self::breakable($escape($part['text']));
-            }, $cause['parts'])) . '</span>';
-        }
-        $processed['columns'][self::CAUSE] = $name;
         $columns = [];
         foreach ($row->getColumns() as $column => $content) {
             $columns[$column] = $content;
@@ -327,12 +333,52 @@ final class ScoreAlert
         }
         $row->setColumns($columns);
 
-        return $isPdf ? $processed : self::withRows($processed, $row, $translate);
+        return $processed;
+    }
+
+    /**
+     * The name of a row of the score with what explains its value, as HTML: Matomo prints it so in a PDF and in a table with rows
+     * of its own (withRows()). HTML: in small under the name, a PDF: behind it.
+     *
+     * @param list<array{text: string, isState: bool}> $parts plain text
+     * @param callable(string, array=): string $translate
+     */
+    private static function explained(string $name, array $parts, bool $isPdf, callable $translate): string
+    {
+        $escape = static function (string $text): string {
+            return htmlspecialchars($text, ENT_QUOTES, 'UTF-8');
+        };
+        if ($isPdf) {
+            return self::labelled($escape($name), $escape(implode(' · ', array_column($parts, 'text'))), $translate);
+        }
+
+        return $escape($name) . '<br><span style="' . self::DETAILS_STYLE . ' ' . self::VALUE_STYLE . '">' . self::joined(array_map(static function (array $part) use ($escape): array {
+            return ['html' => $part['isState'] ? $escape($part['text']) : self::breakable($escape($part['text'])), 'isState' => $part['isState']];
+        }, $parts)) . '</span>';
+    }
+
+    /**
+     * HTML: parts of a line with a dot between them that never starts a line. A state that needs nothing any more is green with
+     * its check mark, "✓ no longer arriving", in one piece with the dot after it where a line has room for it.
+     *
+     * @param list<array{html: string, isState: bool}> $parts
+     */
+    private static function joined(array $parts): string
+    {
+        $line = '';
+        foreach ($parts as $position => $part) {
+            $dot = $position < count($parts) - 1 ? "\u{00A0}·" : '';
+            $line .= ($position > 0 ? ' ' : '') . ($part['isState']
+                ? '<span style="' . self::PIECE_STYLE . '"><span style="' . self::STOPPED_STYLE . '">✓' . "\u{00A0}" . $part['html'] . '</span>' . $dot . '</span>'
+                : $part['html'] . $dot);
+        }
+
+        return $line;
     }
 
     /**
      * The section of the score as a table with its own rows, a name and a value each. Matomo makes the same table from the one
-     * row of numbers, but Matomo 6 encodes the names there, which would print the tags of the line on the change.
+     * row of numbers, but Matomo 6 encodes the names there, which would print the tags of explained().
      *
      * @param array<string, mixed> $processed
      * @param callable(string, array=): string $translate
@@ -344,7 +390,7 @@ final class ScoreAlert
         foreach ($numbers->getColumns() as $column => $value) {
             $name = (string) ($processed['columns'][$column] ?? $column);
             $rows->addRow(new DataTable\Row([DataTable\Row::COLUMNS => [
-                'label' => $column === self::CAUSE ? $name : htmlspecialchars($name, ENT_QUOTES, 'UTF-8'), 'value' => $value,
+                'label' => in_array($column, [self::OPEN, self::CAUSE], true) ? $name : htmlspecialchars($name, ENT_QUOTES, 'UTF-8'), 'value' => $value,
             ]]));
         }
         $processed['reportData'] = $rows;
@@ -363,12 +409,6 @@ final class ScoreAlert
     private static function breakable(string $escaped): string
     {
         return str_replace('_', '_<wbr>', $escaped);
-    }
-
-    /** HTML: a state that needs nothing any more, green with its check mark: "✓ no longer arriving". */
-    private static function stopped(string $escaped): string
-    {
-        return '<span style="' . self::STOPPED_STYLE . '">✓' . "\u{00A0}" . $escaped . '</span>';
     }
 
     /**
@@ -499,17 +539,18 @@ final class ScoreAlert
             $arrival = $state === Arrival::ARRIVING ? '' : $escape(FindingTexts::arrival($type, $state, $lastSeen, $translate));
             $suggested = $breakable($escape($suggestion));
             if ($valueLength === null) {
-                $suggested = '<span style="' . self::SUGGESTION_STYLE . '">' . $suggested . '</span>';
-                $arrival = Arrival::hasStopped($state) ? self::stopped($arrival) : $arrival;
+                // the arrow stays with its suggestion
+                $details = $escape($problem) . ($suggestion !== '' ? " →\u{00A0}<span style=\"" . self::SUGGESTION_STYLE . '">' . $suggested . '</span>' : '');
+                $parts = [['html' => $details, 'isState' => false], ['html' => $arrival, 'isState' => Arrival::hasStopped($state)], ['html' => $escape($typosToCheck), 'isState' => false]];
+                $rows[$position]->setColumn('label', '<span style="' . self::VALUE_STYLE . '">' . $label . '</span><br><span style="' . self::DETAILS_STYLE . '">'
+                    . self::joined(array_values(array_filter($parts, static function (array $part): bool {
+                        return $part['html'] !== '';
+                    }))) . '</span>');
+                continue;
             }
             // the characters themselves, not entities: the PDF report decodes only &amp;, &lt;, &gt; and quotes
             $details = $escape($problem) . ($suggestion !== '' ? ' → ' . $suggested : '');
             $states = ($arrival !== '' ? ' · ' . $arrival : '') . ($typosToCheck !== '' ? ' · ' . $escape($typosToCheck) : '');
-            if ($valueLength === null) {
-                $label = '<span style="' . self::VALUE_STYLE . '">' . $label . '</span>';
-                $rows[$position]->setColumn('label', $label . '<br><span style="' . self::DETAILS_STYLE . '">' . $details . $states . '</span>');
-                continue;
-            }
             // in a PDF both states or none: "no longer arriving" alone would read as if the possible typo were gone, too
             $text = $label . ' · ' . $details;
             $whole = $text . $states;
