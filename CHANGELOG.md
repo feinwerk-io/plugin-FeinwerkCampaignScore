@@ -1,5 +1,11 @@
 # Changelog
 
+## 5.68.0
+
+- Page that installs the Feinwerk Connector: when the download brings no file, the installation stops with a message, and the page shows how to install the connector by hand.
+- Page that installs the Feinwerk Connector: only one installation runs at a time. A second click, for example after the page was loaded again, waits for the first one and then opens the connector. Until now two installations could disturb each other.
+- Page that installs the Feinwerk Connector: when an installation fails, the page offers to install again instead of activating files that may be incomplete. Nothing is installed into a linked folder or a git checkout any more, so the files there are kept.
+
 ## 5.67.0
 
 - Page that installs the Feinwerk Connector: an installation that fails while its files are copied, for example because the disk is full, no longer leaves half a connector behind. Activated, such a half connector could stop every page of Matomo, the sign-in included. "Activate" now shows only when the connector's files are there.
