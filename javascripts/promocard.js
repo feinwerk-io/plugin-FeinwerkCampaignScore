@@ -1,7 +1,7 @@
 /*
  * Feinwerk promotion kit: the card in dashboard widgets and rotating promotions.
  *
- * - A single card (.fwpromo-card outside a rotation group, Campaign Score's first form): shown unless its x was clicked
+ * - A single card (.fwpromo-card outside a rotation group, the first form): shown unless its x was clicked
  *   in the last data-fwpromo-days days; one card per page, the first that arrives stays.
  * - A rotation group ([data-fwpromo-rotation="card"|"banner"|...]) holds several items ([data-fwpromo-id]) in order,
  *   either in the page or inside an inert <template>: the first item not hidden shows, the next one only after its x
@@ -24,8 +24,8 @@
  * MutationObserver, clicks are caught at the document. Plain script without a build and without jQuery.
  *
  * Several Feinwerk plugins ship this file, in different versions. window.fwpromoCardKit holds the version that runs:
- * an equal or newer copy leaves the page to it; this copy also runs after an older one (version 1, Campaign Score
- * 5.2.0 and 6.0.0-beta.4, single cards only, which never sees a template's items and leaves ready cards alone) and takes
+ * an equal or newer copy leaves the page to it; this copy also runs after an older one (version 1: single cards only,
+ * which never sees a template's items and leaves ready cards alone) and takes
  * the clicks on its items first (capture phase), so the order in which the plugins' files load does not matter.
  * Older copies (up to version 4) know no pause and never see a pausable group: it carries no data-fwpromo-rotation
  * until this copy has checked the pause, and an x in it is handled at the window, before any copy's handler at the
@@ -71,7 +71,7 @@
     }
 
     // Version 4: a card narrower than NARROW px (a dashboard column at 768 px is about 232 px) wraps: no
-    // logo, the link under the text, the sentence on up to three lines (fwpromo-card--narrow); after an x the focus
+    // logo, the link under the text (fwpromo-card--narrow); after an x the focus
     // moves to the next card's link, or to the next control of the page. Version 6: below TINY px the sentence gets
     // more lines (fwpromo-card--tiny).
     var NARROW = 300;

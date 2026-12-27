@@ -1,5 +1,10 @@
 # Changelog
 
+## 6.62.0
+
+- Page that installs the Feinwerk Connector: an installation that fails while its files are copied, for example because the disk is full, no longer leaves half a connector behind. Activated, such a half connector could stop every page of Matomo, the sign-in included. "Activate" now shows only when the connector's files are there.
+- Page that installs the Feinwerk Connector: after a failed installation Matomo's message stands on its own line, the last step by hand links to the plugins page, and a note names the connection the connector needs.
+
 ## 6.61.0
 
 - Email report: "Still to fix" is as short as "Why it changed": "5 of 6" as the value, "Findings that cost points" in small under the name, in the PDF behind it. Where none of them still arrives: "nothing" and "✓ none of the 5 findings still arrives".

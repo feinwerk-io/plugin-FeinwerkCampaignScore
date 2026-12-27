@@ -175,10 +175,11 @@ class Controller extends \Piwik\Plugin\Controller
             Url::redirectToUrl(ConnectorInstaller::CONNECTOR_URL);
         }
 
+        ConnectorInstaller::removeLeftovers($result);
         // the snapshot is from before the click: read the situation the attempt left (downloaded but not activated)
         ConnectorInstaller::forgetEnvironment();
         $env = ConnectorInstaller::environment();
-        $install = ConnectorInstaller::leftHalfInstalled($result, $env);
+        $install = ConnectorInstaller::leftHalfInstalled($result, $env, $install);
 
         return $this->renderConnectorInstaller($install ? ConnectorInstaller::withoutUsableFiles($env) : $env, $result, false, $install);
     }

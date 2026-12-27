@@ -9,6 +9,8 @@
    is filled by javascripts/connectorinstaller.js after the click, for screen readers. #}
 {% extends 'admin.twig' %}
 
+{# after the click the page comes from connectorInstallerRun: the entry in the menu stays marked #}
+{% set currentAction = 'connectorInstaller' %}
 {% set title %}{{ 'FeinwerkCampaignScore_ConnectorInstallerTitle'|translate }}{% endset %}
 
 {% block content %}
@@ -21,12 +23,13 @@
         <a href="{{ installerLinks.download }}" target="_blank" rel="noopener">plugins.feinwerk.io</a></li>
     <li>{{ 'FeinwerkCampaignScore_ConnectorInstallerManualStep2'|translate('<code>FeinwerkMarketplaceConnector</code>')|raw }}</li>
     {% if installerPluginsAdmin %}
-    <li>{{ 'FeinwerkCampaignScore_ConnectorInstallerManualStep3'|translate }}</li>
+    <li><a href="index.php?module=CorePluginsAdmin&amp;action=plugins">{{ 'FeinwerkCampaignScore_ConnectorInstallerManualStep3'|translate }}</a></li>
     {% else %}
     <li>{{ 'FeinwerkCampaignScore_ConnectorInstallerManualStep3Console'|translate }}
         <div class="fwci__command"><pre vue-directive="CoreHome.CopyToClipboard"><code>{{ installerConsoleCommand }}</code></pre></div></li>
     {% endif %}
 </ol>
+<p class="fwci__note">{{ 'FeinwerkCampaignScore_ConnectorInstallerConnectionNote'|translate('plugins.feinwerk.io') }}</p>
 {% endset %}
 <div class="card fwci">
     <div class="card-content">
@@ -38,7 +41,7 @@
         {% endif %}
         {% if installerError %}
             <div class="alert alert-danger fwci__error"><div role="alert">
-                {% if installFailed %}{{ 'FeinwerkCampaignScore_ConnectorInstallerFailed'|translate }}{% endif %}
+                {% if installFailed %}{{ 'FeinwerkCampaignScore_ConnectorInstallerFailed'|translate }}<br>{% endif %}
                 {% if installerError.html %}{{ installerError.message|raw }}{% else %}{{ installerError.message }}{% endif %}
             </div></div>
         {% endif %}
