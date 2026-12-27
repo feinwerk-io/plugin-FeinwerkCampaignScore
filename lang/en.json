@@ -455,6 +455,7 @@
         "ConnectorInstallerManualStep2": "Unzip it and put the folder %s into the plugins directory of your Matomo.",
         "ConnectorInstallerManualStep3": "Activate the connector under Administration, Plugins.",
         "ConnectorInstallerManualStep3Console": "Plugin administration is switched off in this Matomo, so activate the connector on the command line:",
+        "ConnectorInstallerConnectionNote": "Note: the connector needs a connection from your server to %s, for example for updates and licenses.",
         "ConnectorInstallerPhp": "The Feinwerk Connector needs PHP %s or newer. Once your server runs it, you can install the connector here.",
         "ConnectorInstallerWordPress": "In Matomo for WordPress the Feinwerk Connector is installed as a WordPress plugin: open Matomo Analytics, Marketplace in WordPress and search for Feinwerk.",
         "ConnectorInstallerWordPressLink": "Open the Marketplace in WordPress",

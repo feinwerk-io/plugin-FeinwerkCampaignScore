@@ -121,7 +121,7 @@ final class PromoLine
     /**
      * true in paid plugins: when PREFERRED is not a candidate (Campaign Manager connected, or installed and switched
      * off), no tip line at all; the feedback row stays. false in free plugins: a free plugin that prefers a message
-     * (Campaign Score) rotates the others then.
+     * rotates the others then.
      */
     public const PREFERRED_ONLY = false;
 

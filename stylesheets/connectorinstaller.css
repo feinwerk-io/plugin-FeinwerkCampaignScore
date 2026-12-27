@@ -17,6 +17,12 @@
     outline: none;
 }
 
+/* a long path or address in Matomo's message wraps instead of making the page wider than a phone */
+.fwci .fwci__error,
+.fwci .fwci__error code {
+    overflow-wrap: anywhere;
+}
+
 /* the console command with Matomo's copy button: it wraps beside the button instead of running under it on a phone */
 .fwci .fwci__command pre {
     white-space: pre-wrap;
